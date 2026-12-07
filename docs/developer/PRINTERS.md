@@ -1,0 +1,128 @@
+---
+title: "3D printers used with TiaCAD: Flashforge Creator 5 Pro setup and slicer baseline"
+type: reference
+beth_topics:
+  - tiacad
+  - 3d-printing
+  - flashforge-creator-5-pro
+  - slicer-settings
+  - orcaslicer
+---
+
+# 3D printers
+
+## Flashforge Creator 5 Pro
+
+Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with its own nozzle, so choosing a color also chooses a nozzle.
+
+### Where things stand (2026-12-07)
+
+- Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
+- Now printing blue from slot 4 on that head's 0.4 nozzle. Tray numbering continues at 49, with a goal of about 150.
+- Two changes are being tried to save filament and are **not yet confirmed by a print**: the rimmed 1.0 mm design (`sticker_tray_rim.yaml`) and no prime tower.
+- Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
+
+### Installed setup
+
+Update this table when nozzles or spools change.
+
+| Tool / filament slot | Filament color | Nozzle |
+|---|---|---|
+| 1 | red | 0.4 mm |
+| 2 | white | 0.4 mm |
+| 3 | black (ran out 2026-12-07) | **0.8 mm** (fitted 2026-12-04) |
+| 4 | blue | 0.4 mm |
+
+Filament: SUNLU PLA, 1 kg reels. One spare nozzle: the 0.4 taken off tool 3.
+
+### Slicing a plate of numbered trays
+
+On `theta`, OrcaSlicer 2.5.3 is installed as a user flatpak (`com.orcaslicer.OrcaSlicer`). `scripts/tray_batch.py` builds the trays and calls `scripts/slice_orca.py`, which fetches that release's official profiles into `~/.cache/tiacad/` and applies overrides. Output goes to `examples/sticker_drawer/printing/out/<name>/sliced/plate_1.gcode` (gitignored). Nothing is sent to the printer: copy the G-code to a FAT32 USB stick under a name that says color, slot and nozzle.
+
+**Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers):
+
+```bash
+env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticker_drawer/sticker_tray_rim.yaml \
+  --first 49 --count 1 --body-slot 4 --tag rim \
+  --process outer_wall_line_width=0.52 --process inner_wall_line_width=0.52 --process wall_loops=2 \
+  --process sparse_infill_density=5% --process top_shell_layers=4 --process bottom_shell_layers=4 \
+  --process enable_prime_tower=0
+```
+
+One tray: estimated 51 min, 27.3 g.
+
+**Last proven plate settings: mixed 0.8 body / 0.4 numbers, 1.6 mm walls** (trays 19-36; needs the 0.8 on the body slot's head, here slot 3):
+
+```bash
+env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --first 25 --count 12 --body-nozzle 0.8 --tag n08_thin \
+  --set wall=1.6 --set inlay=0.56 --process outer_wall_line_width=105% --process inner_wall_line_width=105% \
+  --process sparse_infill_density=5%
+```
+
+A plate of 12: estimated 9 h 27 m, 448 g.
+
+**Rules that came out of printing:**
+
+- Match wall loops to the wall: 2 for 1.0 mm, 3 for 1.2-1.4 mm on the 0.4 nozzle. Extra loops add a band of plastic inside the ramp. The script's 0.4 default is still 5, so pass `wall_loops`.
+- G-code sliced for one nozzle setup must not be run on another.
+- With the 0.4 nozzle on all heads, 12 per plate (3 x 4) fits; with the prime tower, 14 and 15 failed to slice.
+- The mixed-nozzle profile is hand-built; the official ones assume matching nozzles. The 0.8 needs 2.0 mm retraction, which only took effect as a filament-level override (the script does this).
+
+### After changing a nozzle
+
+Set the size under Settings, Extruder Settings, on the printer. Then run extruder offset calibration with the build plate removed, followed by leveling with it installed ([calibration guide](https://wiki.flashforge.com/en/creator-series/creator-5-series/manual/cal_printer)). The nozzle assembly comes off with two screws ([FAQ](https://wiki.flashforge.com/en/creator-series/creator-5-series/faq_c5p)).
+
+### Loading filament
+
+There is no automatic loading. Hold the extruder lever while feeding the filament in until it stops, release, and check it resists a gentle pull; then set type and color on the screen and tap Load. Loading without the lever caused the first "clog detected" stop.
+
+### PLA: open the printer
+
+Flashforge advises opening the front door and top cover for PLA, because chamber heat can soften it in the extruder and jam it (heat creep). Leave chamber heating off.
+See the [filament usage guide](https://wiki.flashforge.com/en/creator-series/creator-5-series/filament_usage_guide) and the [PLA guide](https://wiki.flashforge.com/resource/pictures/filament/print_defect_and_solution/flashforge_pla_usage_guide-en.pdf).
+
+### Print results
+
+| Date | Print | Result (Scott) |
+|---|---|---|
+| 2026-12-04 | Tray 167, 2.0 mm walls, 0.4 nozzle, black with white number | Came out great; walls maybe beefier than needed |
+| 2026-12-04 to 05 | Trays 1-6, mixed 0.8/0.4, 1.8 mm walls, 10% infill | Looked great |
+| 2026-12-05 | Trays 7-18, same settings | Not separately reported |
+| 2026-12-05 | Trays 19-20, 1.6 mm walls, 5% infill | Looked great |
+| 2026-12-05 | Trays 21-24, same | Looked good |
+| 2026-12-05 to 06 | Trays 25-36, same, 3 x 4 | Looked great |
+| 2026-12-06 | Trays 37-48, same | Started; result not separately reported |
+| 2026-12-07 | Tray 49, blue, 1.4 mm, 0.4 nozzle, 5 wall loops | Canceled partway: showed the extra loop band inside the ramp |
+
+### Filament per tray
+
+Slicer estimates, not weighed.
+
+| Settings | Per tray | Trays per kg |
+|---|---|---|
+| Trays 1-18 (1.8 mm) | about 44 g | about 23 |
+| Trays 25-48 (1.6 mm, 5% infill) | about 37 g | about 27 |
+| Rimmed 1.0 mm, no tower | about 27 g | about 36 |
+
+A prime tower adds about 5 g per print, whatever the tray count.
+
+### Machine limits
+
+From vendor and reseller listings, not measured here.
+
+| Item | Value |
+|---|---|
+| Build volume | 256 x 256 x 256 mm, reachable by all four tools |
+| Nozzle options | 0.25 / 0.4 / 0.6 / 0.8 mm |
+| Max volumetric flow | 32 mm3/s (published); our files cap at 12 |
+| Hotend / bed / chamber | 320 C / 120 C / 65 C |
+
+The start G-code draws a purge line along the front edge at X 216-256, Y 0.
+
+### Network
+
+The printer answers a local HTTP API on port 8898 (discovery on UDP 48899). Using it needs LAN Only mode and the access code from the printer's screen, which turns off the phone app; this has not been set up. Community docs: [flashforge-api-docs](https://github.com/Parallel-7/flashforge-api-docs). Keep the access code and serial number out of this public repo.
+
+## Creality CR-6 SE
+
+The earlier sticker tray prints used this printer. Settings, results and the scripted PrusaSlicer workflow (`scripts/slice_print.sh`) are in the [sticker drawer README](../../examples/sticker_drawer/README.md).

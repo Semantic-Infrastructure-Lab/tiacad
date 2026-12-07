@@ -11,9 +11,13 @@ beth_topics:
 
 # Sticker drawer: status and next steps
 
-Status as of 2026-10-30. The worked example is `sticker_tray.yaml`: single-sticker trays for a 15 in x 19.5 in drawer. Open work is tracked as TCAD-7 and TCAD-15 (`tt show TCAD-15`).
+Status as of 2026-12-07. Single-sticker trays for a 15 in x 19.5 in drawer, printed on a Flashforge Creator 5 Pro (setup, slice commands and print results: [PRINTERS.md](../../docs/developer/PRINTERS.md)). Open work: TCAD-17 (`tt show TCAD-17`).
 
-**The default in `sticker_tray.yaml` is now the 6 x 6 grid** (6 columns across, 6 trays per column, 36 trays). Layouts A and B are still available through `--set` overrides (table below); a plain `./tiacad build` builds the 6 x 6 tray.
+**Current design, numbered 8-deep:** [sticker_tray_numbered.yaml](sticker_tray_numbered.yaml): 6 x 8 = 48 trays per drawer, `slot_l` 43.3, 35 degree ramp, a flat shelf at the front left on a 45 degree wedge with a two-color number inlay. Trays 1-48 are made (black, white numbers); numbering continues at 49 toward about 150. The file's default is `wall=2.0`; the plates used `--set wall=1.8` then `wall=1.6`.
+
+**Candidate to save filament:** [sticker_tray_rim.yaml](sticker_tray_rim.yaml): 1.0 mm walls with a 2 mm rim around the top and ribs on the cutout edges, about 27 g against 37 g. Not yet judged from a print.
+
+**Earlier design:** `sticker_tray.yaml`, the 6 x 6 grid without numbers. Everything below this line describes it and the Creality CR-6 SE prints, and is kept as history.
 
 ## Drawer and layouts
 
@@ -40,7 +44,7 @@ Tray length is `slot_l + 2 x wall`, so wall thickness spends drawer depth. The 6
 | TRAY_06_1X (ONE tray, 0.6 mm nozzle, 0.3 mm layers, 3 perimeters, 4 bottom / 4 top, P1 speeds, 215 C, flow cap 8 mm3/s, fan 75%) | Printed 2026-11-04 (profile `tray_06_1x_t1`): weak layer adhesion. Estimate 2 h 19 m, 48.7 g |
 | TRAY_06_1X_T2 (same tray; flow cap 6, 225 C, fan 40% and off for 3 layers; profile `tray_06_1x_t2`) | Printed 2026-11-04, **no better**. Scott: first layers go down fine, then no filament comes out unless the extruder pusher is unlocked and the filament is pushed by hand. That is a hotend clog or heat creep, not a slicer problem. Estimate 2 h 31 m, 48.7 g. Retraction was still the base config's 5 mm (untuned for 0.6), the prime suspect for heat creep (a long retract pulls molten plastic into the cool zone) |
 | TOWER_06_T3 (retraction tower: two 15 x 15 x 30 mm pillars 45 mm apart, so every layer retracts; retract 2 mm, cap 5, 218 C, fan 40%; model `retraction_tower.yaml`, profile `tower_06_t3`) | Printed 2026-11-05: both pillars fused to the top, no starvation (100 layers, 419 retracts, 39 min), heavy hair-like stringing between them (cosmetic; new filament). Strong evidence the 5 mm retract caused the t2 failure; not proof, since the tower is shorter and lighter than the tray |
-| TRAY_06_1X_T3 (same tray; retract 2, cap 5, 218 C, fan 40% and off for 3 layers; profile `tray_06_1x_t3`) | Printing 2026-11-05, **result pending**. Estimate 2 h 41 m, 48.7 g. Watch layers 1-20 and the start of infill (where t2 starved). If it finishes with good bonding the hotend problem is solved; if it starves again, suspect the nozzle / heat break / extruder gear. Stringing, if it persists, is a separate T4 (dry the filament, then -5 to -8 C, wipe on retract) |
+| TRAY_06_1X_T3 (same tray; retract 2, cap 5, 218 C, fan 40% and off for 3 layers; profile `tray_06_1x_t3`) | Printing 2026-11-05; no result was recorded. Estimate 2 h 41 m, 48.7 g. Watch layers 1-20 and the start of infill (where t2 starved). If it finishes with good bonding the hotend problem is solved; if it starves again, suspect the nozzle / heat break / extruder gear. Stringing, if it persists, is a separate T4 (dry the filament, then -5 to -8 C, wipe on retract) |
 
 Layout A is not useful. The G-code headers on lenny confirm the printed MID_TRAYS was the 0.28 mm, 5% rectilinear slice (3h06m46s, 40.97 g); the 0.20 mm and 15% grid variants in `~/Downloads` were not the printed ones.
 
@@ -133,6 +137,7 @@ A pair is about 135 g of filament (a few dollars) plus about 9 hours of printer 
 
 ## Related
 
+- [PRINTERS.md](../../docs/developer/PRINTERS.md) for printer setup, including the Creator 5 Pro
 - [YAML_REFERENCE.md](../../docs/user/YAML_REFERENCE.md) for the model syntax
 - [MODEL_VALIDATION.md](../../docs/developer/MODEL_VALIDATION.md) for measure-plus-contract validation
 - [VALIDATION_STRENGTHENING.md](../../docs/developer/VALIDATION_STRENGTHENING.md) for the `section` probe and contract relations

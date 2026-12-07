@@ -45,6 +45,10 @@ Practical workflow for AI-assisted model debugging:
 - build traces and diffs
 - trust-render integration for iterative review
 
+**[PRINTERS.md](PRINTERS.md)**
+
+Printer setup and slicer baselines (Flashforge Creator 5 Pro, Creality CR-6 SE).
+
 ### Migration and Compatibility
 **[MIGRATION_GUIDE_V3.md](MIGRATION_GUIDE_V3.md)**
 

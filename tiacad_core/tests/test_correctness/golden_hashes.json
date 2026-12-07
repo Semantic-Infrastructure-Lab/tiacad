@@ -307,6 +307,28 @@
     "part": "sticker_tray",
     "volume": 79192.73093723148
   },
+  "examples/sticker_drawer/sticker_tray_numbered.yaml": {
+    "bbox": [
+      78.5000001,
+      47.3000002,
+      50.8000001
+    ],
+    "canonical_mesh_hash": "6b09a8c749bdec7b33e8f1ea9f55745e54e5fa5532f83421400c23517768ace6",
+    "mesh_hash": "338e040c93751912e1730d3ecff9452a56c17308dde014c588c80d93127b6636",
+    "part": "sticker_tray",
+    "volume": 77589.88765216267
+  },
+  "examples/sticker_drawer/sticker_tray_rim.yaml": {
+    "bbox": [
+      78.5000001,
+      45.3000002,
+      50.8000001
+    ],
+    "canonical_mesh_hash": "cf3dc05ea4c63f36d5ebd6bc862deba17503fa213819f4ba288db1bf8cdedebb",
+    "mesh_hash": "fe5b94adfb36c99213cd826b51a17abbffe77f42c9aa0e1672cc4d5a97d0ce67",
+    "part": "sticker_tray",
+    "volume": 69566.69836214697
+  },
   "examples/text_engraved.yaml": {
     "bbox": [
       100.0,
