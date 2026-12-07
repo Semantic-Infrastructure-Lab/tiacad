@@ -664,7 +664,8 @@ will drift; `TEST_STATUS.json` is the source of truth.
 - [ ] Assembly collision detection
 
 **Advanced Operations:**
-- [ ] Shell/offset operations
+- [x] Shell (`finish: shell`) and mirror (`type: mirror`)
+- [ ] Offset operations
 - [ ] Advanced fillets (variable radius, blend)
 - [ ] Text/engraving
 - [ ] Imported sketches (DXF, SVG)
