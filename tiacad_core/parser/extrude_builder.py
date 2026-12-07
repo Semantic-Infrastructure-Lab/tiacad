@@ -13,7 +13,7 @@ from typing import Dict, Any, Optional, List, Tuple, TYPE_CHECKING
 import cadquery as cq
 
 from ..part import Part, PartRegistry
-from ..sketch import Sketch2D
+from ..sketch import Sketch2D, sketch_workplane
 from ..utils.exceptions import TiaCADError
 from .parameter_resolver import ParameterResolver
 from tiacad_core.sketch import Text2D
@@ -168,16 +168,8 @@ class ExtrudeBuilder:
         return self.DEFAULT_DIRECTIONS.get(plane, 'Z')
 
     def _make_sketch_workplane(self, plane: str, origin) -> cq.Workplane:
-        """Create a workplane for the given plane, centered at origin if non-zero."""
-        wp = cq.Workplane(plane)
-        if origin != (0, 0, 0):
-            if plane == 'XY':
-                wp = wp.center(origin[0], origin[1])
-            elif plane == 'XZ':
-                wp = wp.center(origin[0], origin[2])
-            elif plane == 'YZ':
-                wp = wp.center(origin[1], origin[2])
-        return wp
+        """Workplane for the sketch at its full 3D origin (see sketch_workplane)."""
+        return sketch_workplane(plane, origin)
 
     def _build_shape_solid(self, shape, workplane, distance: float,
                            taper: float, factor: float = 1.0):

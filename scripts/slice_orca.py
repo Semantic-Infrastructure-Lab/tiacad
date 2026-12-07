@@ -22,12 +22,18 @@ PROCESS = "0.20mm Standard @FF C5"
 FILAMENT = "Generic PLA @FF C5P"
 SLOT_COLORS = {1: ("red", "#E02020"), 2: ("white", "#FFFFFF"),
                3: ("black", "#101010"), 4: ("blue", "#1F5FD0")}
+# 0.4 nozzle defaults: the rimmed 1.0 mm tray (sticker_tray_rim.yaml), two 0.52 mm wall lines.
+# Match wall_loops to the wall (2 for 1.0 mm, 3 for 1.2-1.4 mm): extra loops lay a band of
+# plastic inside the ramp. Thicker trays pass --process overrides (docs/developer/PRINTERS.md).
 PROCESS_OVERRIDES = {
-    "wall_loops": "5",
-    "top_shell_layers": "6",
-    "bottom_shell_layers": "6",
-    "sparse_infill_density": "10%",
+    "wall_loops": "2",
+    "outer_wall_line_width": "0.52",
+    "inner_wall_line_width": "0.52",
+    "top_shell_layers": "4",
+    "bottom_shell_layers": "4",
+    "sparse_infill_density": "5%",
     "sparse_infill_pattern": "gyroid",
+    "enable_prime_tower": "0",  # on: --process enable_prime_tower=1 (fallback prime_volume=15, width 20)
     "curr_bed_type": "Textured PEI Plate",
 }
 FILAMENT_OVERRIDES = {"filament_max_volumetric_speed": ["12"]}  # SUNLU PLA, cautious

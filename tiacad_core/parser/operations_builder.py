@@ -44,6 +44,8 @@ from .loft_builder import LoftBuilder
 from .hull_builder import HullBuilder
 from .text_builder import TextBuilder
 from .gusset_builder import GussetBuilder
+from .appearance_builder import AppearanceBuilder
+from .color_parser import ColorParser
 
 if TYPE_CHECKING:
     from ..geometry import GeometryBackend
@@ -85,7 +87,8 @@ class OperationsBuilder:
                  parameter_resolver: ParameterResolver,
                  sketches: Optional[Dict[str, Any]] = None,
                  spatial_resolver: Optional[SpatialResolver] = None,
-                 backend: Optional["GeometryBackend"] = None):
+                 backend: Optional["GeometryBackend"] = None,
+                 color_parser: Optional[ColorParser] = None):
         """
         Initialize operations builder.
 
@@ -97,6 +100,8 @@ class OperationsBuilder:
             backend: CadQuery backend to stamp onto parts produced by sketch-based
                 operations (extrude/revolve/sweep/loft/hull/text/gusset); falls back
                 to the process-global default when not given
+            color_parser: parses an operation's own color/material/appearance
+                (with the document palette); a palette-free parser when not given
         """
         self.registry = part_registry
         self.resolver = parameter_resolver
@@ -113,6 +118,7 @@ class OperationsBuilder:
         self.hull_builder = HullBuilder(part_registry, parameter_resolver, backend=backend)
         self.text_builder = TextBuilder(part_registry, parameter_resolver, backend=backend)
         self.gusset_builder = GussetBuilder(part_registry, parameter_resolver, backend=backend)
+        self.appearance_builder = AppearanceBuilder(color_parser or ColorParser())
 
         # op_type -> handler(name, resolved_spec). Built once here rather than
         # dispatched via if/elif in execute_operation, so adding an operation
@@ -129,6 +135,7 @@ class OperationsBuilder:
             'hull': self.hull_builder.execute_hull_operation,
             'text': self.text_builder.execute_text_operation,
             'gusset': self.gusset_builder.execute_gusset_operation,
+            'mirror': self._execute_mirror,
         }
 
     def execute_operations(self, operations_spec: Dict[str, Dict]) -> PartRegistry:
@@ -294,6 +301,26 @@ class OperationsBuilder:
                 operation_name=name
             )
         handler(name, resolved_spec)
+        self._apply_operation_appearance(name, resolved_spec)
+
+    _APPEARANCE_KEYS = ('color', 'material', 'appearance')
+
+    def _apply_operation_appearance(self, name: str, spec: Dict[str, Any]) -> None:
+        """Let an operation's own color/material/appearance override what it inherited.
+
+        Applies to the part the operation made, or to every copy a pattern made
+        (``name_0``, ``name_1``, ...).
+        """
+        if not any(key in spec for key in self._APPEARANCE_KEYS):
+            return
+        appearance = self.appearance_builder.build_appearance_metadata(spec, name)
+        if self.registry.exists(name):
+            targets = [name]
+        else:
+            targets = [p for p in self.registry.list_parts()
+                       if p.startswith(f"{name}_") and p[len(name) + 1:].split('_')[0].isdigit()]
+        for target in targets:
+            self.registry.get(target).metadata.update(appearance)
 
     def _execute_transform(self, name: str, spec: Dict[str, Any]):
         """
@@ -379,6 +406,47 @@ class OperationsBuilder:
         # Add to registry
         self.registry.add(transformed_part)
         logger.debug(f"Created transformed part '{name}' from '{input_name}'")
+
+    # Mirror planes: the plane the copy is reflected through, named like sketch planes.
+    _MIRROR_PLANES = {'YZ': 'YZ', 'XZ': 'XZ', 'XY': 'XY'}
+
+    def _execute_mirror(self, name: str, spec: Dict[str, Any]):
+        """Reflect a part through a plane: ``plane`` YZ flips X, XZ flips Y, XY flips Z.
+
+        ``origin`` is any point on the plane (default [0, 0, 0]). ``merge: true``
+        returns the input and its reflection as one solid; otherwise only the copy.
+        """
+        input_name = spec.get('input')
+        if not input_name or not self.registry.exists(input_name):
+            available = ', '.join(self.registry.list_parts())
+            raise OperationsBuilderError(
+                f"Mirror '{name}' input part {input_name!r} not found. Available parts: {available}",
+                operation_name=name
+            )
+        plane = str(spec.get('plane', '')).upper()
+        if plane not in self._MIRROR_PLANES:
+            raise OperationsBuilderError(
+                f"Mirror '{name}' needs plane: YZ (flips X), XZ (flips Y) or XY (flips Z); "
+                f"got {spec.get('plane')!r}",
+                operation_name=name
+            )
+        origin = self._resolve_point(spec.get('origin', [0, 0, 0]), name)
+        merge = spec.get('merge', False)
+        if not isinstance(merge, bool):
+            raise OperationsBuilderError(f"Mirror '{name}' merge must be true or false", operation_name=name)
+
+        input_part = self.registry.get(input_name)
+        mirrored = input_part.geometry.mirror(plane, tuple(origin))
+        if merge:
+            mirrored = input_part.geometry.union(mirrored)
+
+        from .metadata_utils import copy_propagating_metadata
+        metadata = copy_propagating_metadata(
+            source_metadata=input_part.metadata,
+            target_metadata={'source': input_name, 'operation_type': 'mirror'}
+        )
+        self.registry.add(Part(name=name, geometry=mirrored, metadata=metadata, backend=input_part.backend))
+        logger.debug(f"Created mirrored part '{name}' from '{input_name}' through {plane} at {origin}")
 
     def _apply_transform(self, tracker: TransformTracker, transform: Dict[str, Any], context: str):
         """

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (BREAKING) - 2026-12-07 (unknown keys are errors, 3D sketch origin, `mirror`, `shell`, TCAD-20/23/24)
+
+A key in `parts:`, `operations:` or `sketches:` that no builder reads now stops the build with a
+"did you mean" hint (it found dead `center:` keys in three examples and two tests passing on
+ignored keys). A sketch's `origin:` now places it in 3D, including along the plane's normal (that
+component used to be ignored; `text_engraved.yaml` was cutting hidden voids). New `type: mirror`
+and `finish: shell`; operation-level `color:`/`material:` now apply.
+
 ### Changed - 2026-10-17 (cylinder/cone/polygon `length` + `axis`, extrude `direction`, TCAD-5/TCAD-13)
 
 Cylinder, cone and polygon take `length` (extent along `axis: X|Y|Z`, default Z) instead of
@@ -1867,7 +1875,7 @@ nested imports, error cases (missing file, missing fields, circular imports, nam
 
 ## Links
 
-- [GitHub Repository](https://github.com/scottsen/tiacad)
+- [GitHub Repository](https://github.com/Semantic-Infrastructure-Lab/tiacad)
 - [Documentation](README.md#documentation)
 - [Language Improvements Status](docs/archive/LANGUAGE_IMPROVEMENTS_STATUS.md)
 - [Evolution Roadmap](docs/archive/TIACAD_EVOLUTION_ROADMAP.md)

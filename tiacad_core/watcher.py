@@ -232,6 +232,7 @@ class FileWatcher:
                 context.param_resolver,
                 context.sketches,
                 context.spatial_resolver,
+                color_parser=context.color_parser,
             )
 
             # 3. Incremental build — reuses unchanged geometry from _state

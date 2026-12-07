@@ -67,19 +67,19 @@ operations:
     type: extrude
     sketch: product_text
     distance: 1.5  # Carve 1.5mm deep
-    direction: Z
+    reverse: true  # from the top face (z = 2.5) down into the plate
 
   version_carving:
     type: extrude
     sketch: version_text
     distance: 1.0
-    direction: Z
+    reverse: true  # from the top face (z = 2.5) down into the plate
 
   serial_carving:
     type: extrude
     sketch: serial_text
     distance: 0.8
-    direction: Z
+    reverse: true  # from the top face (z = 2.5) down into the plate
 
   # Carve the text into the base (2.5D carving!)
   sign_with_product:

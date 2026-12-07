@@ -13,7 +13,7 @@ from typing import Dict, Any, Optional, List, Tuple, TYPE_CHECKING
 import cadquery as cq
 
 from ..part import Part, PartRegistry
-from ..sketch import Sketch2D
+from ..sketch import Sketch2D, sketch_workplane
 from ..utils.exceptions import TiaCADError
 from .parameter_resolver import ParameterResolver
 from .backend_utils import get_cadquery_backend
@@ -169,13 +169,8 @@ class RevolveBuilder:
             ) from e
 
     def _make_sketch_workplane(self, sketch: Sketch2D) -> cq.Workplane:
-        """Create a workplane for a sketch, applying origin offset if set."""
-        wp = cq.Workplane(sketch.plane)
-        if sketch.origin != (0, 0, 0):
-            ox, oy, oz = sketch.origin
-            offsets = {'XY': (ox, oy), 'XZ': (ox, oz), 'YZ': (oy, oz)}
-            wp = wp.center(*offsets[sketch.plane])
-        return wp
+        """Workplane for the sketch at its full 3D origin (see sketch_workplane)."""
+        return sketch_workplane(sketch.plane, sketch.origin)
 
     def _revolve_shape_solid(
         self, shape, sketch: Sketch2D, angle: float,

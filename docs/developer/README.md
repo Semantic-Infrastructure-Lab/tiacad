@@ -83,7 +83,7 @@ Canonical terminology for code and docs:
 
 ```bash
 # Clone the repository
-git clone https://github.com/scottsen/tiacad.git
+git clone https://github.com/Semantic-Infrastructure-Lab/tiacad.git
 cd tiacad
 
 # Install dependencies

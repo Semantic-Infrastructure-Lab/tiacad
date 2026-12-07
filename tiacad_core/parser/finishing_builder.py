@@ -125,10 +125,12 @@ class FinishingBuilder:
                 self._execute_fillet(name, resolved_spec)
             elif finish_type == 'chamfer':
                 self._execute_chamfer(name, resolved_spec)
+            elif finish_type == 'shell':
+                self._execute_shell(name, resolved_spec)
             else:
                 raise FinishingBuilderError(
                     f"Unknown finishing operation '{finish_type}'. "
-                    f"Supported: fillet, chamfer",
+                    f"Supported: fillet, chamfer, shell",
                     operation_name=name
                 )
 
@@ -315,6 +317,59 @@ class FinishingBuilder:
                 f"Chamfer operation '{name}' failed applying chamfer to '{input_name}': {str(e)}",
                 operation_name=name
             ) from e
+
+    def _execute_shell(self, name: str, spec: Dict[str, Any]):
+        """Hollow a solid to walls of ``thickness``, measured inward from its outside.
+
+        ``faces`` is a CadQuery face selector (for example ``">Z"``) naming the faces
+        to remove, which leaves those sides open; without it the solid becomes a
+        closed hollow body.
+        """
+        input_name = spec.get('input')
+        if not input_name or not self.registry.exists(input_name):
+            raise FinishingBuilderError(
+                f"Shell operation '{name}' input part {input_name!r} not found",
+                operation_name=name
+            )
+        thickness = spec.get('thickness')
+        if not isinstance(thickness, (int, float)) or isinstance(thickness, bool) or thickness <= 0:
+            raise FinishingBuilderError(
+                f"Shell operation '{name}' needs a positive thickness, got {thickness!r}",
+                operation_name=name
+            )
+        faces = spec.get('faces')
+        if faces is not None and not isinstance(faces, str):
+            raise FinishingBuilderError(
+                f"Shell operation '{name}' faces must be a face selector string such as '>Z'",
+                operation_name=name
+            )
+
+        part = self.registry.get(input_name)
+        try:
+            removed = part.geometry.faces(faces).vals() if faces else []
+            if faces and not removed:
+                raise FinishingBuilderError(
+                    f"Shell operation '{name}': selector {faces!r} matched no face of '{input_name}'",
+                    operation_name=name
+                )
+            # Workplane.shell removes the selected faces; with none selected it makes a closed hollow.
+            target = part.geometry.faces(faces) if faces else part.geometry
+            result = target.shell(-thickness)
+        except FinishingBuilderError:
+            raise
+        except Exception as e:
+            raise FinishingBuilderError(
+                f"Shell operation '{name}' failed on '{input_name}' (thickness {thickness}): {e}. "
+                f"A thickness close to the part's own size, or a selector that removes "
+                f"faces meeting at a sharp feature, are the usual causes.",
+                operation_name=name
+            ) from e
+        self._require_valid_result(result, name, "Shell", input_name, f"thickness {thickness}")
+
+        op_info = {'type': 'shell', 'thickness': thickness, 'faces': faces}
+        metadata = dict(part.metadata)
+        metadata['finishing_ops'] = list(metadata.get('finishing_ops', [])) + [op_info]
+        self.registry.add(Part(name=name, geometry=result, metadata=metadata, backend=part.backend))
 
     def _build_edge_selector(self, edges_spec: Union[str, Dict[str, Any]], operation_name: str) -> Optional[str]:
         """

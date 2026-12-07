@@ -39,31 +39,30 @@ Filament: SUNLU PLA, 1 kg reels. One spare nozzle: the 0.4 taken off tool 3.
 
 On `theta`, OrcaSlicer 2.5.3 is installed as a user flatpak (`com.orcaslicer.OrcaSlicer`). `scripts/tray_batch.py` builds the trays and calls `scripts/slice_orca.py`, which fetches that release's official profiles into `~/.cache/tiacad/` and applies overrides. Output goes to `examples/sticker_drawer/printing/out/<name>/sliced/plate_1.gcode` (gitignored). Nothing is sent to the printer: copy the G-code to a FAT32 USB stick under a name that says color, slot and nozzle.
 
-**Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers):
+**Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers). These are `slice_orca.py`'s 0.4 defaults (2 wall loops of 0.52 mm, 4 top/bottom, 5% gyroid, no prime tower), so no `--process` flags are needed:
 
 ```bash
 env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticker_drawer/sticker_tray_rim.yaml \
-  --first 49 --count 1 --body-slot 4 --tag rim \
-  --process outer_wall_line_width=0.52 --process inner_wall_line_width=0.52 --process wall_loops=2 \
-  --process sparse_infill_density=5% --process top_shell_layers=4 --process bottom_shell_layers=4 \
-  --process enable_prime_tower=0
+  --first 49 --count 1 --body-slot 4 --tag rim465
 ```
 
-One tray: estimated 51 min, 27.3 g.
+One tray: estimated 51 min, 27.9 g. The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
 
 **Last proven plate settings: mixed 0.8 body / 0.4 numbers, 1.6 mm walls** (trays 19-36; needs the 0.8 on the body slot's head, here slot 3):
 
 ```bash
 env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --first 25 --count 12 --body-nozzle 0.8 --tag n08_thin \
   --set wall=1.6 --set inlay=0.56 --process outer_wall_line_width=105% --process inner_wall_line_width=105% \
-  --process sparse_infill_density=5%
+  --process sparse_infill_density=5% --process enable_prime_tower=1
 ```
 
 A plate of 12: estimated 9 h 27 m, 448 g.
 
 **Rules that came out of printing:**
 
-- Match wall loops to the wall: 2 for 1.0 mm, 3 for 1.2-1.4 mm on the 0.4 nozzle. Extra loops add a band of plastic inside the ramp. The script's 0.4 default is still 5, so pass `wall_loops`.
+- Match wall loops to the wall: 2 for 1.0 mm, 3 for 1.2-1.4 mm on the 0.4 nozzle. Extra loops add a band of plastic inside the ramp. The script's 0.4 default is 2, for the 1.0 mm rim tray; pass `wall_loops` for anything thicker.
+- The prime tower is off by default. Turn it on with `--process enable_prime_tower=1`; the plates up to tray 48 were sliced with it on.
+- `sticker_tray_numbered.yaml` holds the inside length (43.3), so its outside length follows the wall: 46.9 mm at 1.8, 46.5 at 1.6. The rim model holds the outside length instead.
 - G-code sliced for one nozzle setup must not be run on another.
 - With the 0.4 nozzle on all heads, 12 per plate (3 x 4) fits; with the prime tower, 14 and 15 failed to slice.
 - The mixed-nozzle profile is hand-built; the official ones assume matching nozzles. The 0.8 needs 2.0 mm retraction, which only took effect as a filament-level override (the script does this).
@@ -102,7 +101,7 @@ Slicer estimates, not weighed.
 |---|---|---|
 | Trays 1-18 (1.8 mm) | about 44 g | about 23 |
 | Trays 25-48 (1.6 mm, 5% infill) | about 37 g | about 27 |
-| Rimmed 1.0 mm, no tower | about 27 g | about 36 |
+| Rimmed 1.0 mm, no tower | about 28 g | about 35 |
 
 A prime tower adds about 5 g per print, whatever the tray count.
 

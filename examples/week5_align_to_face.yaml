@@ -8,13 +8,11 @@ parts:
   base_plate:
     primitive: box
     size: [100, 10, 100]
-    center: false
     color: [0.8, 0.8, 0.8]  # Gray
 
   bracket:
     primitive: box
     size: [30, 20, 10]
-    center: true
     color: [0.2, 0.6, 0.8]  # Blue
 
 # Named references for clarity

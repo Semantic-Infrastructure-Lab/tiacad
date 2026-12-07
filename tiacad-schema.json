@@ -773,6 +773,14 @@
               { "type": "object" }
             ]
           },
+          "merge": {
+            "type": "boolean",
+            "description": "Mirror: return the input and its reflection as one solid"
+          },
+          "faces": {
+            "type": "string",
+            "description": "Shell: face selector naming the faces to remove (open sides), e.g. '>Z'"
+          },
           "text": {
             "type": "string",
             "description": "Text content (for text operation)"

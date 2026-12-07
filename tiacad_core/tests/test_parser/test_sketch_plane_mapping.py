@@ -45,11 +45,11 @@ def test_plane_axes_and_extrude_direction(plane, expected):
 
 
 @pytest.mark.parametrize("plane, expected", [
-    ("XY", (109, 111, 218, 222, 0, 5)),     # Z component of origin ignored
-    ("XZ", (109, 111, -5, 0, 318, 322)),    # Y component ignored
-    ("YZ", (0, 5, 209, 211, 318, 322)),     # X component ignored
+    ("XY", (109, 111, 218, 222, 300, 305)),   # Z component moves the plane up
+    ("XZ", (109, 111, 195, 200, 318, 322)),   # Y component moves it along Y (extrude still -Y)
+    ("YZ", (100, 105, 209, 211, 318, 322)),   # X component moves it along X
 ])
-def test_origin_shifts_only_in_plane_axes(plane, expected):
+def test_origin_places_the_sketch_in_3d(plane, expected):
     assert _bounds(plane, origin="[100, 200, 300]") == pytest.approx(expected)
 
 
@@ -98,3 +98,15 @@ export: {default_part: e}
     bb = solid.BoundingBox()
     assert (bb.zmin, bb.zmax) == pytest.approx((-5, 0))
     assert solid.Volume() == pytest.approx(20 * 20 * 5 - math.pi * 3**2 * 5, rel=1e-6)
+
+
+def test_engraved_text_example_cuts_the_top_face():
+    """The text sketches sit at z = 2.5 (the plate top). While the origin's Z was
+    ignored, the text was cut as hidden voids inside the plate; volume and bbox
+    contracts could not tell the difference, so check the top face directly."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[3] / "examples/text_engraved.yaml"
+    solid = TiaCADParser.parse_file(str(path)).parts.get("final_sign").geometry
+    top_area = sum(f.Area() for f in solid.faces(">Z").vals())
+    assert top_area < 100 * 60 - 100      # letters removed from the top surface
+    assert len(solid.val().Shells()) == 1  # no enclosed voids

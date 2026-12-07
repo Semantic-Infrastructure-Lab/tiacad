@@ -14,6 +14,7 @@ from .errors import TiaCADParserError
 from .operations_builder import OperationsBuilder
 from .parameter_resolver import ParameterResolver
 from .parts_builder import PartsBuilder
+from .known_keys import UnknownKeyError, check_known_keys
 from .schema_validator import SchemaValidator
 from .yaml_with_lines import LineTracker
 
@@ -276,6 +277,11 @@ def _validate_and_extract_sections(
     yaml_data = normalize_yaml_aliases(yaml_data)
     graph = maybe_build_graph(yaml_data, file_path, build_graph)
 
+    try:
+        check_known_keys(yaml_data)
+    except UnknownKeyError as e:
+        raise TiaCADParserError(str(e), file_path=file_path) from e
+
     if validate_schema:
         errors = SchemaValidator().validate(yaml_data)
         if errors:
@@ -349,7 +355,7 @@ def _apply_transforms_and_operations(
     if operations_spec:
         registry = OperationsBuilder(
             registry, context.param_resolver, context.sketches, spatial_resolver,
-            backend=backend,
+            backend=backend, color_parser=context.color_parser,
         ).execute_operations(operations_spec)
         logger.info(f"Executed {len(operations_spec)} operations")
 

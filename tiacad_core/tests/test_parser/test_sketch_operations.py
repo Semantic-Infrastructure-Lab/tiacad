@@ -74,8 +74,8 @@ class TestExtrudeOperation:
         doc = TiaCADParser.parse_dict(yaml_data)
         assert 'cylinder' in doc.parts.list_parts()
 
-    def test_extrude_both_directions(self):
-        """Extrude in both directions"""
+    def test_extrude_both_is_rejected(self):
+        """There is no two-sided extrude; 'both' used to be silently ignored."""
         yaml_data = {
             'sketches': {
                 'profile': {
@@ -98,10 +98,8 @@ class TestExtrudeOperation:
             }
         }
 
-        doc = TiaCADParser.parse_dict(yaml_data)
-        part = doc.parts.get('box')
-        # Just verify the part was created (both direction is a CadQuery implementation detail)
-        assert part.geometry is not None
+        with pytest.raises(Exception, match="unknown key 'both'"):
+            TiaCADParser.parse_dict(yaml_data)
 
     def test_extrude_with_parameters(self):
         """Extrude with parameter expressions"""
@@ -299,7 +297,6 @@ class TestSweepOperation:
                 'pipe': {
                     'profile': 'profile',
                     'type': 'sweep',
-                    'sketch': 'profile',
                     'path': [
                         [0, 0, 0],
                         [20, 0, 0]
@@ -330,7 +327,6 @@ class TestSweepOperation:
                 'curved_pipe': {
                     'profile': 'profile',
                     'type': 'sweep',
-                    'sketch': 'profile',
                     'path': [
                         [0, 0, 0],
                         [10, 0, 0],

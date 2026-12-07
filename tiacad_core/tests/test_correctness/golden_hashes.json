@@ -263,6 +263,17 @@
     "part": "divider_probe",
     "volume": 6688.800000000001
   },
+  "examples/sticker_drawer/retraction_tower.yaml": {
+    "bbox": [
+      75.0,
+      15.0,
+      30.0
+    ],
+    "canonical_mesh_hash": "2523bcb93fa09543a7b6ecd258fa6cb8ef2603c5b8933f5cb0ae33b0cac2c759",
+    "mesh_hash": "7baa4f56a3ef8c7ea9bd66cad8c807ad60dbb5d0c55fd7ead393c12e33938dff",
+    "part": "tower",
+    "volume": 13500.0
+  },
   "examples/sticker_drawer/sticker_bin.yaml": {
     "bbox": [
       74.0,
@@ -321,24 +332,24 @@
   "examples/sticker_drawer/sticker_tray_rim.yaml": {
     "bbox": [
       78.5000001,
-      45.3000002,
+      46.5000002,
       50.8000001
     ],
-    "canonical_mesh_hash": "cf3dc05ea4c63f36d5ebd6bc862deba17503fa213819f4ba288db1bf8cdedebb",
-    "mesh_hash": "fe5b94adfb36c99213cd826b51a17abbffe77f42c9aa0e1672cc4d5a97d0ce67",
+    "canonical_mesh_hash": "8b549565031a8dd5cef4faa62d848d4bd2fd2f679477ad864e22afd18bc3cd90",
+    "mesh_hash": "cdbe98656747cec1051fc43db2a2ae1a5238ca2c2dea3a71c4dd7c8ad7ea52d1",
     "part": "sticker_tray",
-    "volume": 69566.69836214697
+    "volume": 72730.3177109334
   },
   "examples/text_engraved.yaml": {
     "bbox": [
-      100.0,
-      60.0,
-      5.0
+      100.0000002,
+      60.0000002,
+      5.000000099999999
     ],
-    "canonical_mesh_hash": "adb384f0c4ecf11ad94b2d0ebd8708e9e42957d8ba6444e4119c0c4a1a309c91",
-    "mesh_hash": "81630b7a8c4d11964f3a9139c49eb110d1e6632707fe47c5fc88f232c00eeadc",
+    "canonical_mesh_hash": "f392adb9a012f225f3a1d7a8750ee45d3c7d450c54a4f3c86562cda8a4935cfe",
+    "mesh_hash": "4356f412e0738df3a015713f35ed8508e462e47cabe7876649922daca16263c2",
     "part": "final_sign",
-    "volume": 29598.339977646858
+    "volume": 29598.33997764686
   },
   "examples/text_operation_emboss_simple.yaml": {
     "bbox": [

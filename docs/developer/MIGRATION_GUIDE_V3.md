@@ -438,7 +438,7 @@ After migrating your YAML files:
 
 - **Examples:** See `examples/` directory for v3.0 YAML files
 - **Documentation:** See `docs/archive/V3_IMPLEMENTATION_STATUS.md` for feature details
-- **Issues:** Report migration problems at https://github.com/scottsen/tiacad/issues
+- **Issues:** Report migration problems at https://github.com/Semantic-Infrastructure-Lab/tiacad/issues
 
 ---
 

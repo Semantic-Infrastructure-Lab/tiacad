@@ -8,14 +8,12 @@ parts:
   base:
     primitive: box
     size: [50, 10, 50]
-    center: false
     color: [0.9, 0.9, 0.9]  # Light gray
 
   gear:
     primitive: cylinder
     radius: 15
     length: 5
-    center: true
     color: [0.8, 0.3, 0.3]  # Red
 
 # Named references

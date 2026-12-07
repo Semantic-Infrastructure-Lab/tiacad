@@ -966,6 +966,29 @@ Known areas to keep an eye on:
 2. Use FreeCAD for secondary format conversion
 3. STL/3MF for direct printing
 
+
+### 23. Fixed — unknown keys, a sketch origin's normal component and operation colors were silently ignored
+
+**Found reviewing `examples/sticker_drawer/sticker_tray_rim.yaml`** (2026-12-07, TCAD-20/23):
+`tapper: 10` on an extrude built the untapered solid with no warning, with or without
+`--validate-schema` (the schema's operation entry is one open object for every type). Checking
+the whole corpus found the same failure already in use: `center: false` on parts in three
+`week5_*` examples (ignored, so they were always centered), `both: true` and `sketch:` in two
+parser tests (the "extrude both directions" test was testing nothing), and `color:` on transform
+operations in eleven examples (nothing read it). Separately, a sketch's `origin:` component
+along the plane's normal was dropped, so `examples/text_engraved.yaml`, whose text sketches sit
+at the plate's top face, cut hidden voids inside the plate. Its volume and bbox contract passed,
+because a void removes the same volume as an engraving.
+
+**Fix applied:** `tiacad_core/parser/known_keys.py` checks every part, operation, transform step,
+sketch and sketch shape against the keys its builder reads, on every parse, and names each
+unknown key with the closest valid spelling (`_`-prefixed keys are free for notes); a dimension
+written beside a part's `parameters:` is reported as ignored. Sketches are placed at their full
+3D origin (`sketch_workplane()` in `tiacad_core/sketch.py`, shared by extrude, revolve and
+sweep). An operation's own `color`/`material`/`appearance` now overrides what it inherited.
+Tests: `test_known_keys.py` (including "every shipped model uses only known keys"),
+`test_sketch_plane_mapping.py::test_engraved_text_example_cuts_the_top_face`.
+
 ---
 
 ## How This Document Works

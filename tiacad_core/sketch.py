@@ -22,6 +22,17 @@ import cadquery as cq
 
 from .utils.exceptions import TiaCADError
 
+
+def sketch_workplane(plane: str, origin) -> cq.Workplane:
+    """Workplane for a sketch on ``plane`` placed at the full 3D ``origin``.
+
+    The in-plane components shift the sketch's own 0,0; the component along the
+    plane's normal moves the plane itself (an XY sketch at origin [0, 0, 5] sits at
+    z = 5). Extrusion then starts from that plane.
+    """
+    origin = tuple(float(v) for v in (origin or (0, 0, 0)))
+    return cq.Workplane(plane, origin=origin)
+
 logger = logging.getLogger(__name__)
 
 

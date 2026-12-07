@@ -367,11 +367,16 @@ Available for all parts (box, cylinder, sphere, cone):
 | `{part}.face_bottom` | Bottom face (<Z) | face | `platform.face_bottom` |
 | `{part}.face_left` | Left face (<X) | face | `wall.face_left` |
 | `{part}.face_right` | Right face (>X) | face | `wall.face_right` |
-| `{part}.face_front` | Front face (>Y) | face | `panel.face_front` |
-| `{part}.face_back` | Back face (<Y) | face | `panel.face_back` |
+| `{part}.face_front` | Face toward +Y (>Y) | face | `panel.face_front` |
+| `{part}.face_back` | Face toward -Y (<Y) | face | `panel.face_back` |
 | `{part}.axis_x` | X-axis through center | axis | `shaft.axis_x` |
 | `{part}.axis_y` | Y-axis through center | axis | `shaft.axis_y` |
 | `{part}.axis_z` | Z-axis through center | axis | `shaft.axis_z` |
+
+> **"Front" means +Y.** `face_front` is the face pointing toward +Y and `face_back` toward -Y,
+> whatever the part calls its front. A model that puts its front at Y = 0 (the sticker trays do)
+> has its front wall on `face_back`. When in doubt, name the axis instead: an inline
+> `{type: face, part: tray, selector: '<Y'}` says exactly which face.
 
 **Benefits:**
 - No need to define common references manually
@@ -563,7 +568,7 @@ operations:
 
 #### Local Frame Offsets
 
-Offsets follow the reference's local local frame:
+Offsets follow the reference's local frame:
 
 ```yaml
 parts:
@@ -680,6 +685,20 @@ parts:
 - M4 nut: AF=7mm → `diameter: 8.08`
 - M6 nut: AF=10mm → `diameter: 11.55`
 
+### Torus Primitive
+
+A ring lying flat in the XY plane (its axis is Z).
+
+```yaml
+parts:
+  ring:
+    primitive: torus
+    parameters:
+      major_radius: 20      # centre of the ring to the centre of the tube
+      minor_radius: 3       # tube radius
+    origin: center
+```
+
 ---
 
 ### Parts with Transforms
@@ -767,6 +786,9 @@ operations:
 ```
 
 **Important:** Transforms apply in order (top to bottom)!
+
+Any operation may set `color:`, `material:` or `appearance:` to override the appearance it
+inherits from its input.
 
 **Rotation origins:**
 - `current`: Current part position
@@ -922,6 +944,21 @@ operations:
 ```
 
 ---
+
+#### Mirror
+
+```yaml
+operations:
+  rib_right:
+    type: mirror
+    input: rib_left
+    plane: YZ               # YZ flips X, XZ flips Y, XY flips Z
+    origin: [39.25, 0, 0]   # any point on the mirror plane (default [0, 0, 0])
+    merge: true             # optional: the input and its reflection as one solid
+```
+
+Without `merge` the result is only the reflected copy. `examples/sticker_drawer/sticker_tray_rim.yaml`
+mirrors its cutout ribs this way.
 
 ## 4. Replication Operations (Patterns)
 
@@ -1115,10 +1152,12 @@ operations:
     distance: 20               # solid spans x = 0..20 (add reverse: true for -20..0)
 ```
 
-- **`origin:` shifts only the in-plane axes.** For `XY` the X and Y components
-  apply, for `XZ` X and Z, for `YZ` Y and Z. The component along the plane's
-  normal is ignored, so the solid always starts at 0 on that axis. Move it
-  afterwards with a `translate` transform.
+- **`origin:` places the sketch in 3D.** The in-plane components shift the
+  sketch's own 0,0; the component along the plane's normal moves the plane itself.
+  An `XY` sketch with `origin: [0, 0, 5]` sits at z = 5 and extrudes from there, so
+  a feature on a face needs no separate `translate`. (Before 2026-12-07 that normal
+  component was silently ignored; `examples/text_engraved.yaml` was cutting hidden
+  voids because of it.)
 - **`distance` must be positive.** To extrude the other way, add `reverse: true`
   (`XY` then goes toward -Z, `XZ` toward +Y, `YZ` toward -X). The solid stays
   anchored on the sketch plane, so `reverse` flips which side it grows on, and
@@ -1168,6 +1207,21 @@ operations:
     length2: 1.0            # Second length (different)
     edges: all
 ```
+
+#### Shell (Hollow Out)
+
+```yaml
+operations:
+  cup:
+    type: finishing
+    finish: shell
+    input: block
+    thickness: 1.2          # wall thickness, measured inward from the outside
+    faces: ">Z"             # optional: faces to remove, leaving them open
+```
+
+Without `faces:` the part becomes a closed hollow body. `faces` is a CadQuery face
+selector (`">Z"` is the top face).
 
 #### Edge Selection
 
@@ -1352,7 +1406,7 @@ operations:
       - {pattern: hole_pattern}   # all 2 x 2 copies
 
 export:
-  default_part: plate
+  default_part: finished_plate
 ```
 
 ### Example 3: Bolt Circle with Filleted Edges
@@ -1411,7 +1465,7 @@ operations:
       direction: Z
 
 export:
-  default_part: plate_with_holes
+  default_part: finished_plate
 ```
 
 ### Example 4: L-Bracket with Chamfer
@@ -1637,11 +1691,12 @@ operations:
 
 | Primitive | Required Fields | Optional Fields |
 |-----------|----------------|-----------------|
-| box | parameters: width (X), depth (Y), height (Z) | origin |
-| cylinder | radius, height | origin |
+| box | size: [x, y, z] | origin |
+| cylinder | radius, length | axis, origin |
 | sphere | radius | origin |
-| cone | radius1 (base), radius2 (top), height | origin |
-| polygon | sides, diameter, height | circumscribed (default true) |
+| cone | radius1 (base), radius2 (top), length | axis, origin |
+| polygon | sides, diameter, length | axis, circumscribed (default true), origin |
+| torus | major_radius, minor_radius | origin |
 
 ### Origin Modes
 
@@ -1689,10 +1744,24 @@ lists the valid modes; it is never silently treated as `center`.
 |-----------|---------|-----------|
 | fillet | Round edges | radius, edges |
 | chamfer | Bevel edges | length (+ length2), edges |
+| shell | Hollow to a wall thickness | thickness, faces (optional) |
 
 ---
 
 ## Error Messages
+
+### Unknown Key
+
+Every key in `parts:`, `operations:` and `sketches:` is checked before anything is built. A key no
+builder reads is an error, with the closest valid spelling:
+
+```
+operation 'rim' (extrude): unknown key 'tapper'; did you mean `taper`?
+part 'base' (box): unknown key 'center'; use `origin: center` (or corner, base, [x, y, z])
+part 'pin' (cylinder): 'length' is ignored because the part has `parameters:`; move it there
+```
+
+Keys starting with `_` are left alone, for notes.
 
 TiaCAD provides clear error messages:
 
