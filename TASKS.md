@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 37
+next_id: 38
 archival: inline
 areas:
   VAL: 19
@@ -2394,3 +2394,20 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models rep
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 _(no notes yet)_
+
+
+## TASK-TCAD-37 · Two examples are geometrically wrong but pass their contracts: pcb_standoff_assembly (plate/PCB upright) and guitar_hanger_named_points (beam inside plate, arms float)
+
+```yaml
+status: backlog
+priority: medium
+tags: [examples, bug, contracts]
+created: '2026-12-07T23:02:13Z'
+updated: '2026-12-07T23:02:13Z'
+session: immortal-gargoyle-1207
+notes_next: 2
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T23:02:13Z session:immortal-gargoyle-1207] Confirmed by building 2026-12-07. examples/pcb_standoff_assembly.yaml: size [100, 5, 80] stands the plate up (y -2.5..2.5, z -40..40), same for the PCB; standoffs at z 2.5..12.5 float beside it. The July fix b2c616a went into examples/trust/pcb_standoff_assembly.yaml only; the examples/ copy kept the bug and DSL-6's migration preserved it. guitar_hanger_named_points.yaml: beam centred inside the plate, arms off the beam float; only the plate is exported and checked. Contracts check one standoff / the plate, so both pass. Fix: correct the geometry (or rebuild in the new language), and make the contracts cover the assembly. Corrected PCB in docs/architecture/language_prototype/pcb_C.tcad. Also: decide whether the examples/ and examples/trust/ duplicates should exist.
