@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 16
+next_id: 20
 archival: inline
 areas:
   VAL: 19
@@ -1718,14 +1718,14 @@ Raised during TCAD-DSL-6 discussion. 'origin: center' is the default for box etc
 ## TASK-TCAD-7 · sticker_tray print test: TRAYS_15MM.gcode printed floor only; validate with 1/3-scale MINI_TRAYS.gcode
 
 ```yaml
-status: backlog
+status: rejected
 priority: medium
 effort: 1h
 tags: [printing, sticker-drawer]
 created: '2026-10-17T17:44:31Z'
-updated: '2026-11-06T01:25:24Z'
+updated: '2026-12-07T21:05:13Z'
 session: translucent-ember-1017
-notes_next: 6
+notes_next: 8
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -1735,6 +1735,8 @@ notes_next: 6
 - [#3 2026-10-19T07:54:02Z session:garnet-patina-1019] 2026-10-19 garnet-patina-1019: MID_TRAYS printed (card copy = 0.28 mm, 5% rectilinear, 3 perim, 4 top layers = 1.12 mm skin, 1.2 mm walls): looked good but walls thin, esp. ramp top, ramp felt wimpy. Fix: wall 1.6 (commit e836c7b). Full-size plate sliced for A+B, 0.28 mm, 10% gyroid, 4 perimeters, top skin 1.6 mm (6 layers), speeds infill 70/solid 60/perimeter 60: 8h59m, 135 g, centered on bed; on card as FULL_AB.gcode, print pending. A 4-tray plate at 0.2 mm/15% was 28h19m/296 g (rejected). Time split (4-tray): perimeters 54%, solid infill 27% (20 deg ramp skin), infill 18%; accel is 500 mm/s2 so speed gains are capped. Watch layer 7 (Z 1.96) for the earlier floor-only failure.
 - [#4 2026-10-19T19:12:29Z session:opal-starlight-1019] 2026-10-19 opal-starlight-1019: FULL_AB printed: walls flimsy on all trays, some layer adhesion issues. Layout A (slot_l 71.6) not useful; use layout B (90.6, 4/column, 20 trays) next. Plan: wall 2.0 (ceiling 2.3 for B), slicer fan/temp/layer-height changes. Online: JLC3DP PLA-C ~$20 per A+B pair was cheapest quote. Status and costs: examples/sticker_drawer/README.md
 - [#5 2026-11-06T01:25:24Z session:crimson-paint-1105] 2026-11-05 crimson-paint-1105: unchanged; the 0.6 mm hotend problem (TCAD-15 note 8) gates any further tray print test.
+- [#6 2026-12-07T20:29:01Z session:gelisisu-1204] 2026-12-07: CR-6 SE print test, superseded by the Creator 5 Pro work (TCAD-17). Close if Scott agrees.
+- [#7 2026-12-07T21:05:13Z session:collapsing-cargo-1207] Closed 2026-12-07 with Scott's OK: CR-6 SE work superseded by the numbered trays on the Creator 5 Pro (TCAD-17). Not completed: the TRAYS_15MM floor-only cause and the 0.6 mm tray t3 result were never recorded.
 
 
 ## TASK-TCAD-8 · Expressions: make sin/cos/tan take degrees, add asin/acos/atan/atan2 + 'rad' literal, document functions
@@ -1885,14 +1887,14 @@ notes_next: 2
 ## TASK-TCAD-15 · sticker_tray layout B: wall 2.0 (ceiling 2.3), reverify, regenerate golden; reprint with slicer adhesion fixes
 
 ```yaml
-status: backlog
+status: rejected
 priority: medium
 effort: 2h
 tags: [printing, sticker-drawer]
 created: '2026-10-19T19:13:27Z'
-updated: '2026-11-06T01:25:24Z'
+updated: '2026-12-07T21:05:14Z'
 session: opal-starlight-1019
-notes_next: 9
+notes_next: 11
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -1905,3 +1907,99 @@ notes_next: 9
 - [#6 2026-10-31T00:39:46Z session:sunny-steam-1030] 2026-10-30 sunny-steam-1030 correction to note #5: single-tray 0.6 mm test slice re-cut with flow cap 8 mm3/s (Scott's intent), not 6. Same settings otherwise. Cap-6 version kept as TRAY_06_1X_cap6.gcode in the same dir. Times in the output of this note's session.
 - [#7 2026-11-05T04:28:41Z session:benevolent-warrior-1104] 2026-11-04 benevolent-warrior-1104: 0.6 mm single tray printed twice, both bad. t1 (cap 8, 215C, fan 75%) weak layer adhesion; t2 (cap 6, 225C, fan 40%, off first 3 layers) no better. Scott's symptom on t2: first layers fine, then NO filament comes out unless the extruder pusher is unlocked and filament hand-pushed, then relocked, works a while. Diagnosis: hotend clog or heat creep, NOT slicer settings (P2 and t1 failing at 210/215C too). Base config retract_length = 5 mm is untuned for 0.6 (suspect). NEXT: cold pull + hand-extrude 100 mm at 225C, check heat-break fan, nozzle seated hot, filament chewed by gear; then slice tray_06_1x_t3 (cap ~5, 218C, retract ~2 mm). Slicing is now scripted: scripts/slice_print.sh + examples/sticker_drawer/printing/ (base ini, profiles, slice_log.tsv); README 'Printing files'. t1 re-slice matches the printed card file except the last ~3% (top layers).
 - [#8 2026-11-06T01:25:24Z session:crimson-paint-1105] 2026-11-05 crimson-paint-1105: hotend diagnosis. Retraction tower (examples/sticker_drawer/retraction_tower.yaml, profile tower_06_t3: retract 2, cap 5, 218C, fan 40%) printed clean: both pillars fused to the top over 100 layers / 419 retracts, only cosmetic stringing. Strong (not conclusive) evidence the base 5 mm retract caused t2's heat-creep starvation. Full tray t3 (tray_06_1x_t3, same settings, 2h41m) is printing on the card; result pending. If t3 starves: nozzle/heat break/extruder gear. If stringing persists: separate T4 (dry filament, -5..8C, wipe).
+- [#9 2026-12-07T20:29:01Z session:gelisisu-1204] 2026-12-07: superseded in practice by the numbered 8-deep trays on the Creator 5 Pro (TCAD-17); the CR-6 SE 6x6 plan is not being pursued. Close if Scott agrees.
+- [#10 2026-12-07T21:05:14Z session:collapsing-cargo-1207] Closed 2026-12-07 with Scott's OK: CR-6 SE work superseded by the numbered trays on the Creator 5 Pro (TCAD-17). Not completed: the TRAYS_15MM floor-only cause and the 0.6 mm tray t3 result were never recorded.
+
+
+## TASK-TCAD-16 · Creator 5 Pro: set up OrcaSlicer profiles and print one sticker tray on the 0.4 nozzle
+
+```yaml
+status: done
+priority: medium
+effort: 2h
+tags: [printing, sticker-drawer]
+created: '2026-12-05T00:50:14Z'
+updated: '2026-12-07T21:45:19Z'
+session: gelisisu-1204
+links:
+  commits:
+  - 18c93f2adeeb643bd43a097a6c27af1cc74d0150
+notes_next: 11
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-05T00:50:30Z session:gelisisu-1204] Starting point, official profile values and installed setup: docs/developer/PRINTERS.md. scripts/slice_print.sh only drives PrusaSlicer, so it needs OrcaSlicer support (or a sibling script). No OrcaSlicer found on theta.
+- [#2 2026-12-05T01:37:57Z session:gelisisu-1204] Test tray for the first two-color print: examples/sticker_drawer/sticker_tray_numbered.yaml (8 deep, 35 deg ramp, number 167). STLs in printing/out/tray8_35_167_{body,number}.stl (gitignored). Not yet printed; validate-geometry flags a sub-0.8 mm sliver between/within digits.
+- [#3 2026-12-05T01:42:20Z session:gelisisu-1204] OrcaSlicer 2.5.3 flatpak installed on theta; scripts/slice_orca.py slices body+inlay. Tray 167 sliced: 1h23m, 52.2 g (5.3 g prime tower), T2 black full height, T1 white top 3 layers, bed 60, chamber 0. G-code: examples/sticker_drawer/printing/out/orca167/ (gitignored). Print result pending.
+- [#4 2026-12-05T03:03:09Z session:gelisisu-1204] Plan: number trays 1 to about 150, black with white numbers; first batch 6 after the single tray 167 checks out. scripts/tray_batch.py builds and slices a numbered plate; trays 1-6: 6h56m, 286 g, G-code printing/out/trays_001-006/ (gitignored).
+- [#5 2026-12-05T03:25:57Z session:gelisisu-1204] Tray 167 (2.0 mm walls) printed: came out great, maybe beefier than needed; Scott is wary of dropping a full line to 1.6. Middle option sliced: wall 1.8 with outer_wall_line_width 0.45 and inner 0.515 gives 4 clean lines, no gap fill; 1h22m, 52.6 g (no material saving, wider lines also fill the ramp). Not printed. File printing/out/w18_test/. Batch 1-6 waits on the wall decision.
+- [#6 2026-12-05T03:36:24Z session:gelisisu-1204] Scott chose to try mixed nozzles for trays 1-6: 0.8 on tool 3 (black), 0.4 white; wall 1.8, inlay 0.56; 5h32m, 265 g, G-code printing/out/trays_001-006_n08/. 2.0 mm retraction confirmed in the G-code (needed a filament-level override). Printer swap + calibration in progress; result pending.
+- [#7 2026-12-05T09:57:42Z session:micepebi-1204] Trays 7-18 sliced (micepebi-1204), same mixed 0.8/0.4 settings as 1-6 (header settings compared, identical): 12 trays, 3x4, est 10h53m, 525 g. G-code printing/out/trays_007-018_n08/trays_007-018_08black_04white.gcode, copied to the USB stick and verified; not yet printed. Plate capacity with tray_batch.py default placement: 13 sliced OK (11h41m, 562 g); 14 and 15 failed with G-code conflicts (prime tower). Trays 1-6 print result not yet reported.
+- [#8 2026-12-05T10:39:27Z session:micepebi-1204] Trays 1-6 (mixed 0.8/0.4, 1.8 walls) looked great (Scott). Trays 7-18 being loaded to print; result pending. Recorded in docs/developer/PRINTERS.md.
+- [#9 2026-12-07T20:29:00Z session:gelisisu-1204] Setup is done and trays have printed; left open only until the uncommitted work is committed. Plates are tracked in TCAD-17.
+- [#10 2026-12-07T21:45:19Z session:collapsing-cargo-1207] Setup done, trays printed, work committed. Plates tracked in TCAD-17.
+
+
+## TASK-TCAD-17 · Numbered sticker trays 49 to about 150: judge the rimmed 1.0 mm, no-tower tray, then print plates in blue
+
+```yaml
+status: backlog
+priority: medium
+tags: [printing, sticker-drawer]
+created: '2026-12-05T19:33:10Z'
+updated: '2026-12-07T20:29:00Z'
+session: micepebi-1204
+notes_next: 13
+```
+
+Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray_rim.yaml and no prime tower; check wall stiffness, ramp surface, that stickers fit the 2 mm shallower opening, and that the white digits start cleanly with no blobs. (2) If good, make it the production design and slice a plate of 12 from the next unused number; if too floppy try 1.2 mm walls (3 loops); if the white is messy turn a small tower back on (prime_volume=15 prime_tower_width=20). (3) Restock black or stay blue. Commands, setup and results: docs/developer/PRINTERS.md.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-05T19:33:14Z session:micepebi-1204] State 2026-12-05: 7-18 G-code on USB, printer being loaded; result pending. Command: .venv/bin/python scripts/tray_batch.py --first 19 --count 12 --body-nozzle 0.8 --tag n08 --set wall=1.8 --set inlay=0.56 (prefix env -u PYTHONPATH); copy sliced/plate_1.gcode to the stick. Setup history: TCAD-16.
+- [#2 2026-12-05T20:38:08Z session:gelisisu-1204] Test of thinner trays: 19-20 sliced with wall 1.6 (outer/inner line width 105%) and 5% infill, otherwise as 7-18: 1h43m, 78.6 g. File printing/out/trays_019-020_n08_thin/. Not yet printed; compare wall feel and ramp surface with 1-6 before slicing a full plate this way. Single-tray study: 42.9 g -> 37.0 g model filament.
+- [#3 2026-12-06T00:16:31Z session:gelisisu-1204] 19-20 (thin: 1.6 walls, 5% infill) looked great (Scott); use these settings going forward. 21-24 sliced the same way (2x2), printing/out/trays_021-024_n08_thin/. 7-18 result not explicitly reported.
+- [#4 2026-12-06T05:47:14Z session:gelisisu-1204] 21-24 (thin) looked good (Scott). 25-36 sliced with the same thin settings, 3x4: printing/out/trays_025-036_n08_thin/. Remaining after: 37-48 completes the 48-tray drawer.
+- [#5 2026-12-07T02:23:37Z session:gelisisu-1204] 25-36 (thin) sliced and on USB; 37-48 sliced the same way, 3x4: printing/out/trays_037-048_n08_thin/. These complete a 48-tray drawer.
+- [#6 2026-12-07T02:24:34Z session:gelisisu-1204] 25-36 looked great (Scott). 37-48 started printing 2026-12-06; result pending. That completes the 48-tray drawer; the longer plan is numbering to about 150 (next would be 49).
+- [#7 2026-12-07T18:49:37Z session:gelisisu-1204] Scott: still beefy and a lot of plastic; keep 5% gyroid, try 1.4 mm walls with 3 top/bottom layers. Tray 49 sliced that way (printing/out/trays_049-049_n08_w14s3/), result pending; 37-48 settings otherwise.
+- [#8 2026-12-07T19:34:25Z session:gelisisu-1204] Out of black; switched to blue (slot 4, 0.4 nozzle; 0.8 stays on head 3 unused). Tray 49 (blue, 1.4 walls, 5 loops) started. Tray 50 sliced as a thinness test: wall 1.0 (two 0.52 lines), 2 wall loops, 5% gyroid, 4 top/bottom; printing/out/tray_050_w10_blue/. Results pending.
+- [#9 2026-12-07T19:36:54Z session:gelisisu-1204] Rim experiment for 1.0 mm walls: 1 mm inward lip (2 mm total) 3 mm tall around the top plus 2 mm ribs on the cutout edges; model copy printing/out/tray_050_rim/tray_rim.yaml (gitignored until accepted). Tray 50: 65 min, 27.3 g tray (plain 1.0: 61 min, 26.7 g). Result pending.
+- [#10 2026-12-07T19:53:11Z session:gelisisu-1204] Tray 49 at 1.4 mm / 5 loops was canceled (photo showed the extra loop band inside the ramp). Re-sliced 49 with tray 50's rim settings: printing/out/tray_049_rim/.
+- [#11 2026-12-07T20:25:49Z session:gelisisu-1204] Scott: turn the prime tower off (pass --process enable_prime_tower=0). Tray 49 rim, no tower: 51 min, 27.3 g; printing/out/tray_049_rim/. Watch the white digits for a thin start or stray blobs; result pending.
+- [#12 2026-12-07T20:29:00Z session:gelisisu-1204] Handoff 2026-12-07: printer busy with a job not identified in the session, so no new result. Sliced, not confirmed printed: tray 49 rim NOTOWER (printing/out/tray_049_rim/tray_049_rim_NOTOWER_BLUE_slot4.gcode, NOT yet on the USB stick) and tray 50 rim with tower. The stick also holds the superseded tray_049_BLUE_slot4_all04.gcode (5 loops).
+
+
+## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
+
+```yaml
+status: backlog
+priority: low
+effort: 15m
+tags: [testing, sticker-drawer]
+created: '2026-12-07T20:29:02Z'
+updated: '2026-12-07T20:29:02Z'
+session: gelisisu-1204
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-19 · Text from a parameter fails when --set gives a plain number ('int' object has no attribute 'strip'); needs --set 'number="7"'
+
+```yaml
+status: backlog
+priority: low
+effort: 30m
+tags: [cli, text]
+created: '2026-12-07T20:29:03Z'
+updated: '2026-12-07T20:29:03Z'
+session: gelisisu-1204
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
