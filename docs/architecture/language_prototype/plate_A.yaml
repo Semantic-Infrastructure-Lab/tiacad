@@ -1,0 +1,16 @@
+parameters:
+  size: 150
+  t: 8
+  bolt_count: 6
+  bolt_circle_d: 100
+  bolt_d: 6.5          # M6
+  center_d: 40
+
+pieces:
+  plate:  {box: {size: [size, t, size], center: [0, 0, 0]}}
+  bolt:   {cylinder: {d: bolt_d, length: t + 2, axis: Y, center: [bolt_circle_d / 2, 0, 0]}}
+  bolts:  {copies: bolt, count: bolt_count, around: Y}
+  center: {cylinder: {d: center_d, length: t + 2, axis: Y, center: [0, 0, 0]}}
+  final:  plate - center - bolts
+
+export: final

@@ -20,6 +20,11 @@ all 104 parseable `examples/**/*.yaml` files. The worked case is
 [MENTAL_MODELS_AND_LANGUAGE.md](MENTAL_MODELS_AND_LANGUAGE.md), which covers naming. This note covers
 structure and placement, where the measured cost is.
 
+> **Update, same day: back-compatibility is not required** (Scott). That changes the
+> recommendation. The non-breaking YAML additions in "Proposals" below (S1-S5) are superseded by
+> [a new language](#recommendation-a-small-text-language-of-named-pieces), measured and prototyped in
+> the last sections. The problem analysis (P1-P5) still stands and is the reason for it.
+
 ## Summary
 
 Three problems account for most of the length and most of the mistakes:
@@ -270,3 +275,141 @@ Things the draft exposed that need a decision before building:
 - [KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md) #23: the silent-ignore fixes that prompted this
   review.
 - [MODEL_VALIDATION.md](../developer/MODEL_VALIDATION.md): how to check a re-expressed model.
+
+## What makes a modeling language clear: criteria
+
+Taken from TiaCAD's own failures (KNOWN_LIMITATIONS #23, TCAD-30, TCAD-12, the problems above) and
+from how other code-CAD tools evolved:
+
+1. **One name, one thing.** A piece is named once and never changes meaning. You can point at any
+   name and build or view it alone.
+2. **Joins read like the description.** "Shell minus cavity plus ramp" is written
+   `shell - cavity + ramp`, left to right, so order is visible on one line.
+3. **Place things by what they touch, not by restated arithmetic.** A cutter goes "from the inside
+   of the wall to just past the outside"; geometry already built can be asked where it is.
+4. **One way to say each thing.**
+5. **Nothing is silently misread.** Every name, function and keyword is checked, and an error gives
+   the line and the closest valid spelling. TiaCAD spent a session removing silent ignores; the
+   new syntax must not bring back a new kind.
+6. **Easy for both people and agents to write.** Most TiaCAD models are written by Claude sessions,
+   so a familiar surface matters.
+
+Prior art points the same way:
+- **build123d** offers a stateless "algebra mode" beside its builder mode: geometry is values,
+  combined with `+`/`-`/`&`, placed with `Pos(...) * shape` ([algebra mode](https://build123d.readthedocs.io/en/latest/key_concepts_algebra.html)).
+- **OpenSCAD** builds a CSG tree but cannot query geometry: expressions run before geometry exists,
+  so you can't ask a built object for its bounding box. Users have asked for years, and a metrics PR
+  is still unmerged ([mailing list](https://lists.openscad.org/empathy/thread/JHXM4N2Q5IYRK647SPMU3MTVEE5VSBEN)).
+  That is exactly TiaCAD's placement problem (P2).
+- **Zoo's KCL** chose a dedicated, deliberately non-general language over Python or a data format,
+  for mechanical engineers ([introducing KCL](https://docs.zoo.dev/research/introducing-kcl)). One cost
+  its authors note is that a new language has little training data for AI. A Python-shaped subset
+  avoids that cost.
+
+## Experiment: the same models in both syntaxes
+
+Three real models were written in (A) YAML with join strings and (C) a small text language: the rim
+tray (box-heavy CSG with profiles, mirror and text), the sticker bin (pattern) and the bolt-circle
+plate (cylinders, circular copies). Files: [language_prototype/](language_prototype/). Sizes have
+comments removed; the current files have metadata and contracts removed.
+
+| Model | Form | Tokens | Quote / `${}` characters | Parses |
+|---|---|---|---|---|
+| Rim tray | current | 963 | 251 | yes |
+| | A, YAML | 621 | 0 | **no**: an inline `mirror` inside a join is a YAML error |
+| | C, text | 581 | 0 | yes |
+| Sticker bin | current | 298 | 75 | yes |
+| | A | 235 | 0 | yes |
+| | C | 221 | 0 | yes |
+| Bolt plate | current | 214 | 27 | yes |
+| | A | 138 | 0 | yes |
+| | C | 125 | 0 | yes |
+
+**C compiles to the same geometry.** `proto_c.py` (about 200 lines) parses C with Python's `ast`
+module (nothing is executed) and builds CadQuery solids. All three models match today's files
+exactly, each as one valid solid:
+
+| Model | Current volume (mm³) | C prototype |
+|---|---|---|
+| Rim tray | 72,730.318 | 72,730.318, bbox [78.5, 46.5, 50.8] |
+| Sticker bin | 80,107.904 | 80,107.904 |
+| Bolt plate | 168,354.116 | 168,354.116 |
+
+The C rim tray has no 0.2 mm overlap fudges, and its touching pieces fused into one solid. That is
+one data point for TCAD-32.
+
+**Errors.** The prototype already reports, with line numbers:
+`unknown name 'cavty'; did you mean 'cavity'?`, `copies() has no 'stepp'; did you mean 'step'?`,
+`cannot mix a piece and a number`, `'a' is already defined (line 1)`,
+`For is not part of the language`.
+
+**YAML silently changes meaning in form A** (PyYAML, checked):
+
+| Written | YAML reads |
+|---|---|
+| `t: &a b` (intersection first) | `{'t': 'b'}`: `&a` became an anchor and vanished |
+| `on: shell - x` (a piece named `on`) | key `True` |
+| `no: 3` (a parameter) | key `False` |
+| `ribs: rib + {mirror: rib, x: 3}` | parse error |
+| `t: a - b: c` | parse error |
+
+Form A is two languages in one file: YAML structure, with an expression language inside strings.
+Joins can only hold names, so every inline call needs its own piece, and YAML's own syntax rules
+apply around and inside the expressions.
+
+**Traps in form C**, all fixable in the front end:
+- Python keywords can't be names or keywords: `from=` is a syntax error, so boxes use `min=`/`max=`
+  (arguably clearer). Reserved names such as `in`, `for` and `lambda` need a friendly error.
+- Unit suffixes (`2.91in`) are not Python tokens. Rewrite `<number><unit>` before parsing, keeping
+  columns, or write `2.91 * inch`.
+- Raw `SyntaxError` text must be wrapped in TiaCAD's own message.
+- It looks like Python, so people will try loops and functions. Reject them with a clear message
+  (the prototype does), and add constructs only when a model needs them.
+
+## Recommendation: a small text language of named pieces
+
+Choose **C**. It meets every criterion above. It was shorter in every test, needed no quoting, and
+already gives better errors than the current parser. It also has none of YAML's silent misreads.
+Python's parser gives line and column for free, and the shape is one agents already write well.
+Form A would only be better if TiaCAD files had to stay YAML data for another tool to generate or
+read; nothing in the repo needs that today.
+
+TiaCAD's distinct value over just using build123d in Python is that a model is a **restricted,
+checkable, deterministic file with its contracts inside**. C keeps that: nothing is executed, every
+call is from a fixed table, and the table is also the documentation source.
+
+### The core of the language
+
+```python
+W = 78.5                     # top-level numbers are parameters (--set W=80)
+cavity = box(min=[wall, wall, floor], max=[W - wall, L - wall, H])
+ribs   = rib + mirror(rib, x=W / 2)            # mirror returns the reflection only
+notch  = box(min=[cut_x0, -1, tab_floor], max=[cut_x0 + tab_w, cavity.y0 + rim_lip + 1, H + 1])
+tray   = shell - cavity + ramp + rim + ribs - notch
+expect(tray, bbox=[78.5, 46.5, 50.8], solids=1)
+export(tray, color="blue")
+```
+
+- A piece is an immutable value: a primitive, `extrude`/`revolve`/`sweep`/`loft` of a profile,
+  `copies`, `mirror`, `move`/`rotate`, an imported piece, or a join. `+` union, `-` subtract,
+  `&` intersect.
+- Names are defined before use and only once, so file order is build order.
+- Any piece answers `.x0 .x1 .y0 .y1 .z0 .z1 .w .l .h` (and centres). This replaces most anchors.
+- Directions are signed axes (`+Y`); one rule for faces, extrude sides and selectors.
+- `expect(...)` sits beside the piece it checks, with literal numbers.
+- Reuse: `body = use("tray_body.tcad", wall=1.0)` returns that file's pieces (`body.tray`).
+
+### Plan
+
+1. Write the language reference first, from the function table; test it by writing six or more
+   varied examples by hand: the three above, an assembly, a revolve and a sweep.
+2. Build the front end into the existing `Part`/registry, exporters, contracts and CLI. These stay;
+   the YAML parser and its builders are replaced.
+3. Write a converter from YAML, checked by volume and bbox per example, so the goldens hold. Convert
+   all 151 model files, then delete the YAML parser.
+4. Rewrite the user docs (YAML_REFERENCE becomes the new reference; TUTORIAL, EXAMPLES_GUIDE,
+   GLOSSARY) and the 35 test files that hold inline YAML.
+
+Decisions to make during step 1: the file extension (`.tiacad` is already used by
+`examples/validation/`), the default rotation centre, and whether to allow a simple `for` for
+copies.

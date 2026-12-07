@@ -1,0 +1,47 @@
+W = 78.5          # tray_w, X
+L = 46.5          # tray_l, Y, outside
+H = 50.8          # tray_h, Z
+wall = 1.0
+floor = 2.0
+rim_lip = 1.0
+rim_flat = 2.0
+rib_w = 2.0
+tab_w = 40.0
+cut_x0 = (W - tab_w) / 2
+tab_floor = 14.0
+ramp_deg = 35
+back_sill = floor + (L - 2 * wall) * tan(ramp_deg)
+rim_z = H - rim_flat - rim_lip
+number = "49"
+shelf_d = 14.0
+shelf_lip = 1.0
+num_size = 9.0
+inlay = 0.6
+
+shell  = box(min=[0, 0, 0], max=[W, L, H])
+cavity = box(min=[wall, wall, floor], max=[W - wall, L - wall, H])
+
+ramp  = extrude(polygon(YZ, [wall, floor / 2], [wall, floor], [L - wall, back_sill], [L - wall, floor / 2]), W)
+shelf = extrude(polygon(YZ, [wall / 2, H], [wall + shelf_d, H], [wall + shelf_d, H - shelf_lip],
+                        [wall / 2, H - shelf_lip - shelf_d - wall / 2]), cut_x0)
+
+rim_band  = box(min=[wall, wall, rim_z], max=[W - wall, L - wall, H])
+rim_top   = box(min=[wall + rim_lip, wall + rim_lip, H - rim_flat], max=[W - wall - rim_lip, L - wall - rim_lip, H])
+rim_slope = extrude(rect(XY, min=[wall, wall], max=[W - wall, L - wall], at=rim_z), rim_lip, taper=45)
+rim = rim_band - rim_top - rim_slope
+
+rib_f = box(min=[cut_x0 - rib_w, wall, floor], max=[cut_x0, wall + rim_lip, H])
+rib_b = box(min=[cut_x0 - rib_w, L - wall - rim_lip, back_sill - 1], max=[cut_x0, L - wall, H])
+ribs = rib_f + rib_b + mirror(rib_f + rib_b, x=W / 2)
+
+notch_f = box(min=[cut_x0, -1, tab_floor], max=[cut_x0 + tab_w, cavity.y0 + rim_lip + 1, H + 1])
+notch_b = box(min=[cut_x0, cavity.y1 - rim_lip - 1, back_sill], max=[cut_x0 + tab_w, L + 1, H + 1])
+
+number_inlay = extrude(text(XY, number, size=num_size, font="Liberation Sans", style="bold",
+                            center=[cut_x0 / 2, (wall + shelf_d) / 2], at=H - inlay), inlay)
+
+tray = (shell - cavity + ramp + shelf + rim + ribs
+        - notch_f - notch_b - number_inlay)
+
+export(tray, color="blue")
+export(number_inlay, color="white")

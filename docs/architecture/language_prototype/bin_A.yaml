@@ -1,0 +1,24 @@
+parameters:
+  W: 74.0          # X. 5 across the 381 mm drawer
+  L: 236.0         # Y. 2 deep in the 489 mm drawer
+  H: 50.8          # Z. 2.00 in
+  wall: 1.6
+  floor: 2.0
+  div_t: 2.0       # divider thickness (sticker_divider.yaml)
+  slot_clear: 0.4
+  slot_d: 0.8      # groove depth into each side wall
+  comp_l: (L - 2 * wall - 2 * div_t) / 3
+  tab_w: 40.0
+  tab_floor: 14.0
+
+pieces:
+  shell:  {box: {from: [0, 0, 0], to: [W, L, H]}}
+  cavity: {box: {from: [wall, wall, floor], to: [W - wall, L - wall, H]}}
+  slot:
+    box: {from: [wall - slot_d, cavity.y0 + comp_l - slot_clear / 2, floor],
+          to:   [W - wall + slot_d, cavity.y0 + comp_l + div_t + slot_clear / 2, H]}
+  slots: {copies: slot, count: 2, step: [0, comp_l + div_t, 0]}
+  finger: {box: {from: [(W - tab_w) / 2, -1, tab_floor], to: [(W + tab_w) / 2, wall + 1, H + 1]}}
+  bin: shell - cavity - slots - finger
+
+export: bin
