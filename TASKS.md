@@ -1955,9 +1955,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-07T22:10:44Z'
+updated: '2026-12-07T22:56:52Z'
 session: micepebi-1204
-notes_next: 15
+notes_next: 16
 ```
 
 Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray_rim.yaml and no prime tower; check wall stiffness, ramp surface, that stickers fit the 2 mm shallower opening, and that the white digits start cleanly with no blobs. (2) If good, make it the production design and slice a plate of 12 from the next unused number; if too floppy try 1.2 mm walls (3 loops); if the white is messy turn a small tower back on (prime_volume=15 prime_tower_width=20). (3) Restock black or stay blue. Commands, setup and results: docs/developer/PRINTERS.md.
@@ -1978,6 +1978,7 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#12 2026-12-07T20:29:00Z session:gelisisu-1204] Handoff 2026-12-07: printer busy with a job not identified in the session, so no new result. Sliced, not confirmed printed: tray 49 rim NOTOWER (printing/out/tray_049_rim/tray_049_rim_NOTOWER_BLUE_slot4.gcode, NOT yet on the USB stick) and tray 50 rim with tower. The stick also holds the superseded tray_049_BLUE_slot4_all04.gcode (5 loops).
 - [#13 2026-12-07T21:50:07Z session:collapsing-cargo-1207] Rim tray 49 is 45.3 mm outside front to back against 46.5 for trays 19-48 (1.2 mm shorter). It still fits the drawer; see TCAD-21 if it should match.
 - [#14 2026-12-07T22:10:44Z session:collapsing-cargo-1207] Tray 49 rim file to print is now printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode (46.5 mm, matches 19-48; 51 min, 27.9 g, no tower). Older 45.3 mm files renamed SUPERSEDED_45mm_*.
+- [#15 2026-12-07T22:56:52Z session:immortal-gargoyle-1207] Scott switched tray 49 to black on slot 3 (0.8 nozzle). Resliced: --body-slot 3 --body-nozzle 0.8 --set inlay=0.56 --process wall_loops=1 --process outer_wall_line_width=125% --process inner_wall_line_width=125% --tag rim465_08black. 35 min, 23.2 g, no tower; wall is one 1.0 mm line. On the stick as tray_049_RIM_1mm_BLACK_slot3_08_notower.gcode (cmp OK); blue file removed from the stick. Result pending.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
