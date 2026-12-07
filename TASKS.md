@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 20
+next_id: 30
 archival: inline
 areas:
   VAL: 19
@@ -1948,9 +1948,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-07T20:29:00Z'
+updated: '2026-12-07T22:10:44Z'
 session: micepebi-1204
-notes_next: 13
+notes_next: 15
 ```
 
 Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray_rim.yaml and no prime tower; check wall stiffness, ramp surface, that stickers fit the 2 mm shallower opening, and that the white digits start cleanly with no blobs. (2) If good, make it the production design and slice a plate of 12 from the next unused number; if too floppy try 1.2 mm walls (3 loops); if the white is messy turn a small tower back on (prime_volume=15 prime_tower_width=20). (3) Restock black or stay blue. Commands, setup and results: docs/developer/PRINTERS.md.
@@ -1969,23 +1969,29 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#10 2026-12-07T19:53:11Z session:gelisisu-1204] Tray 49 at 1.4 mm / 5 loops was canceled (photo showed the extra loop band inside the ramp). Re-sliced 49 with tray 50's rim settings: printing/out/tray_049_rim/.
 - [#11 2026-12-07T20:25:49Z session:gelisisu-1204] Scott: turn the prime tower off (pass --process enable_prime_tower=0). Tray 49 rim, no tower: 51 min, 27.3 g; printing/out/tray_049_rim/. Watch the white digits for a thin start or stray blobs; result pending.
 - [#12 2026-12-07T20:29:00Z session:gelisisu-1204] Handoff 2026-12-07: printer busy with a job not identified in the session, so no new result. Sliced, not confirmed printed: tray 49 rim NOTOWER (printing/out/tray_049_rim/tray_049_rim_NOTOWER_BLUE_slot4.gcode, NOT yet on the USB stick) and tray 50 rim with tower. The stick also holds the superseded tray_049_BLUE_slot4_all04.gcode (5 loops).
+- [#13 2026-12-07T21:50:07Z session:collapsing-cargo-1207] Rim tray 49 is 45.3 mm outside front to back against 46.5 for trays 19-48 (1.2 mm shorter). It still fits the drawer; see TCAD-21 if it should match.
+- [#14 2026-12-07T22:10:44Z session:collapsing-cargo-1207] Tray 49 rim file to print is now printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode (46.5 mm, matches 19-48; 51 min, 27.9 g, no tower). Older 45.3 mm files renamed SUPERSEDED_45mm_*.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 15m
 tags: [testing, sticker-drawer]
 created: '2026-12-07T20:29:02Z'
-updated: '2026-12-07T20:29:02Z'
+updated: '2026-12-07T22:10:40Z'
 session: gelisisu-1204
+links:
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-07T22:10:40Z session:collapsing-cargo-1207] Golden added for retraction_tower.yaml (bbox 75x15x30, 13500 mm3).
 
 
 ## TASK-TCAD-19 · Text from a parameter fails when --set gives a plain number ('int' object has no attribute 'strip'); needs --set 'number="7"'
@@ -2003,3 +2009,237 @@ session: gelisisu-1204
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 _(no notes yet)_
+
+
+## TASK-TCAD-20 · Unknown or misspelled YAML keys are silently ignored, even with --validate-schema
+
+```yaml
+status: done
+priority: high
+tags: [bug, validation, schema]
+created: '2026-12-07T21:49:55Z'
+updated: '2026-12-07T22:10:41Z'
+session: collapsing-cargo-1207
+links:
+  references:
+  - tiacad_core/parser/schema_validator.py
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+Found 2026-12-07 reviewing examples/sticker_drawer/sticker_tray_rim.yaml. Adding 'tapper: 10' and 'not_a_real_key: yes' to an extrude operation builds the same solid with no warning, both by default and with --validate-schema. Related history: KNOWN_LIMITATIONS 9, 15 and 17 were each valid-looking syntax that did nothing. Want: an error naming the unknown key, and a decision on whether schema validation should be on by default.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:41Z session:collapsing-cargo-1207] tiacad_core/parser/known_keys.py runs on every parse (not opt-in); errors name each unknown key with a suggestion. Corpus check found dead center: keys (3 examples), dead both:/sketch: keys (2 tests) and unread operation color: (now implemented). Schema validation stays opt-in; the key check covers what it missed. KNOWN_LIMITATIONS #23.
+
+
+## TASK-TCAD-21 · Tray outside length changes with wall thickness (47.3 to 45.3); contract cannot catch it
+
+```yaml
+status: done
+priority: medium
+tags: [sticker-drawer, printing, contracts]
+created: '2026-12-07T21:49:56Z'
+updated: '2026-12-07T22:10:41Z'
+session: collapsing-cargo-1207
+links:
+  references:
+  - examples/sticker_drawer/sticker_tray_rim.yaml
+  relates_to:
+  - TCAD-17
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+tray_l = slot_l + 2 x wall with slot_l fixed at 43.3, so every wall change moved the outside length. Measured from the sliced body STLs (2026-12-07): trays 1-18 are 46.9, trays 19-48 are 46.5, the rim tray 49 is 45.3 (1.2 mm shorter than 19-48). The model default (wall 2.0) is 47.3. Shorter trays still fit the 381 mm drawer; the effect is a little more front-to-back slack. If 49 onward should match 19-48, use slot_l=44.5 (reslice, regenerate the golden). Consider making outside length the fixed parameter and deriving slot_l, and make expect.bbox use that fixed number instead of restating ${tray_l}.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:41Z session:collapsing-cargo-1207] Rim model now fixes tray_l=46.5 (trays 19-48) and derives slot_l; contract bbox is literal [78.5, 46.5, 50.8]. Tray 49 resliced: 51 min, 27.9 g, printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode; the 45.3 mm files renamed SUPERSEDED_45mm_*. sticker_tray_numbered.yaml left as is (it records how 1-48 were built).
+
+
+## TASK-TCAD-22 · Simplify sticker_tray_rim.yaml: build the rim as one ring with a tapered hole
+
+```yaml
+status: done
+priority: low
+tags: [sticker-drawer, cleanup, examples]
+created: '2026-12-07T21:49:57Z'
+updated: '2026-12-07T22:10:41Z'
+session: collapsing-cargo-1207
+links:
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+Found 2026-12-07 reviewing examples/sticker_drawer/sticker_tray_rim.yaml. Four rim sketches and their extrude/transform blocks can be one rectangle sketch, a 45 degree tapered extrude, two boxes and two differences, with finger_cut and back_cut applied to the ring. A scratchpad prototype matched volume (69566.70 mm3), bbox, watertight and component count, and went from 304 to 233 lines; the prototype was not kept in the repo. The rim and numbered models also duplicate most of each other.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:41Z session:collapsing-cargo-1207] One rim ring (tapered extrude + boxes), ribs via mirror merge, sketch origins in 3D: 304 -> 207 lines. At tray_l=45.3 the solid matches the old model exactly (69566.70 mm3).
+
+
+## TASK-TCAD-23 · Let sketches and extrudes be placed in 3D (sketch origin ignores the plane-normal component)
+
+```yaml
+status: done
+priority: medium
+tags: [dsl, sketch, ergonomics]
+created: '2026-12-07T21:49:58Z'
+updated: '2026-12-07T22:10:42Z'
+session: collapsing-cargo-1207
+links:
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+Found 2026-12-07 reviewing examples/sticker_drawer/sticker_tray_rim.yaml. Placing one profile takes three blocks: sketch, extrude, transform/translate. XZ also extrudes toward -Y, so the rim model needed reverse: true plus a translate. The current behaviour is documented (TCAD-9); this is about changing it. An ignored non-zero component should at least warn.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:42Z session:collapsing-cargo-1207] Sketch origin's normal component now moves the plane (sketch_workplane in tiacad_core/sketch.py, used by extrude/revolve/sweep; loft already did). text_engraved.yaml was cutting hidden voids; fixed with reverse: true and a top-face test.
+
+
+## TASK-TCAD-24 · Add a mirror operation (and consider shell/offset)
+
+```yaml
+status: done
+priority: medium
+tags: [dsl, feature]
+created: '2026-12-07T21:49:59Z'
+updated: '2026-12-07T22:10:42Z'
+session: collapsing-cargo-1207
+links:
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+Found 2026-12-07 reviewing examples/sticker_drawer/sticker_tray_rim.yaml. Left/right and front/back features (rim strips, four cutout ribs) are written out separately with hand-computed coordinates. No mirror or shell operation exists in tiacad_core/parser.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:42Z session:collapsing-cargo-1207] type: mirror (plane YZ/XZ/XY, origin, merge) and finish: shell (thickness, optional faces). Tests in test_mirror_and_shell.py; documented in YAML_REFERENCE.
+
+
+## TASK-TCAD-25 · Auto anchors face_front/face_back point +Y/-Y, opposite to how the tray models use front
+
+```yaml
+status: done
+priority: low
+tags: [dsl, selector, usability]
+created: '2026-12-07T21:50:00Z'
+updated: '2026-12-07T22:10:42Z'
+session: collapsing-cargo-1207
+links:
+  references:
+  - tiacad_core/spatial_resolver.py
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+Found 2026-12-07 reviewing examples/sticker_drawer/sticker_tray_rim.yaml. spatial_resolver maps face_front to >Y and face_back to <Y; the sticker trays put the front wall at Y=0. Decide: change the mapping (breaking: check examples), or keep it and say so loudly in YAML_REFERENCE.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:42Z session:collapsing-cargo-1207] Kept the +Y mapping (changing it would break existing models); YAML_REFERENCE now says front means +Y and shows the inline '<Y' selector.
+
+
+## TASK-TCAD-26 · YAML_REFERENCE errors: stale primitives table, examples that export the wrong part
+
+```yaml
+status: done
+priority: medium
+tags: [docs]
+created: '2026-12-07T21:50:01Z'
+updated: '2026-12-07T22:10:43Z'
+session: collapsing-cargo-1207
+links:
+  references:
+  - docs/user/YAML_REFERENCE.md
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+Found 2026-12-07 reviewing examples/sticker_drawer/sticker_tray_rim.yaml. (1) Reference Tables > Primitives still lists width/depth/height for box and height for cylinder/cone/polygon. (2) Example 2 exports 'plate', not 'finished_plate', so the holes are missing from the output. (3) Example 3 exports plate_with_holes and leaves its fillet unused. (4) 'local local frame' typo. Also no mirror/shell note, and torus is mentioned but not documented.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:43Z session:collapsing-cargo-1207] Primitives table (size, length, axis, torus), Example 2/3 export finished_plate, typo fixed, torus section, mirror, shell, unknown-key errors and operation color documented.
+
+
+## TASK-TCAD-27 · slice_orca.py 0.4 nozzle defaults are still the first-tray ones; the proven or candidate settings must be passed by hand
+
+```yaml
+status: done
+priority: low
+tags: [printing, sticker-drawer]
+created: '2026-12-07T21:50:02Z'
+updated: '2026-12-07T22:10:43Z'
+session: collapsing-cargo-1207
+links:
+  references:
+  - scripts/slice_orca.py
+  relates_to:
+  - TCAD-17
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+Defaults are 5 wall loops, 6 top/bottom layers, 10% infill and prime tower on. Five loops on a thin wall left a band inside the ramp (tray 49 canceled). Update once the rim tray is judged; commands are in docs/developer/PRINTERS.md.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:43Z session:collapsing-cargo-1207] 0.4 defaults: 2 loops of 0.52, 4/4 shells, 5% gyroid, prime tower off; reproduce the hand-passed tray 49 settings exactly. PRINTERS.md proven-plate command now passes enable_prime_tower=1.
+
+
+## TASK-TCAD-28 · CI is failing on main
+
+```yaml
+status: backlog
+priority: high
+tags: [ci, testing]
+created: '2026-12-07T21:50:02Z'
+updated: '2026-12-07T22:10:44Z'
+session: collapsing-cargo-1207
+links:
+  relates_to:
+  - TCAD-18
+notes_next: 2
+```
+
+On 2eb5cc5 (2026-12-07) the test (ubuntu-latest, 3.13) job failed, visual-regression passed, 3.11 and 3.12 were still running; 75882a5 had already failed on 3.12. CI logs not read. Local correctness tests: 597 passed, 1 failed (TCAD-18), so that is the likely cause, unconfirmed. The push bypassed the 4 required status checks.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:44Z session:collapsing-cargo-1207] Local full suite (-m 'not visual', as CI runs it) on 5b50999: 2453 passed, 0 failed. Only local failure before was TCAD-18, now fixed. Close once CI is green after the next push.
+
+
+## TASK-TCAD-29 · Repo moved to Semantic-Infrastructure-Lab/tiacad: update origin and any old links
+
+```yaml
+status: done
+priority: low
+tags: [cleanup, docs]
+created: '2026-12-07T21:50:03Z'
+updated: '2026-12-07T22:10:43Z'
+session: collapsing-cargo-1207
+links:
+  commits:
+  - 5b50999158cbcf15827e5c0dc76e3ee62ed61918
+notes_next: 2
+```
+
+GitHub reported the move on push, 2026-12-07; https://github.com/scottsen/tiacad.git still redirects.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T22:10:43Z session:collapsing-cargo-1207] origin set to https://github.com/Semantic-Infrastructure-Lab/tiacad.git; links in CHANGELOG, MIGRATION_GUIDE_V3 and docs/developer/README updated (archive left).
