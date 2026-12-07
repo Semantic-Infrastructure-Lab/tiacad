@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 30
+next_id: 37
 archival: inline
 areas:
   VAL: 19
@@ -1325,17 +1325,17 @@ Flat shading makes the Top/Bottom views of an open box a solid rectangle (cavity
 ## TASK-TCAD-DSL-3 · Inline cut shorthand: collapse cutter-part + difference boilerplate for pockets/slots
 
 ```yaml
-status: future
-priority: low
+status: backlog
+priority: medium
 effort: 2-3d
 tags: [dsl, ergonomics]
 created: '2026-10-16T18:29:18Z'
-updated: '2026-10-18T00:04:31Z'
+updated: '2026-12-07T22:25:52Z'
 session: turbo-nexus-1016
 links:
   references:
   - examples/sticker_drawer/sticker_bin.yaml
-notes_next: 3
+notes_next: 5
 ```
 
 sticker_bin.yaml needs 4 cutter box parts (cavity, 2 slots, finger cut) each with an explicit corner origin, plus a difference op. A 'cut:' list on a part (primitive + origin) would cut ~half the file. Future/idea; only worth it if more models show the same shape.
@@ -1344,6 +1344,8 @@ sticker_bin.yaml needs 4 cutter box parts (cavity, 2 slots, finger cut) each wit
 ### Notes
 - [#1 2026-10-16T18:35:30Z session:turbo-nexus-1016] Docs have type: pattern (linear/circular/grid) -- my two divider slots could have been one linear pattern; only the cavity/finger cut are true one-offs, so the boilerplate cost is smaller than first filed. Re-evaluate before building.
 - [#2 2026-10-18T00:04:31Z session:cunning-oracle-1017] 2026-10-17 second data point (cunning-oracle-1017): sticker_tray.yaml now chains 3 boolean ops (hollow = shell - cavity; with_ramp = hollow + ramp; sticker_tray = with_ramp - finger_cut - back_cut) for what reads as one expression, plus 3 cutter parts. Only the cavity and 2 finger cuts are one-offs; the ramp is an extruded sketch. Argues for an inline form that mixes add and subtract in order. Re-evaluate priority with the sticker_bin note #1.
+- [#3 2026-12-07T22:25:51Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): third data point, and a real failure: while rewriting the rim tray, subtracting the cavity after adding the rim/ribs/ramp/shelf would have deleted all of them, and nothing warned (caught only by comparing volume). The tray is 8 chained named operations for one expression. Proposal to evaluate: an ordered build list on one operation, e.g. body: [+shell, -cavity, +ramp, -finger_cut, -back_cut, +shelf, +rim, -number_inlay], so order is visible in one place. Write the rim tray in this form first and compare with the 207-line file.
+- [#4 2026-12-07T22:25:52Z session:collapsing-cargo-1207] Raised from future: three models now share the shape (2026-12-07).
 
 
 ## TASK-TCAD-DSL-4 · Declare units in metadata (units: mm|in) and warn on mismatch
@@ -1809,20 +1811,22 @@ notes_next: 3
 ## TASK-TCAD-11 · Placing a cutter on a wall/face without coordinate arithmetic: decide whether anchors/references can express it or small models just use origin math
 
 ```yaml
-status: future
-priority: low
+status: backlog
+priority: medium
 effort: 4h
 tags: [dsl, ergonomics]
 created: '2026-10-18T00:04:17Z'
-updated: '2026-10-18T00:04:31Z'
+updated: '2026-12-07T22:25:51Z'
 session: cunning-oracle-1017
-notes_next: 3
+notes_next: 5
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-10-18T00:04:30Z session:cunning-oracle-1017] Evaluate before building; may be docs-only (show the anchor idiom) rather than new syntax.
 - [#2 2026-10-18T00:04:31Z session:cunning-oracle-1017] sticker_tray.yaml positions finger_cut/back_cut/cavity with origin: ['${(tray_w - tab_w) / 2}', '${tray_l - 2 * wall}', '${back_sill}'] -- fine for one box, but the references system (anchors, face_top etc.) was never worth reaching for. Question is whether to document a 'center on face / sit on face' idiom or leave origin arithmetic as the small-model path. Related: TCAD-DSL-3.
+- [#3 2026-12-07T22:25:50Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): third data point. The rim tray places ribs 'beside the cutout' as cut_x0 - rib_w, and the rim as wall - 0.2 with a fuse overlap; anchors only reach outside faces of the base primitives, not inner faces of a built part (the cavity wall) or a cutout edge. Needed: anchors on derived parts (e.g. hollow.face('<Y inner'), finger_cut.edge_left) and 'sit on / centre on / inset from' placement. Worth sketching the rim tray in candidate syntax before building.
+- [#4 2026-12-07T22:25:51Z session:collapsing-cargo-1207] Raised from future: placement by arithmetic is the main reason modeling is slow to write (2026-12-07 review).
 
 
 ## TASK-TCAD-12 · Contracts can only state volume/bbox/thickness; add a way to assert a surface fact (e.g. height at a point, so a 20 deg ramp is checked independently of the volume formula)
@@ -1833,15 +1837,16 @@ priority: low
 effort: 1d
 tags: [contracts, validation]
 created: '2026-10-18T00:04:21Z'
-updated: '2026-10-18T00:04:31Z'
+updated: '2026-12-07T22:25:52Z'
 session: cunning-oracle-1017
-notes_next: 3
+notes_next: 4
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-10-18T00:04:30Z session:cunning-oracle-1017] Idea, no forcing case yet beyond sticker_tray.
 - [#2 2026-10-18T00:04:31Z session:cunning-oracle-1017] sticker_tray's contract is a closed-form volume I wrote to match the geometry I built (wedge term included), so a wrong ramp angle in both would still pass. The real check was reading the section profile (z at y=2.0, 25.1, 48.1 vs 1.2+(y-1.2)*tan(20)). Candidate: expect: heights: [{at: [x,y], z: ...}] using the same section machinery as 'tiacad section'. Related: VALIDATION_STRENGTHENING.md 4.1.
+- [#3 2026-12-07T22:25:52Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): second forcing case. The numbered tray's contract restated ${tray_l}, so wall changes that shrank the tray 47.3 -> 46.5 -> 45.3 all passed; the rim tray now uses a literal bbox. Also text_engraved.yaml cut hidden voids for months with an exact volume contract (a void removes the same volume as an engraving). A surface/section fact (top-face area, height at a point, 'open to +Z') would have caught both. Also document in MODEL_VALIDATION.md: a contract must not be computed from the formulas it checks.
 
 
 ## TASK-TCAD-13 · extrude 'direction:' is accepted but ignored (warns only); XZ plane extrudes -Y while DEFAULT_DIRECTIONS says Y: reject or honor it, and allow a way to flip
@@ -2243,3 +2248,144 @@ GitHub reported the move on push, 2026-12-07; https://github.com/scottsen/tiacad
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-07T22:10:43Z session:collapsing-cargo-1207] origin set to https://github.com/Semantic-Infrastructure-Lab/tiacad.git; links in CHANGELOG, MIGRATION_GUIDE_V3 and docs/developer/README updated (archive left).
+
+
+## TASK-TCAD-30 · Warn when a later boolean removes a feature added earlier (operation-order trap)
+
+```yaml
+status: backlog
+priority: medium
+tags: [validation, dsl]
+created: '2026-12-07T22:26:11Z'
+updated: '2026-12-07T22:26:11Z'
+session: collapsing-cargo-1207
+links:
+  relates_to:
+  - TCAD-DSL-3
+```
+
+From the language review, 2026-12-07 (sticker_tray_rim.yaml). Rewriting the rim tray, I put the cavity subtraction after the union that added the rim, ribs, ramp and shelf; it would have deleted all four with no warning. Existing checks catch a subtract that removes 0 mm3 (TCAD-UX-7), not one that removes a whole earlier input. Candidate: when a difference's tool fully contains a part that an earlier union in the same chain added, warn and name both operations.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-31 · Container idiom: an open box with separate wall and floor thickness
+
+```yaml
+status: backlog
+priority: low
+tags: [dsl, feature, examples]
+created: '2026-12-07T22:26:13Z'
+updated: '2026-12-07T22:26:13Z'
+session: collapsing-cargo-1207
+links:
+  relates_to:
+  - TCAD-24
+```
+
+From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every sticker model starts as box minus a cavity box with hand-computed origins. finish: shell gives one uniform thickness, but the trays need wall 1.0 and floor 2.0. Options: shell with a per-face thickness (check OCCT support), or a stdlib component (tiacad://std/...) taking size, wall, floor and open faces. Then rewrite sticker_tray*.yaml with it and compare.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-32 · Investigate whether touching solids fuse reliably, so models can drop 0.2 mm overlap fudges
+
+```yaml
+status: backlog
+priority: low
+tags: [dsl, validation]
+created: '2026-12-07T22:26:14Z'
+updated: '2026-12-07T22:26:14Z'
+session: collapsing-cargo-1207
+```
+
+From the language review, 2026-12-07 (sticker_tray_rim.yaml). The rim tray overlaps its rim and ribs 0.2 mm into the walls (wall - 0.2, rim_lip + 0.2) so the union fuses; this habit runs through the examples and clutters every coordinate. Test whether OCCT unions of exactly coplanar touching boxes and extrudes come out as one watertight component. If they do, document it and remove the fudges; if not, consider a union option that does the overlap for the author.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-33 · Let ${...} work unquoted inside [ ] and { }
+
+```yaml
+status: backlog
+priority: low
+tags: [yaml, dsl, ergonomics]
+created: '2026-12-07T22:26:16Z'
+updated: '2026-12-07T22:26:16Z'
+session: collapsing-cargo-1207
+links:
+  relates_to:
+  - TCAD-UX-10
+```
+
+From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every bracketed value must be written '${w}'; unquoted is a YAML parse error (TCAD-UX-10 only improved the message). The rim tray has about 60 quoted templates. Option: quote ${...} spans in the raw text before parsing (keeping line numbers for errors). Check for edge cases such as ${...} inside strings and the -${expr} case (KNOWN_LIMITATIONS #16).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-34 · One place for primitive dimensions: top level or parameters:, not both rules
+
+```yaml
+status: backlog
+priority: low
+tags: [dsl, cleanup]
+created: '2026-12-07T22:26:17Z'
+updated: '2026-12-07T22:26:17Z'
+session: collapsing-cargo-1207
+links:
+  relates_to:
+  - TCAD-20
+```
+
+From the language review, 2026-12-07 (sticker_tray_rim.yaml). A box reads size from the part itself; cylinder, cone, sphere, torus and polygon read from parameters: when present and ignore the same keys beside it (now reported by known_keys). Two layouts for the same thing. Decide one (accept both and error only on a conflict, or migrate everything to top level with a scripts/migrations tool) and update YAML_REFERENCE.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-35 · Decide whether XZ sketches should extrude toward +Y
+
+```yaml
+status: backlog
+priority: low
+tags: [dsl, sketch]
+created: '2026-12-07T22:26:18Z'
+updated: '2026-12-07T22:26:18Z'
+session: collapsing-cargo-1207
+links:
+  relates_to:
+  - TCAD-23
+```
+
+From the language review, 2026-12-07 (sticker_tray_rim.yaml). XY extrudes +Z and YZ +X, but XZ goes -Y (CadQuery's plane normal), so XZ profiles need reverse: true plus thought (YAML_REFERENCE flags it as the surprising one). Changing it is breaking: count XZ extrudes in examples, golden diff, migration note. Or keep it and add an explicit 'toward: +Y' that reads correctly.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-36 · Share the tray body between sticker_tray_numbered.yaml and sticker_tray_rim.yaml
+
+```yaml
+status: backlog
+priority: low
+tags: [sticker-drawer, imports, examples]
+created: '2026-12-07T22:26:19Z'
+updated: '2026-12-07T22:26:19Z'
+session: collapsing-cargo-1207
+```
+
+From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models repeat the parameters, ramp, shelf, number inlay and cutouts; only the walls and rim differ. Try the component system (imports with parameter overrides) or a variant mechanism. Good test of whether reuse in TiaCAD is practical for a real family of parts; note what got in the way.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
