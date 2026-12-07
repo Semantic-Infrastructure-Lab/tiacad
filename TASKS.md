@@ -1330,12 +1330,12 @@ priority: medium
 effort: 2-3d
 tags: [dsl, ergonomics]
 created: '2026-10-16T18:29:18Z'
-updated: '2026-12-07T22:25:52Z'
+updated: '2026-12-07T22:34:42Z'
 session: turbo-nexus-1016
 links:
   references:
   - examples/sticker_drawer/sticker_bin.yaml
-notes_next: 5
+notes_next: 6
 ```
 
 sticker_bin.yaml needs 4 cutter box parts (cavity, 2 slots, finger cut) each with an explicit corner origin, plus a difference op. A 'cut:' list on a part (primitive + origin) would cut ~half the file. Future/idea; only worth it if more models show the same shape.
@@ -1346,6 +1346,7 @@ sticker_bin.yaml needs 4 cutter box parts (cavity, 2 slots, finger cut) each wit
 - [#2 2026-10-18T00:04:31Z session:cunning-oracle-1017] 2026-10-17 second data point (cunning-oracle-1017): sticker_tray.yaml now chains 3 boolean ops (hollow = shell - cavity; with_ramp = hollow + ramp; sticker_tray = with_ramp - finger_cut - back_cut) for what reads as one expression, plus 3 cutter parts. Only the cavity and 2 finger cuts are one-offs; the ramp is an extruded sketch. Argues for an inline form that mixes add and subtract in order. Re-evaluate priority with the sticker_bin note #1.
 - [#3 2026-12-07T22:25:51Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): third data point, and a real failure: while rewriting the rim tray, subtracting the cavity after adding the rim/ribs/ramp/shelf would have deleted all of them, and nothing warned (caught only by comparing volume). The tray is 8 chained named operations for one expression. Proposal to evaluate: an ordered build list on one operation, e.g. body: [+shell, -cavity, +ramp, -finger_cut, -back_cut, +shelf, +rim, -number_inlay], so order is visible in one place. Write the rim tray in this form first and compare with the 207-line file.
 - [#4 2026-12-07T22:25:52Z session:collapsing-cargo-1207] Raised from future: three models now share the shape (2026-12-07).
+- [#5 2026-12-07T22:34:42Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md): proposal S1, a part-level build: list of add/cut/keep steps that desugars to the boolean chain; rim tray drafted in it (20 parts+ops -> 3). 140 of 275 example operation results are single-use names.
 
 
 ## TASK-TCAD-DSL-4 · Declare units in metadata (units: mm|in) and warn on mismatch
@@ -1816,9 +1817,9 @@ priority: medium
 effort: 4h
 tags: [dsl, ergonomics]
 created: '2026-10-18T00:04:17Z'
-updated: '2026-12-07T22:25:51Z'
+updated: '2026-12-07T22:34:42Z'
 session: cunning-oracle-1017
-notes_next: 5
+notes_next: 6
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -1827,6 +1828,7 @@ notes_next: 5
 - [#2 2026-10-18T00:04:31Z session:cunning-oracle-1017] sticker_tray.yaml positions finger_cut/back_cut/cavity with origin: ['${(tray_w - tab_w) / 2}', '${tray_l - 2 * wall}', '${back_sill}'] -- fine for one box, but the references system (anchors, face_top etc.) was never worth reaching for. Question is whether to document a 'center on face / sit on face' idiom or leave origin arithmetic as the small-model path. Related: TCAD-DSL-3.
 - [#3 2026-12-07T22:25:50Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): third data point. The rim tray places ribs 'beside the cutout' as cut_x0 - rib_w, and the rim as wall - 0.2 with a fuse overlap; anchors only reach outside faces of the base primitives, not inner faces of a built part (the cavity wall) or a cutout edge. Needed: anchors on derived parts (e.g. hollow.face('<Y inner'), finger_cut.edge_left) and 'sit on / centre on / inset from' placement. Worth sketching the rim tray in candidate syntax before building.
 - [#4 2026-12-07T22:25:51Z session:collapsing-cargo-1207] Raised from future: placement by arithmetic is the main reason modeling is slow to write (2026-12-07 review).
+- [#5 2026-12-07T22:34:42Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md): do the cheap half first, S2 boxes by corners (box: {from, to}); 82 of 126 transform ops are one literal translate (S4 lint). Re-check what anchors still need after S2.
 
 
 ## TASK-TCAD-12 · Contracts can only state volume/bbox/thickness; add a way to assert a surface fact (e.g. height at a point, so a 20 deg ramp is checked independently of the volume formula)
@@ -2317,18 +2319,19 @@ status: backlog
 priority: low
 tags: [yaml, dsl, ergonomics]
 created: '2026-12-07T22:26:16Z'
-updated: '2026-12-07T22:26:16Z'
+updated: '2026-12-07T22:34:43Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-UX-10
+notes_next: 2
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every bracketed value must be written '${w}'; unquoted is a YAML parse error (TCAD-UX-10 only improved the message). The rim tray has about 60 quoted templates. Option: quote ${...} spans in the raw text before parsing (keeping line numbers for errors). Check for edge cases such as ${...} inside strings and the -${expr} case (KNOWN_LIMITATIONS #16).
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-07T22:34:43Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md) proposes S3 instead of a text preprocessor: evaluate bare strings in numeric fields as expressions (size: [tray_w, tray_l - 2 * wall, 10]); plain YAML already parses those as strings. 736 quoted templates in examples.
 
 
 ## TASK-TCAD-34 · One place for primitive dimensions: top level or parameters:, not both rules
@@ -2338,18 +2341,19 @@ status: backlog
 priority: low
 tags: [dsl, cleanup]
 created: '2026-12-07T22:26:17Z'
-updated: '2026-12-07T22:26:17Z'
+updated: '2026-12-07T22:34:43Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-20
+notes_next: 2
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). A box reads size from the part itself; cylinder, cone, sphere, torus and polygon read from parameters: when present and ignore the same keys beside it (now reported by known_keys). Two layouts for the same thing. Decide one (accept both and error only on a conflict, or migrate everything to top level with a scripts/migrations tool) and update YAML_REFERENCE.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-07T22:34:43Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md): examples split 38/38 for cylinders (parameters vs top level). P4 table lists the other duplicate forms to consolidate.
 
 
 ## TASK-TCAD-35 · Decide whether XZ sketches should extrude toward +Y
