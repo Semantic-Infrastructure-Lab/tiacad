@@ -1,0 +1,30 @@
+# Faithful translation of guitar_hanger_named_points.yaml, including its layout bug.
+plate_width = 100
+plate_height = 75
+plate_depth = 10
+beam_width = 75
+beam_height = 10
+beam_depth = 10
+arm_len = 70
+arm_width = 30
+arm_depth = 10
+arm_tilt_deg = 10
+arm_spacing = 72
+screw_d = 4.5               # #8 screws
+screw_spacing = 60
+screw_from_top = 15
+
+plate = box(size=[plate_width, plate_height, plate_depth])
+beam = box(size=[beam_width, beam_height, beam_depth])
+hole = cylinder(d=screw_d, length=plate_depth + 2, axis=Z,
+                center=[-screw_spacing / 2, plate.y1 - screw_from_top, 0])
+holes = hole + mirror(hole, x=0)
+plate_with_holes = plate - holes
+
+arm_x = -arm_spacing / 2                         # the left arm meets the beam's front here
+arm = box(size=[arm_width, arm_depth, arm_len], center=[arm_x, beam.y1 + arm_len / 2, 0])
+arm_l = rotate(arm, x=arm_tilt_deg, about=[arm_x, beam.y1, 0])
+arms = arm_l + mirror(arm_l, x=0)
+
+expect(plate_with_holes, volume=74681.914, bbox=[100, 75, 10], solids=1)
+export(plate_with_holes, beam, arms)

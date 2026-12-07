@@ -1,0 +1,8 @@
+# M3 standoff, body approximated as a cylinder. Sits on z = 0.
+height = 10
+outer_radius = 3.0
+bore_radius = 1.6
+
+standoff = cylinder(r=outer_radius, length=height, base=[0, 0, 0]) - \
+           cylinder(r=bore_radius, length=height + 2, base=[0, 0, -1])
+export(standoff)

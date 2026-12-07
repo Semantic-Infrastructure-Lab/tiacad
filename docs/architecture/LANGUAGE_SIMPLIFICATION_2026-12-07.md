@@ -413,3 +413,71 @@ export(tray, color="blue")
 Decisions to make during step 1: the file extension (`.tiacad` is already used by
 `examples/validation/`), the default rotation centre, and whether to allow a simple `for` for
 copies.
+
+## Hard cases: rotation, assemblies, revolve, edge rounding, components
+
+The first three test models were mostly boxes. Three more were picked to stress what they didn't:
+`duck_call_insert.yaml` (revolve, a revolved bore, a groove pattern, fillet and chamfer whose order
+matters), `guitar_hanger_named_points.yaml` (rotation about a point, named reference points) and
+`pcb_standoff_assembly.yaml` (stdlib components, a multi-part assembly). The prototype gained
+`revolve`, `fillet`, `chamfer`, `rotate`, `move`, `place`, `copies(at=...)`, `use()` for components,
+`expect(...)` and an assembly check.
+
+| Model | Tokens now -> C | Result |
+|---|---|---|
+| Duck call | 533 -> 322 | volume 7,471.65 exact, bbox [22, 22, 55], `expect` passes |
+| Guitar hanger | 459 -> 222 | plate volume 74,681.914 exact; arm bounds match to 0.01 mm |
+| PCB assembly | 541 -> 216 (plus 6-line components) | rebuilt correctly (see below) |
+
+### Two shipped examples are geometrically wrong, and their contracts pass
+
+Found while translating; confirmed by building the current YAML:
+
+- **pcb_standoff_assembly.yaml:** the header says the plate is flat with Z as thickness, but
+  `size: [100, 5, 80]` stands it upright (y -2.5..2.5, z -40..40), and the PCB too. The standoffs
+  float beside it. The contract checks one standoff only.
+- **guitar_hanger_named_points.yaml:** the beam is centred at the origin inside the plate, and the
+  arms are placed off the beam but float. Only the plate is exported and checked.
+
+Both have the same cause: absolute coordinates, restated in comments that drifted from the code,
+and assemblies whose parts are never checked against each other. In C the PCB is written by
+relation, so it is right by construction:
+
+```python
+standoff = use("m3_standoff.tcad", height=10).standoff
+plate = box(size=[plate_w, plate_l, plate_t])
+standoffs = copies(place(standoff, cx=0, cy=0, z0=plate.z1), at=corners)   # on the plate
+pcb = place(box(size=[pcb_w, pcb_l, pcb_t]), cx=0, cy=0, z0=standoffs.z1)  # on the standoffs
+export(plate, standoffs, pcb)
+```
+
+It builds as plate z -2.5..2.5, standoffs 2.5..12.5, PCB 12.5..14.5. With several pieces,
+`export` checks that every piece touches another and that none overlap. On the faithful guitar
+translation it reports, with no extra code: `'plate_with_holes' and 'beam' overlap by 7500.0 mm3`
+(the whole beam) and `'plate_with_holes' and 'arms' overlap by 1181.6 mm3`.
+
+### What the hard cases validated
+
+- **`place()` uses the same names to write bounds that `.x0`/`.cz` use to read them**:
+  `place(pcb, cx=0, z0=standoffs.z1)` reads "centre it, bottom on the standoff tops". This
+  replaced the PCB's hand-computed Z table and the hanger's six named reference points.
+- **Components as values**: one `use()` plus `copies(at=corners)` replaced 8 imports and 8
+  transform operations. Parameter overrides are keyword arguments; an unknown one is an error.
+- **Signed axes select edges**: `fillet(outside, r=1.5, edges=+Z)` and `chamfer(..., edges=-Z)`
+  covered the duck call. The ordering lesson (round the mouth before boring) is now one comment on
+  one line instead of a long comment block on a named operation.
+- **Rotation about an explicit point** (`rotate(arm, x=10, about=[...])`) expressed the hanger's
+  arms; default rotation centre is the piece's own centre.
+- **Names that are bound once** kept every model readable as a top-to-bottom build.
+
+### Open questions the hard cases raised
+
+1. **Points.** The hanger wanted `attach[0]`. Either allow indexing, or add a point value with
+   `.x/.y/.z` (pieces already give `.center`). A point type is clearer.
+2. **Edge selection beyond the extremes.** Signed axes cover "edges at the top/bottom". Holes,
+   "edges parallel to Z" and "edges near this point" (TCAD-FIN-1) need a small selector set, such as
+   `edges=parallel(Z)` or `edges=near(p, r)`. Design it from the fillet and chamfer examples.
+3. **Assembly overlap rules.** A screw through a plate without a hole is a real overlap and should
+   be flagged. A press fit or a deliberate overlap needs a way to say so (`allow_overlap=[a, b]`).
+4. **Long expressions.** `a - \` needs a backslash or parentheses to continue a line. Parentheses
+   are the documented form.

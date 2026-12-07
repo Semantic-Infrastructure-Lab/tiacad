@@ -1,0 +1,44 @@
+# Duck call insert: a lathe-turned body, a bored interior, grip grooves, then edge finishing.
+overall_length = 55
+insert_length = 26          # the part that plugs into the barrel, including the taper lead-in
+insert_radius = 8           # OD of the insert section: the critical dimension
+body_radius = 11
+shoulder_taper_length = 8   # insert_radius grows to body_radius over this length
+neck_start_z = 40
+neck_radius = 6.5
+mouth_radius = 9
+margin = 5                  # the bore runs this far past both faces
+bottom_exit_radius = 4.0
+tone_seat_radius = 9.0
+neck_bore_radius = 4.5
+entrance_radius = 6.5
+groove_count = 6
+groove_pitch = 2.2
+groove_width = 1.0
+groove_depth = 0.7
+groove_start_z = 5
+lip_fillet_radius = 1.5
+base_chamfer_length = 0.6
+
+outside = revolve(polygon(XZ, [0, 0], [insert_radius, 0],
+                          [insert_radius, insert_length - shoulder_taper_length],
+                          [body_radius, insert_length], [body_radius, neck_start_z],
+                          [neck_radius, overall_length - 6], [mouth_radius, overall_length],
+                          [0, overall_length]), axis=Z)
+
+seat_z = insert_length + 1.5   # the tone board's hard stop, 1.5 past the end of the taper
+bore = revolve(polygon(XZ, [0, -margin], [bottom_exit_radius, -margin], [bottom_exit_radius, seat_z],
+                       [tone_seat_radius, seat_z], [tone_seat_radius, neck_start_z],
+                       [neck_bore_radius, overall_length - 6], [entrance_radius, overall_length],
+                       [entrance_radius, overall_length + margin], [0, overall_length + margin]), axis=Z)
+
+groove = revolve(rect(XZ, center=[insert_radius - groove_depth + 0.75, groove_start_z],
+                      size=[2 * groove_depth + 3, groove_width]), axis=Z)
+grooves = copies(groove, count=groove_count, step=[0, 0, groove_pitch])
+
+# Round the mouth rim before boring, while it is the only edge at +Z.
+lipped = fillet(outside, r=lip_fillet_radius, edges=+Z)
+insert = chamfer(lipped - bore - grooves, d=base_chamfer_length, edges=-Z)
+
+expect(insert, volume=7471.65, bbox=[22, 22, 55], solids=1)
+export(insert)

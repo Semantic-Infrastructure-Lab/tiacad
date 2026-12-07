@@ -1,0 +1,21 @@
+# PCB on four M3 standoffs above a flat base plate, with screws up through the plate.
+plate_w = 100       # X
+plate_l = 80        # Y
+plate_t = 5         # Z: the plate lies flat
+pcb_w = 80
+pcb_l = 60
+pcb_t = 2
+corner_x = 38
+corner_y = 30
+
+standoff = use("m3_standoff.tcad", height=10).standoff
+shaft = use("m3_screw.tcad", length=16).shaft
+corners = [[corner_x, corner_y, 0], [-corner_x, corner_y, 0], [corner_x, -corner_y, 0], [-corner_x, -corner_y, 0]]
+
+plate = box(size=[plate_w, plate_l, plate_t])
+standoffs = copies(place(standoff, cx=0, cy=0, z0=plate.z1), at=corners)   # on the plate
+pcb = place(box(size=[pcb_w, pcb_l, pcb_t]), cx=0, cy=0, z0=standoffs.z1)  # on the standoffs
+screws = copies(place(shaft, cx=0, cy=0, z0=plate.z0), at=corners)         # up from under the plate
+
+expect(standoffs, bbox=[82, 66, 10])
+export(plate, standoffs, pcb)
