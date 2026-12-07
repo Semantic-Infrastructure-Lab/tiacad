@@ -26,6 +26,13 @@ Canonical near-term architecture plan:
 - Which improvements should happen next
 - What is out of scope for now
 
+**[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md)**
+
+Language review with usage counts from the examples: why models are long and error-prone
+(single-use operation names, placement arithmetic, quoted templates, duplicate forms), and
+ranked proposals (ordered build list, boxes by corners, bare expressions). Read before
+changing the YAML language.
+
 **[ARCHITECTURE_DECISION_V3.md](ARCHITECTURE_DECISION_V3.md)**
 
 Major architectural decisions for TiaCAD v3.0:

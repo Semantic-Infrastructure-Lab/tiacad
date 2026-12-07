@@ -1,0 +1,272 @@
+---
+title: "TiaCAD language review: what makes models hard to write and read, and how to simplify"
+type: analysis
+beth_topics:
+  - tiacad
+  - tiacad-language
+  - dsl-design
+  - build-list
+  - placement
+  - simplification
+---
+
+# TiaCAD language review: problems and simplification ideas
+
+Written 2026-12-07 (session immortal-gargoyle-1207). Proposals only; nothing here is built.
+Evidence comes from three sources: [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) read in full, the
+key tables in `tiacad_core/parser/known_keys.py` (what the builders actually accept), and a scan of
+all 104 parseable `examples/**/*.yaml` files. The worked case is
+`examples/sticker_drawer/sticker_tray_rim.yaml` (207 lines). This builds on
+[MENTAL_MODELS_AND_LANGUAGE.md](MENTAL_MODELS_AND_LANGUAGE.md), which covers naming. This note covers
+structure and placement, where the measured cost is.
+
+## Summary
+
+Three problems account for most of the length and most of the mistakes:
+
+1. **Every intermediate result needs a name.** About half of all operation results in the examples
+   (140 of 275) are referenced exactly once. They exist only to feed the next step (`hollow`,
+   `with_ramp`, `cut_tray`, `with_rim`). Order is spread across many blocks, which is how the
+   rim-tray rewrite nearly subtracted the cavity after adding the rim (TCAD-30).
+2. **Placement is coordinate arithmetic.** A box is `size` plus a min-corner `origin`, so every
+   cutter restates the wall maths twice (`size: [tray_w - 2*wall, ...]`, `origin: [wall, ...]`).
+   82 of the 126 transform operations are a whole named block that does nothing but one literal
+   `translate`. Anchors are used in only 11 files.
+3. **Expressions are noisy.** There are 736 quoted `'${...}'` templates in the examples. Quotes are
+   required inside `[ ]`, so nearly every coordinate carries 5 characters of syntax.
+
+There is also a long tail of duplicated forms (two dimension layouts, two names for one section,
+three ways to position a part, two 2D pattern forms, three kinds of text). Each is small, but
+together they mean a reader must learn several spellings for one idea.
+
+## Measured usage (examples/, 2026-12-07)
+
+| Measure | Count |
+|---|---|
+| Example files parsed | 104 (8,668 lines) |
+| Quoted `'${` templates | 736 |
+| Transform operations | 126 (the most common operation type) |
+| ...of which a single literal `translate` | 82 |
+| Boolean operations (difference / union / intersection) | 41 / 32 / 2 |
+| Operation results referenced exactly once | 140 of 275 (approximate, by name count) |
+| Files that use anchors (`to:`/`from:` a face, or `around:`) | 11 |
+| Cylinders with dimensions in `parameters:` / at top level | 38 / 38 |
+| Spheres, the same | 5 / 6 |
+| `references:` / `anchors:` sections | 6 / 1 |
+
+## Problems in detail
+
+### P1. Chains of single-use names (structure)
+
+A part that a person thinks of as one recipe ("box, hollow it, add a ramp, cut two notches, add a
+shelf and rim, cut the number") becomes 8 named operations, each 4-6 lines. The reader rebuilds the
+order by following `base:`/`inputs:` names upward. Nothing shows that a later subtract removes an
+earlier add. Data points: sticker_bin, sticker_tray and the rim tray (TCAD-DSL-3 notes 1-4), and
+TCAD-30.
+
+Union and difference also use different keys (`inputs` vs `base` + `subtract`), so changing one to
+the other means restructuring the block.
+
+### P2. Placement by arithmetic (geometry)
+
+- A box is described by size and min corner. The natural description of a cutter or a wall-hugging
+  part is its two corners: "from the inside of the left wall to the inside of the right wall".
+  Today that is written as a width (`tray_w - 2 * wall`) plus a start (`wall`), and the two must agree.
+- `origin: [x, y, z]` means a different point per primitive: min corner for a box, bottom centre for
+  a cylinder, cone or polygon, centre for a sphere or torus. The default is `center`, except polygon
+  (`base`).
+- There are three ways to move a part: `origin:`, part-level `translate:`/`rotate:`/`transforms:`,
+  and a `type: transform` operation. 82 operations use the heaviest form for the simplest job.
+- Anchors reach only the outside faces of a primitive's bounding box. They can't name an inner face
+  of a built part (the cavity wall) or a cutout edge, which is where small features attach (TCAD-11).
+- Directions have four vocabularies: `X/Y/Z`, CadQuery selectors (`>Y`), face names (`face_front`
+  = +Y, the opposite of most CAD tools and of the sticker trays' own front), and plane names whose
+  extrude side differs (`XZ` goes -Y; TCAD-35).
+- Unions need a 0.2 mm overlap fudge (`wall - 0.2`, `rim_lip + 0.2`) that clutters coordinates
+  (TCAD-32).
+
+### P3. Expression syntax
+
+`${...}` must be quoted inside flow lists, and the YAML error never mentions templates. Quoting is
+needed on almost every coordinate. The reference's own bottle example
+(`- [${bottle_radius}, 0]`) breaks this rule; that line fails to parse (checked with PyYAML).
+
+### P4. Duplicated or inconsistent forms
+
+| Area | Forms today | Suggested single form |
+|---|---|---|
+| Primitive dimensions | top level (box) or `parameters:` (round primitives, which then ignore top-level keys) | top level only; `parameters:` accepted with a deprecation warning (TCAD-34) |
+| Anchor section | `references:` and `anchors:` | `anchors:` |
+| Operation kind | `type: boolean` + `operation: union`; `type: finishing` + `finish: fillet`; `type: pattern` + `pattern: linear`; but `type: mirror`, `type: extrude` | one level: `type: union`, `type: fillet`, `type: linear_pattern` (old form kept as an alias) |
+| 2D arrays | `pattern: linear` with `count: [3, 4]` or `pattern: grid` with `count_x`/`count_y` | one of them |
+| Edge choice | `direction: Z` and `parallel_to: Z` (same meaning) | one |
+| Text | a `text` primitive, a `text` sketch shape and a `type: text` operation | sketch shape + extrude (the path the number inlay uses) |
+| Rotation centre | `origin:` "REQUIRED", but `around:` replaces it, and `current`/`initial` exist | say "origin or around" |
+| Sketch-only model | `parts:` still required, so a `_placeholder` part | make `parts:` optional when operations exist |
+| Sketch rectangle vs box | `width`/`height`/`center` vs `size`/`origin` | allow `size` and corners on rectangles too |
+| Contracts | the reference example computes `volume: '${w * d * h}'` from the model's own formulas | literal numbers, as the project rule says (TCAD-12 note 3) |
+| Metadata | `phase`, `composition: reference-based` (documentation only) | drop from the reference |
+
+### P5. Reference document problems
+
+Found while reading YAML_REFERENCE.md; each is a documentation fix, not a language change:
+
+- The bottle example uses unquoted `${}` in flow lists and does not parse.
+- Section numbers run 1, 3, 4, 2, and the table of contents has two items numbered 4. Mirror is
+  filed under Booleans.
+- Examples 2 and 3 put cylinder `radius`/`length` at top level, while the Cylinder section uses
+  `parameters:`. Both work, which is P4's first row.
+- `hull`, `sweep`, `loft`, `text` and `gusset` operations exist (`known_keys.py`) but the reference
+  only mentions them and points at builder source code.
+- The contracts example teaches computing the contract from parameters.
+
+## Proposals, ranked by value for cost
+
+All of S1-S4 are additions that desugar to what exists now, so they are not breaking. Existing
+models keep working.
+
+### S1. Ordered build list on a part (TCAD-DSL-3, removes TCAD-30's trap by making order visible)
+
+```yaml
+parts:
+  tray:
+    build:
+      - add: {box: {from: [0, 0, 0], to: [tray_w, tray_l, tray_h]}}
+      - cut: {box: {from: [wall, wall, floor], to: [tray_w - wall, tray_l - wall, tray_h]}}
+      - add: {extrude: ramp_profile, distance: tray_w}
+      - cut: finger_cut          # a named part or step, or an inline shape
+```
+
+Each step is `add`, `cut` or `keep` (intersection), taking an inline primitive, an inline extrude
+or revolve, a name, or a list. The parser turns it into the same boolean chain as now, with
+generated intermediate names (`tray#2`) for error messages and `--part tray#2` debugging. Steps may
+carry `as: name` so a cutter can be reused, and `mirror:`/`pattern:` modifiers so a pair of ribs is
+one line. Order is the list order, so "add the rim, then cut the notches through it" is read top to
+bottom. The TCAD-30 warning is still worth adding, because it is cheap once steps are in one list.
+
+Cost: parser-level desugaring plus error-message mapping. Estimated 1-2 days with tests.
+
+### S2. Boxes by corners: `from:` / `to:` (TCAD-11, the cheap half)
+
+`box: {from: [x0, y0, z0], to: [x1, y1, z1]}` beside `size` + `origin`. Most cutters and inner
+features in the sticker models are described by their faces, not their size. This removes most of
+the double arithmetic without a new anchor system. Rectangles in sketches get the same form.
+Cost: small; one branch in the box builder and the rectangle shape.
+
+The larger half of TCAD-11 (anchors on built parts, "inset from", "centre on") is still open. S2
+should come first; then check whether what remains justifies new anchor syntax.
+
+### S3. Bare expressions in numeric fields (replaces TCAD-33's preprocessor idea)
+
+In a field that takes a number, evaluate a string as an expression over parameters:
+`size: [tray_w, tray_l - 2 * wall, 10]` with no `${}` and no quotes. Plain YAML parses
+`tray_l - 2 * wall` inside `[ ]` as a string already, so no text preprocessing is needed. Only
+numeric slots evaluate; `text:`, `font:` and names keep needing `${}` for substitution. An unknown
+name is an error naming the field and the closest parameter. `${...}` keeps working.
+Edge cases to test: a value starting with `-` (`-wall`), names that look like units (`in`),
+and `{` inside a value.
+
+### S4. Lint: fold a lone translate into the part
+
+A transform operation that holds one literal `translate`, whose input is a primitive used nowhere
+else, can be written as the part's `origin:` or `translate:`. A `tiacad check` hint, plus a
+migration script, removes most of the 82 cases. No language change.
+
+### S5. Consolidate the duplicates (P4)
+
+Choose one form per row of the P4 table. Keep the old form as an alias that warns, document only the
+new form, and provide `scripts/migrations/` tools as was done for `size:`. Do these one at a time,
+lowest risk first: dimensions layout (TCAD-34), `anchors:`, flat operation types, edge selector
+names, patterns, text.
+
+### S6. One direction vocabulary (longer term, TCAD-35)
+
+Use signed axes everywhere a direction is named: `face: +Y`, `toward: -Y`, `open: [+Z]`. Keep
+`face_top`/`face_front` working, but document `+Y` as the meaning. This removes the "front means
++Y" warning and the XZ surprise in one rule.
+
+### S7. Container idiom (TCAD-31)
+
+With S1 and S2, a tray is two lines (`add` the box, `cut` the inside by corners), so a dedicated
+container primitive may not be needed. Re-check after S1 and S2.
+
+## The rim tray in the proposed syntax
+
+Written by hand to test S1-S3; it does not run today. Parameters and the four sketches are
+unchanged except that templates lose their `${}` and quotes. It assumes TCAD-32 finds that touching
+solids fuse, so the 0.2 mm overlaps are gone.
+
+```yaml
+parts:
+  rim:                             # the stiffening ring, built on its own
+    build:
+      - add: {box: {from: [wall, wall, rim_z], to: [tray_w - wall, tray_l - wall, tray_h]}}
+      - cut: {box: {from: [wall + rim_lip, wall + rim_lip, tray_h - rim_flat],
+                    to:   [tray_w - wall - rim_lip, tray_l - wall - rim_lip, tray_h]}}
+      - cut: {extrude: rim_opening, distance: rim_lip, taper: 45}
+
+  number_inlay:                    # second colour, exported with -p number_inlay
+    extrude: number_profile
+    distance: inlay
+
+  sticker_tray:
+    build:
+      - add: {box: {from: [0, 0, 0], to: [tray_w, tray_l, tray_h]}}
+      - cut: {box: {from: [wall, wall, floor], to: [tray_w - wall, tray_l - wall, tray_h]}}
+      - add: {extrude: ramp_profile, distance: tray_w}
+      - add: {extrude: shelf_profile, distance: shelf_w}
+      - add: rim
+      - add: {box: {from: [cut_x0 - rib_w, wall, floor], to: [cut_x0, wall + rim_lip, tray_h]},
+              mirror: {plane: YZ, at: tray_w / 2}}          # front ribs, both sides
+      - add: {box: {from: [cut_x0 - rib_w, tray_l - wall - rim_lip, back_sill - 1],
+                    to:   [cut_x0, tray_l - wall, tray_h]},
+              mirror: {plane: YZ, at: tray_w / 2}}          # back ribs
+      # Cut the finger notches last, so they go through the wall, rim and ribs at once.
+      - cut: {box: {from: [cut_x0, -1, tab_floor], to: [cut_x0 + tab_w, wall + rim_lip + 1, tray_h + 1]}}
+      - cut: {box: {from: [cut_x0, tray_l - wall - rim_lip - 1, back_sill], to: [cut_x0 + tab_w, tray_l + 1, tray_h + 1]}}
+      - cut: number_inlay
+```
+
+What changed, compared with the 207-line file:
+
+- 8 parts and 12 operations become 3 parts. The intermediate names `hollow`, `with_ramp`, `cut_tray`,
+  `rim_band`, `rim_top_opening`, `rim_slope_opening`, `rim_ring`, `rib_front_left`, `rib_front`,
+  `rib_back_left`, `rib_back` and `with_rim` disappear.
+- Moving the notch cuts after the rim removes the need to cut `finger_cut` and `back_cut` out of the
+  rim separately. In today's syntax that reordering is possible too, but it means rewiring four
+  named operations; here it is moving two lines.
+- Each box is read as "from this face to that face". `slot_l` is used only in the sketches.
+- The geometry section (parts plus operations) shrinks from about 115 lines to about 35. With the
+  parameters and sketches the whole file would be roughly 125 lines, about 40% shorter, and most
+  remaining lines lose their quotes. This is an estimate from the draft, not a measured build.
+
+Things the draft exposed that need a decision before building:
+
+- Inline extrude inside a step needs the extrude keys (`distance`, `taper`, `reverse`) beside
+  `extrude:`. Nest them instead, or allow them flat as written?
+- A part with only `extrude:` (number_inlay) is a new shorthand for "a part made from a sketch". It
+  also removes the `_placeholder` workaround.
+- Shelf versus finger notch: the shelf ends exactly at `cut_x0`, where the notch starts, so moving the
+  cut later does not trim it. A build of the real file must confirm the volume is unchanged
+  (69,566.70 mm³ at `tray_l=45.3` is the known reference).
+
+## Suggested order of work
+
+1. Fix the reference document problems (P5). An hour; no code.
+2. S3 bare expressions and S2 corner boxes. Small, independent, and they shorten every model.
+3. S1 build list, starting by re-expressing the rim tray, sticker_tray and sticker_bin and comparing
+   volumes with the current files. Add the TCAD-30 warning in the same change.
+4. S4 lint and migration for lone translates.
+5. S5 consolidation, one row at a time, each with a migration script and a CHANGELOG entry.
+6. Re-evaluate TCAD-11 (anchors on built parts) and TCAD-31 (container) with S1 and S2 in hand.
+
+## Related
+
+- Tasks: TCAD-DSL-3 (build list), TCAD-11 (placement), TCAD-30 (order trap), TCAD-31 (container),
+  TCAD-32 (fuse overlap), TCAD-33 (unquoted templates), TCAD-34 (dimension layout), TCAD-35 (XZ
+  direction), TCAD-12 (surface contracts). `tt show <ID>` in the repo.
+- [MENTAL_MODELS_AND_LANGUAGE.md](MENTAL_MODELS_AND_LANGUAGE.md): naming and metaphor (part vs shape,
+  anchors).
+- [KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md) #23: the silent-ignore fixes that prompted this
+  review.
+- [MODEL_VALIDATION.md](../developer/MODEL_VALIDATION.md): how to check a re-expressed model.
