@@ -529,6 +529,11 @@ Each phase ends with the full test suite green and the sticker-tray production p
    becomes one tray model, closing TCAD-36). `tray_batch.py` builds `-p sticker_tray` and
    `-p number_inlay` with `--set number=N`, so those names and that parameter are its interface and
    must not change. Accept when a batch of trays matches today's STLs by volume and bbox.
+   **Decision gate.** After phase 3 the language is real and in production use for the trays, and
+   new models can be written in it. Most of the 151 existing files are demos and tests nobody edits.
+   Phases 4 to 7 are judged then, on how the language holds up in use: if it does, finish the
+   migration and delete YAML (one way to say each thing); if it doesn't, the cost so far is a front
+   end and a seam, and YAML still works.
 4. **Incremental build.** Build `watch`, `debug` and the build cache on the AST graph: an edit
    rebuilds the changed name and the names downstream of it.
 5. **Converter and migration.** A converter handles the mechanical majority (parameters, primitives,
