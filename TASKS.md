@@ -2432,13 +2432,13 @@ notes_next: 4
 ## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
 
 ```yaml
-status: held
+status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T02:54:45Z'
+updated: '2026-12-08T03:39:48Z'
 session: immortal-gargoyle-1207
-notes_next: 5
+notes_next: 6
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2447,3 +2447,4 @@ notes_next: 5
 - [#2 2026-12-08T02:27:15Z session:wecurosa-1207] Plan reviewed and extended 2026-12-07 (wecurosa-1207). Spec adds marks (named points that move with a piece; place(p, point, to=)), relation contracts in expect (coaxial, clearance, no_overlap, flush; 11 models use relations today), slot/offset, and a phased plan (section 20): 0 finish prototype, 1 load_model() seam so YAML and the new language coexist (about 37 modules read TiaCADDocument), 2 front end producing TiaCADDocument, 3 tray model first (tray_batch.py interface: -p sticker_tray/number_inlay, --set number), 4 incremental build on the AST graph, 5 converter + migration, 6 delete YAML, 7 docs. Prototyped: bolted_C.tcad (bracket tilted 30 deg, bolt seated by mark, 4 relation checks pass, 3 broken variants fail). Section 19 now has a recommended answer for each of 5 decisions.
 - [#3 2026-12-08T02:44:08Z session:wecurosa-1207] 2026-12-07 validation (wecurosa-1207): prototype rebuilt the sticker drawer fit check from 3 marked components, 136 YAML lines -> 20, volume exact, all 7 relation checks pass. Recommended path: phase 0, then phases 1-3 (seam, front end, tray model), then a decision gate before migrating the remaining models and deleting YAML (spec section 20.2).
 - [#4 2026-12-08T02:54:45Z session:wecurosa-1207] Phase 0 done 2026-12-07 (wecurosa-1207): cone, torus, ellipse, ngon, slot, path (line/arc), shell (open/closed), offset (OCCT offset shape) prototyped and checked against hand-computed volumes; fit_check and lego brick goldens; section 19 accepted by Scott. Finding: adding built-ins broke models naming pieces shell/slot, so the built-in set is fixed before v1 (spec section 4). Phases 1-3 await Scott's go.
+- [#5 2026-12-08T03:39:48Z session:wecurosa-1207] Phases 1-2 done 2026-12-07 (wecurosa-1207): loader.py seam (all callers), document.py, tiacad_core/language/ front end with export/colours/dependencies and expect() contracts incl. relations; 2499 tests pass. Open phase-2 tail: multi-export 3MF, assembly report in check, generated reference, debug bundle/differential for language. Next: phase 3 (tray model) in a fresh session.
