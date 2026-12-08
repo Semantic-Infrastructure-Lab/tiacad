@@ -2418,13 +2418,16 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). XY extrudes +Z and
 ## TASK-TCAD-36 · Share the tray body between sticker_tray_numbered.yaml and sticker_tray_rim.yaml
 
 ```yaml
-status: backlog
+status: done
 priority: low
 tags: [sticker-drawer, imports, examples]
 created: '2026-12-07T22:26:19Z'
-updated: '2026-12-08T05:01:25Z'
+updated: '2026-12-08T06:40:02Z'
 session: collapsing-cargo-1207
-notes_next: 3
+links:
+  commits:
+  - 2564a7609361ae10d625347a3bb4856bf7b1c7ff
+notes_next: 4
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models repeat the parameters, ramp, shelf, number inlay and cutouts; only the walls and rim differ. Try the component system (imports with parameter overrides) or a variant mechanism. Good test of whether reuse in TiaCAD is practical for a real family of parts; note what got in the way.
@@ -2433,6 +2436,7 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models rep
 ### Notes
 - [#1 2026-12-08T02:27:15Z session:wecurosa-1207] Superseded 2026-12-07 (Scott): no shared body or rim toggle is needed. Trays 1-48 are printed; one tray design goes forward (rim or plain, chosen from the tray 49 print), and the other stays in git history. Close this when TCAD-17 picks the design.
 - [#2 2026-12-08T05:01:25Z session:wecurosa-1207] 2026-12-07: tray 49 confirmed the rim tray's 1.0 mm walls, so the recommendation is rim going forward; close this when Scott confirms in TCAD-17.
+- [#3 2026-12-08T06:40:02Z session:spectral-fate-1207] One tray design: the rim tray, chosen from the tray 49-52 prints; the plain design is in git history (18c93f2). No shared body needed.
 
 
 ## TASK-TCAD-37 · Two examples are geometrically wrong but pass their contracts: pcb_standoff_assembly (plate/PCB upright) and guitar_hanger_named_points (beam inside plate, arms float)
@@ -2463,9 +2467,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T06:14:43Z'
+updated: '2026-12-08T06:40:02Z'
 session: immortal-gargoyle-1207
-notes_next: 9
+notes_next: 10
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2478,6 +2482,7 @@ notes_next: 9
 - [#6 2026-12-08T04:02:54Z session:wecurosa-1207] 2026-12-07 later (wecurosa-1207): docs/architecture/TIACAD_LANGUAGE_GOALS.md written (agents write, humans review; ranked goals; non-goals incl. YAML compatibility; feature test). Scott: back-compat is not a goal. Proposed version-2 vocabulary before phase 3: named sides (top/front...), placement by relationship (on=, bottom=base.top), feature words (hole/pocket/cut), edges in words, row/grid/ring, conditional composition (nothing + if/else) once a real model needs it, declared component interfaces and pieces passed into components. Open for Scott: front = -Y?, functions or chaining?, interfaces + piece params in v2? Plan: one session prototyping v2 on the 23 models, side by side.
 - [#7 2026-12-08T04:27:46Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207, after /clear): v2 vocabulary written up in docs/architecture/TIACAD_LANGUAGE_V2.md and prototyped in docs/architecture/language_prototype/v2/ (proto_v2.py over the real evaluator; 14 models incl. rim_tray, fit_check, bolted, pcb, lego; 50/50 contracts, volumes exact vs v1; 19 negative models each name the fix). Rules: six side words (front = -Y), labelled sizes (3 of 6 TCAD-37 bugs were [x,y,z] order), same word reads/places/builds, tilt/turn instead of signed rotate (rotate x=+10 leans top to -Y), drill on a real flat face only, world points on sides with the side's coordinate checked (reverses spec 19.1), built-in words may be shadowed (plate 23, base 14, hole 9 model names), hint table for v1/OpenSCAD words, flush cutters (1 um short leaves a valid-solid membrane), inset(p, wall=, floor=, roof=, open=) takes thicknesses only (a position-taking draft was a silent trap). Decisions for Scott: V2 section 10, with confidence per item. Follow-ups: TCAD-39 side-by-side, TCAD-40 port (blocked on Scott), TCAD-41 describe, TCAD-42 default export checks.
 - [#8 2026-12-08T06:14:43Z session:spectral-fate-1207] Version 2 vocabulary ported (TCAD-40 done 2026-12-07). Phase 3 (tray model in the language, tray_batch.py interface -p sticker_tray / -p number_inlay / --set number=N) is unblocked.
+- [#9 2026-12-08T06:40:02Z session:spectral-fate-1207] Phase 3 done 2026-12-07 (spectral-fate-1207, 2564a76): examples/sticker_drawer/sticker_tray_numbered.tiacad is the one tray model and tray_batch.py's default; same solids as sticker_tray_rim.yaml (zero symmetric difference, numbers 1-150, inlay/wall overrides); trays 51-52 re-run: same STL volume/bbox and 55.85 g, slicer estimate +41 s from digit-wall triangulation. Both YAML trays and v2/rim_tray.tiacad deleted. Determinism/embedded-contract gates now load language files. Next: the decision gate (spec 20.2) before phases 4-7; phase-2 tail TCAD-41/42, multi-export 3MF.
 
 
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
