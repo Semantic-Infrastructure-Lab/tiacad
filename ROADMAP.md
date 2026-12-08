@@ -11,6 +11,12 @@
 Solver) shipped early; no new feature work is queued. Remaining open items are
 backlog/low with no forcing use case (`tt list`) — see BACKLOG.md.
 
+**Proposed next (Dec 2026, not started):** replace the YAML format with a small text
+language of named pieces joined by `+ - &` and placed by bounds. Draft spec:
+[docs/architecture/TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md); evidence:
+[LANGUAGE_SIMPLIFICATION_2026-12-07.md](docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md).
+Held for Scott's decision (`tt show TCAD-38`).
+
 **Completed this quarter (Q3, in progress):**
 - ✅ Constraint Solver — flush/offset/coaxial/tangent shipped 2026-07-19, plus
   contradiction validation, DAG/incremental-rebuild integration, watch-mode fix,

@@ -18,7 +18,7 @@ Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with
 ### Where things stand (2026-12-07)
 
 - Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
-- Now printing blue from slot 4 on that head's 0.4 nozzle. Tray numbering continues at 49, with a goal of about 150.
+- Tray numbering continues at 49, with a goal of about 150. Blue (slot 4, 0.4 nozzle) was used for the first tray 49 attempts; on 2026-12-07 Scott switched tray 49 to black on slot 3 (0.8 nozzle).
 - Two changes are being tried to save filament and are **not yet confirmed by a print**: the rimmed 1.0 mm design (`sticker_tray_rim.yaml`) and no prime tower.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
@@ -30,7 +30,7 @@ Update this table when nozzles or spools change.
 |---|---|---|
 | 1 | red | 0.4 mm |
 | 2 | white | 0.4 mm |
-| 3 | black (ran out 2026-12-07) | **0.8 mm** (fitted 2026-12-04) |
+| 3 | black (ran out 2026-12-07; reloaded for tray 49, confirm on the printer) | **0.8 mm** (fitted 2026-12-04) |
 | 4 | blue | 0.4 mm |
 
 Filament: SUNLU PLA, 1 kg reels. One spare nozzle: the 0.4 taken off tool 3.
@@ -46,7 +46,15 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticke
   --first 49 --count 1 --body-slot 4 --tag rim465
 ```
 
-One tray: estimated 51 min, 27.9 g. The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
+One tray: estimated 51 min, 27.9 g.
+
+**Same rimmed tray in black on the 0.8 nozzle (slot 3)**, one 1.0 mm wall line and 0.28 mm layers; the number depth becomes 0.56 (two layers). Tray 49 was sliced this way on 2026-12-07: 35 min, 23.2 g, no tower; `printing/out/trays_049-049_rim465_08black/tray_049_rim_BLACK_slot3_08.gcode`:
+
+```bash
+env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticker_drawer/sticker_tray_rim.yaml \
+  --first 49 --count 1 --body-slot 3 --body-nozzle 0.8 --set inlay=0.56 --process wall_loops=1 \
+  --process outer_wall_line_width=125% --process inner_wall_line_width=125% --tag rim465_08black
+``` The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
 
 **Last proven plate settings: mixed 0.8 body / 0.4 numbers, 1.6 mm walls** (trays 19-36; needs the 0.8 on the body slot's head, here slot 3):
 
