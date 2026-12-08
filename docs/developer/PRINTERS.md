@@ -48,13 +48,16 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticke
 
 One tray: estimated 51 min, 27.9 g.
 
-**Same rimmed tray in black on the 0.8 nozzle (slot 3)**, one 1.0 mm wall line and 0.28 mm layers; the number depth becomes 0.56 (two layers). Tray 49 was sliced this way on 2026-12-07: 35 min, 23.2 g, no tower; `printing/out/trays_049-049_rim465_08black/tray_049_rim_BLACK_slot3_08.gcode`:
+**Same rimmed tray in black on the 0.8 nozzle (slot 3)**, one 1.0 mm wall line and 0.28 mm layers; the number depth becomes 0.56 (two layers). **It needs `wall_generator=arachne`.** With the default classic generator and thin-wall detection off, OrcaSlicer drops a 1.0 mm wall that is asked for as one 1.0 mm line, and the G-code has no side or front walls above the floor. The first tray 49 file (2026-12-07, 35 min, 23.2 g) printed that way; it is renamed `BROKEN_no_walls_*`. Fixed slice: 44 min, 29.2 g, no tower, `printing/out/trays_049-049_rim465_08black_arachne/sliced/plate_1.gcode`:
 
 ```bash
 env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticker_drawer/sticker_tray_rim.yaml \
   --first 49 --count 1 --body-slot 3 --body-nozzle 0.8 --set inlay=0.56 --process wall_loops=1 \
-  --process outer_wall_line_width=125% --process inner_wall_line_width=125% --tag rim465_08black
-``` The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
+  --process outer_wall_line_width=125% --process inner_wall_line_width=125% --process wall_generator=arachne \
+  --tag rim465_08black_arachne
+```
+
+Check any new thin-wall slice before printing: plot a mid-height layer's extrusion moves and confirm the side walls are there. The slicer's time and weight do not show missing walls, and the back corner, where the ramp thickens the section, prints walls either way. The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
 
 **Last proven plate settings: mixed 0.8 body / 0.4 numbers, 1.6 mm walls** (trays 19-36; needs the 0.8 on the body slot's head, here slot 3):
 
@@ -100,6 +103,7 @@ See the [filament usage guide](https://wiki.flashforge.com/en/creator-series/cre
 | 2026-12-05 to 06 | Trays 25-36, same, 3 x 4 | Looked great |
 | 2026-12-06 | Trays 37-48, same | Started; result not separately reported |
 | 2026-12-07 | Tray 49, blue, 1.4 mm, 0.4 nozzle, 5 wall loops | Canceled partway: showed the extra loop band inside the ramp |
+| 2026-12-07 | Tray 49, rim, black, 0.8 nozzle, one 1.0 mm line, classic wall generator | "Looks completely insane": the G-code had no side or front walls (classic drops them). Re-sliced with Arachne |
 
 ### Filament per tray
 
