@@ -15,9 +15,8 @@ backlog/low with no forcing use case (`tt list`) — see BACKLOG.md.
 joined by `+ - &`, placed by relationship and by marks (named points that travel with a reusable
 part), with contracts in the file. Goals and intended users (agents write, humans review):
 [TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md). Spec and phased plan
-(section 20): [TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md); proposed
-vocabulary, before the tray model is converted:
-[TIACAD_LANGUAGE_V2.md](docs/architecture/TIACAD_LANGUAGE_V2.md); evidence:
+(section 20): [TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md); why the
+vocabulary is as it is: [TIACAD_LANGUAGE_V2.md](docs/architecture/TIACAD_LANGUAGE_V2.md); evidence:
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md).
 Status and next phase: `tt show TCAD-38`.
 

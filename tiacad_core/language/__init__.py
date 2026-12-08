@@ -16,7 +16,7 @@ import cadquery as cq
 from ..document import TiaCADDocument
 from ..geometry import get_default_backend
 from ..part import Part, PartRegistry
-from .evaluator import ModelError, Piece, Relation, run
+from .evaluator import V1_BOUNDS, ModelError, Piece, Relation, run
 
 __all__ = ["build_document", "ModelError"]
 
@@ -41,8 +41,12 @@ def _appearance(opts: Dict[str, Any], where: str) -> Dict[str, Any]:
     return meta
 
 
-PIECE_CHECKS = {"volume", "bbox", "solids", "watertight", "thickness_min", "tol"}
-RELATION_CHECKS = {"clearance": {"min", "max", "tol"}, "coaxial": {"tol"}, "no_overlap": {"tol"}, "flush": {"tol"}}
+# A side word checks where that side of the piece is (expect(arm, top=54.58)): a part turned the
+# wrong way keeps its size, volume and relations, so only a position can catch it (V2 section 3.8).
+SIDE_CHECKS = {"left", "right", "front", "back", "bottom", "top", "cx", "cy", "cz"}
+PIECE_CHECKS = {"volume", "bbox", "solids", "watertight", "thickness_min", "tol"} | SIDE_CHECKS
+RELATION_CHECKS = {"clearance": {"min", "max", "tol"}, "coaxial": {"tol"}, "no_overlap": {"tol"},
+                   "touching": {"tol"}}
 
 
 def _contract_entries(path, checks, registry):
@@ -63,7 +67,7 @@ def _contract_entries(path, checks, registry):
             raise ModelError(f"{where}: expect() checks a named piece or a relation such as clearance(a, b)")
         bad = set(kw) - PIECE_CHECKS
         if bad:
-            near = {"components": "solids", "thickness": "thickness_min"}
+            near = {"components": "solids", "thickness": "thickness_min", "size": "bbox", **V1_BOUNDS}
             hint = "".join(f"; did you mean '{near[b]}'?" for b in bad if b in near)
             raise ModelError(f"{where}: expect() has no {sorted(bad)}{hint}; it takes {sorted(PIECE_CHECKS)}")
         entry = {"final": label, "line": line}
@@ -76,6 +80,9 @@ def _contract_entries(path, checks, registry):
             entry["thickness"] = {"min": kw["thickness_min"]}
         if "tol" in kw:
             entry["tol"] = {"length": kw["tol"]}
+        sides = {k: kw[k] for k in sorted(SIDE_CHECKS & set(kw))}
+        if sides:
+            entry["sides"] = sides
         entries.append(entry)
     return entries
 

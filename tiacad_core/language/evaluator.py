@@ -2,10 +2,12 @@
 
 The file is parsed with Python's `ast` and walked here; nothing in it is executed. Every name,
 function and keyword is checked against the tables below, with the line number and a did-you-mean
-hint on error. Started from docs/architecture/language_prototype/proto_c.py, which stays as the
-frozen prototype; this module is the implementation.
+hint on error. The vocabulary is version 2 (docs/architecture/TIACAD_LANGUAGE_V2.md): six side words
+with one meaning each (front faces the viewer, -Y), sizes labelled by axis word, placement by sides,
+`on=` and marks, rotation by what moves (`tilt`, `turn`), and features that return pieces (`drill`).
+docs/architecture/language_prototype/v2/proto_v2.py is the frozen prototype it was ported from.
 """
-import ast, difflib, math, os, re, sys
+import ast, difflib, math, os, re
 import cadquery as cq
 
 from ..utils.exceptions import TiaCADParserError
@@ -43,6 +45,7 @@ class Selector:
 
 
 class Axis:
+    """A world axis (X, Y, Z) for revolve() and parallel(); the side words below are signed axes."""
     def __init__(self, name, sign=1): self.name, self.sign = name, sign
     def __pos__(self): return self
     def __neg__(self): return Axis(self.name, -self.sign)
@@ -51,14 +54,49 @@ class Axis:
     def __repr__(self): return ('+' if self.sign > 0 else '-') + self.name
 
 
-def _sel(s):
-    if isinstance(s, Selector): return s
-    if isinstance(s, Axis): return Selector(('>' if s.sign > 0 else '<') + s.name)
-    raise ModelError(f"not an edge selector: {s!r}")
+class Dir(Axis):
+    """One of the six side words: a side of a piece, a direction and a set of edges."""
+    def __init__(self, word, name, sign):
+        super().__init__(name, sign); self.word = word
+    def __repr__(self): return self.word
+    def __neg__(self): return OPPOSITE[self.word]
 
 
 X, Y, Z = Axis('X'), Axis('Y'), Axis('Z')
+top, bottom = Dir('top', 'Z', 1), Dir('bottom', 'Z', -1)
+right, left = Dir('right', 'X', 1), Dir('left', 'X', -1)
+back, front = Dir('back', 'Y', 1), Dir('front', 'Y', -1)          # front faces the viewer: -Y
+DIRS = {d.word: d for d in (top, bottom, left, right, front, back)}
+OPPOSITE = {'top': bottom, 'bottom': top, 'left': right, 'right': left, 'front': back, 'back': front}
+THROUGH = object()
 ALL = Selector(None)
+
+# Per axis: (low side, high side, size, centre), in the words used to read, place and build.
+AXES = {'X': ('left', 'right', 'width', 'cx'), 'Y': ('front', 'back', 'depth', 'cy'),
+        'Z': ('bottom', 'top', 'height', 'cz')}
+BB = {'left': 'xmin', 'right': 'xmax', 'front': 'ymin', 'back': 'ymax', 'bottom': 'zmin', 'top': 'zmax',
+      'width': 'xlen', 'depth': 'ylen', 'height': 'zlen'}
+PIECE_ATTRS = list(BB) + ['cx', 'cy', 'cz', 'center']
+RESERVED_MARKS = set(PIECE_ATTRS) | {'on'}
+
+
+def _sel(s):
+    if isinstance(s, Selector): return s
+    if isinstance(s, Axis): return Selector(('>' if s.sign > 0 else '<') + s.name)
+    raise ModelError(f"edges= needs an edge selector (top, vertical, circles, all, ...), got {_what(s)}")
+
+
+def _what(v):
+    if isinstance(v, Piece): return "a piece (does a piece in this file use that name?)"
+    return repr(v)
+
+
+def _dir(d, kw, allowed=None):
+    if not isinstance(d, Dir):
+        raise ModelError(f"{kw}= needs a side word (top, bottom, left, right, front, back), got {_what(d)}")
+    if allowed and d.word not in allowed:
+        raise ModelError(f"{kw}= takes one of {allowed}, not {d.word}")
+    return d
 
 
 class Piece:
@@ -87,20 +125,28 @@ class Piece:
         return Point((v.x, v.y, v.z))
 
 
-BOUNDS = {'x0': 'xmin', 'x1': 'xmax', 'y0': 'ymin', 'y1': 'ymax', 'z0': 'zmin', 'z1': 'zmax',
-          'w': 'xlen', 'l': 'ylen', 'h': 'zlen'}
-PIECE_ATTRS = sorted(BOUNDS) + ['cx', 'cy', 'cz', 'center', 'min', 'max']
+class Side(float):
+    """A piece's side: a number (its position on that axis) that also knows its piece, so it can be
+    the surface a feature or profile is made on (`plate.top`). Arithmetic gives plain numbers."""
+    def __new__(cls, value, piece, d):
+        s = super().__new__(cls, value); s.piece, s.dir = piece, d; return s
+    def __repr__(self): return f"{self.dir.word} side ({float(self):g})"
 
 
 def bound(piece, name):
     b = piece.bb()
-    if name in BOUNDS: return getattr(b, BOUNDS[name])
+    if name in DIRS: return Side(getattr(b, BB[name]), piece, DIRS[name])
+    if name in BB: return getattr(b, BB[name])
     if name in ('cx', 'cy', 'cz'): return getattr(b.center, name[1])
     if name == 'center': return Point((b.center.x, b.center.y, b.center.z))
-    if name == 'min': return Point((b.xmin, b.ymin, b.zmin))
-    if name == 'max': return Point((b.xmax, b.ymax, b.zmax))
     if name in piece.marks: return piece.mark(name)
     raise KeyError(name)
+
+
+def side_center(s):
+    """The centre of a side's face of the bounding box: plate.top.center."""
+    c = list(s.piece.bb().center.toTuple()); c['XYZ'.index(s.dir.name)] = float(s)
+    return Point(c)
 
 
 class Namespace:
@@ -124,21 +170,53 @@ def named_frame(name, at):
     if name == 'XY': return Frame((0, 0, at), (1, 0, 0), (0, 0, 1), (0, 0, 1))
     if name == 'YZ': return Frame((at, 0, 0), (0, 1, 0), (1, 0, 0), (1, 0, 0))
     if name == 'XZ': return Frame((0, at, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0))
-    raise ModelError(f"unknown plane {name!r}; use XY, XZ, YZ or face(piece, side)")
+    raise ModelError(f"unknown plane {name!r}; use XY, XZ, YZ or a side of a piece (plate.top)")
 
 
-def face(piece, side):
-    """The bounding-box face of `piece` on `side` (+Z, -Y, ...), as a sketch plane centred on it.
-    Sketch x reads left to right seen from outside; sketch y is up (+Z), or +Y on top/bottom faces."""
-    b = piece.bb(); n = side.vec()
+def _face_frame(piece, d):
+    """The bounding-box face of `piece` on side `d`, centred on it. Sketch x reads left to right seen
+    from outside; sketch y is up, or toward the back on a top or bottom face."""
+    b = piece.bb(); n = d.vec()
     c = cq.Vector(b.center.x, b.center.y, b.center.z)
     half = cq.Vector(b.xlen / 2 * n.x, b.ylen / 2 * n.y, b.zlen / 2 * n.z)
-    up = cq.Vector(0, 1, 0) if side.name == 'Z' else cq.Vector(0, 0, 1)
+    up = cq.Vector(0, 1, 0) if d.name == 'Z' else cq.Vector(0, 0, 1)
     return Frame((c + half).toTuple(), up.cross(n).toTuple(), n.toTuple(), n.toTuple())
 
 
+def _real_side(s, fn):
+    """A side used as a surface must be a real flat face of the piece, not just its bounding box:
+    on a tilted piece `top` is the box's top, and a feature there would be silently misplaced."""
+    if not isinstance(s, Side):
+        raise ModelError(f"{fn}() needs a side of a piece, such as plate.top; got {_what(s)}")
+    n = s.dir.vec(); axis = 'XYZ'.index(s.dir.name)
+    for f in s.piece.shape.Faces():
+        if f.geomType() == 'PLANE' and f.normalAt().dot(n) > 0.9999 \
+                and abs(f.Center().toTuple()[axis] - float(s)) < 1e-6:
+            return s
+    raise ModelError(f"{fn}(): this piece has no flat face on its {s.dir.word} side (is it tilted or "
+                     f"rounded there?); make the feature before tilting, or place it with a mark")
+
+
+def _side_frame(s, origin=None):
+    """A side as a sketch plane. Positions on it are world points, and a point must lie on the side:
+    its coordinate on the side's axis is checked, not ignored."""
+    _real_side(s, 'a profile on a side')
+    f = _face_frame(s.piece, s.dir)
+    axis = 'XYZ'.index(s.dir.name)
+    if origin is not None:
+        if len(origin) != 3: raise ModelError(f"a position on a side is a point [x, y, z]; got {list(origin)}")
+        if abs(float(origin[axis]) - float(s)) > 1e-6:
+            raise ModelError(f"the point {[round(float(v), 4) for v in origin]} is not on this {s.dir.word} side "
+                             f"({s.dir.name.lower()} = {float(s):g}); use the side itself as the "
+                             f"{s.dir.name.lower()} coordinate (piece.{s.dir.word})")
+    o = f.plane.origin if origin is None else cq.Vector(*origin)
+    lvl = list(o.toTuple()); lvl[axis] = float(s)
+    return Frame(tuple(lvl), f.plane.xDir.toTuple(), f.plane.zDir.toTuple(), f.out.toTuple())
+
+
 def _frame(plane, at):
-    return plane if isinstance(plane, Frame) else named_frame(plane, at)
+    if isinstance(plane, Side): return _side_frame(plane)
+    return named_frame(plane, at)
 
 
 class Profile:
@@ -167,52 +245,86 @@ def _face_from_points(frame, pts):
     return cq.Face.makeFromWires(cq.Wire.makePolygon([frame.world(p) for p in pts], close=True))
 
 
+def _axis_extent(axis, given):
+    """Two of (low, high, size, centre) fix an axis; a size alone is centred on 0."""
+    lo_k, hi_k, size_k, c_k = AXES[axis]
+    lo, hi, size, c = (given.get(k) for k in AXES[axis])
+    have = [k for k in AXES[axis] if given.get(k) is not None]
+    if len(have) > 2:
+        raise ModelError(f"give two of {list(AXES[axis])} for {axis}, not {have}")
+    if have == [size_k]: lo = -size / 2; hi = size / 2
+    elif len(have) < 2:
+        raise ModelError(f"say where it is {({'X': 'left to right', 'Y': 'front to back', 'Z': 'bottom to top'})[axis]}: "
+                         f"give two of {', '.join(AXES[axis])}"
+                         + (f" (only {have[0]} given)" if have else ""))
+    elif lo is not None and hi is not None: pass
+    elif lo is not None: hi = lo + size if size is not None else 2 * c - lo
+    elif hi is not None: lo = hi - size if size is not None else 2 * c - hi
+    else: lo, hi = c - size / 2, c + size / 2
+    if hi - lo <= 0:
+        raise ModelError(f"{lo_k} {lo:g} must be below {hi_k} {hi:g}")
+    return lo, hi
+
+
 # ---- the function table (keyword names are checked against these signatures) ---------------
 
-def box(min=None, max=None, size=None, center=(0, 0, 0)):
-    if size is not None:
-        if not isinstance(size, (list, tuple)): size = [size] * 3
-        min = Point(center) - Point(size) / 2; max = Point(center) + Point(size) / 2
-    lo, hi = Point(min), Point(max)
-    d = hi - lo
-    if d.x <= 0 or d.y <= 0 or d.z <= 0:
-        raise ModelError(f"box min {list(lo)} must be below max {list(hi)} on every axis")
-    return Piece(cq.Solid.makeBox(d.x, d.y, d.z, lo.vec()))
+def box(width=None, depth=None, height=None, left=None, right=None, front=None, back=None,
+        bottom=None, top=None, cx=None, cy=None, cz=None):
+    """Every axis by its own words: two of low side, high side, size, centre. Nothing positional."""
+    g = dict(width=width, depth=depth, height=height, left=left, right=right, front=front, back=back,
+             bottom=bottom, top=top, cx=cx, cy=cy, cz=cz)
+    (x0, x1), (y0, y1), (z0, z1) = (_axis_extent(a, g) for a in 'XYZ')
+    return Piece(cq.Solid.makeBox(x1 - x0, y1 - y0, z1 - z0, cq.Vector(x0, y0, z0)))
 
 
-def cylinder(length, d=None, r=None, axis=Z, center=None, base=None):
+def inset(piece, wall, floor=None, roof=None, open=()):
+    """The space inside a piece's bounding box: `wall` thick on every side, `floor` thick at the
+    bottom and `roof` thick at the top (both default to `wall`), and nothing on the `open` sides,
+    which reach the outside. inset(outer, wall=1, floor=2, open=[top]) is a tray's cavity.
+    Every argument is a thickness, never a position."""
+    t = {k: wall for k in DIRS}
+    if floor is not None: t['bottom'] = floor
+    if roof is not None: t['top'] = roof
+    for o in open:
+        _dir(o, 'open')
+        if o.word == 'bottom' and floor is not None: raise ModelError("inset(): bottom is open, so it has no floor")
+        if o.word == 'top' and roof is not None: raise ModelError("inset(): top is open, so it has no roof")
+        t[o.word] = 0
+    b = piece.bb()
+    return box(left=b.xmin + t['left'], right=b.xmax - t['right'], front=b.ymin + t['front'],
+               back=b.ymax - t['back'], bottom=b.zmin + t['bottom'], top=b.zmax - t['top'])
+
+
+def _start(length, along, start, center):
+    if start is not None and center is not None: raise ModelError("give start= or center=, not both")
+    if start is not None: return Point(start).vec()
+    return Point(center or (0, 0, 0)).vec() - along.vec() * (length / 2)
+
+
+def _ends(s, e):
+    """Cylinders and cones are marked at the centres of both end faces: `start` and `end`."""
+    return {'start': cq.Vertex.makeVertex(*s.toTuple()), 'end': cq.Vertex.makeVertex(*e.toTuple())}
+
+
+def cylinder(length, d=None, r=None, along=top, start=None, center=None):
+    """Grows from `start` toward `along` (a side word). Marked `start` and `end`, the axis ends."""
+    _dir(along, 'along')
     r = r if r is not None else d / 2
-    ax = axis.vec()
-    start = Point(base).vec() if base is not None else Point(center or (0, 0, 0)).vec() - ax * (length / 2)
-    return Piece(cq.Solid.makeCylinder(r, length, start, ax), _axis_marks(start, start + ax * length))
+    s = _start(length, along, start, center); v = along.vec()
+    return Piece(cq.Solid.makeCylinder(r, length, s, v), _ends(s, s + v * length))
 
 
-def _axis_marks(start, end):
-    """Cylinders and cones are marked at the centres of both end faces: `base` and `top`."""
-    return {'base': cq.Vertex.makeVertex(*start.toTuple()), 'top': cq.Vertex.makeVertex(*end.toTuple())}
-
-
-def mark(piece, **points):
-    """Name points on a piece. They follow it through move, place, rotate, mirror and features."""
-    for k in points:
-        if k in BOUNDS or k in ('cx', 'cy', 'cz', 'center', 'min', 'max'):
-            raise ModelError(f"'{k}' is a bound name; pick another mark name")
-        if k in piece.marks: raise ModelError(f"the piece already has a mark '{k}'")
-    new = {k: cq.Vertex.makeVertex(*Point(v)) for k, v in points.items()}
-    return Piece(piece.shape, {**piece.marks, **new})
-
-
-def cone(length, d1=None, d2=None, r1=None, r2=None, axis=Z, base=None, center=None):
-    """d2=0 (or r2=0) gives a point. Marked base and top like a cylinder."""
+def cone(length, d1=None, d2=None, r1=None, r2=None, along=top, start=None, center=None):
+    """d2=0 (or r2=0) gives a point. Marked start and end like a cylinder."""
+    _dir(along, 'along')
     r1 = r1 if r1 is not None else d1 / 2
     r2 = r2 if r2 is not None else d2 / 2
-    ax = axis.vec()
-    start = Point(base).vec() if base is not None else Point(center or (0, 0, 0)).vec() - ax * (length / 2)
-    return Piece(cq.Solid.makeCone(r1, r2, length, start, ax), _axis_marks(start, start + ax * length))
+    s = _start(length, along, start, center); v = along.vec()
+    return Piece(cq.Solid.makeCone(r1, r2, length, s, v), _ends(s, s + v * length))
 
 
 def torus(major, minor, center=(0, 0, 0)):
-    """A ring lying in XY: `major` is the radius to the tube's centre, `minor` the tube's radius."""
+    """A ring lying flat: `major` is the radius to the tube's centre, `minor` the tube's radius."""
     if minor >= major: raise ModelError(f"torus minor {minor} must be smaller than major {major}")
     return Piece(cq.Solid.makeTorus(major, minor, Point(center).vec(), cq.Vector(0, 0, 1)))
 
@@ -222,53 +334,130 @@ def sphere(d=None, r=None, center=(0, 0, 0)):
     return Piece(cq.Solid.makeSphere(r, Point(center).vec(), angleDegrees1=-90))
 
 
-def copies(piece, count=None, step=None, around=None, center=(0, 0, 0), at=None):
-    if at is not None:
-        shapes = [piece.moved(v) for v in at]
-    elif step is not None:
-        shapes = [piece.moved(Point(step) * i) for i in range(int(count))]
-    else:
-        c = Point(center).vec()
-        shapes = [Piece(piece.shape.rotate(c, c + around.vec(), 360.0 * i / count)) for i in range(int(count))]
+def mark(piece, **points):
+    """Name points on a piece. They follow it through move, place, tilt, turn, mirror and features."""
+    for k in points:
+        if k in RESERVED_MARKS:
+            raise ModelError(f"'{k}' is a side or bound word, so it cannot be a mark name")
+        if k in piece.marks: raise ModelError(f"the piece already has a mark '{k}'")
+    new = {k: cq.Vertex.makeVertex(*Point(v)) for k, v in points.items()}
+    return Piece(piece.shape, {**piece.marks, **new})
+
+
+# ---- placement ------------------------------------------------------------------------------
+
+def place(piece, on=None, **where):
+    """Move a piece so its named sides, centres or one mark land where given.
+    place(p, bottom=base.top) · place(p, on=base) (bottom on top, centred) · place(p, foot=bin.slot1)"""
+    marks = [k for k in where if k in piece.marks]
+    bad = [k for k in where if k not in BB and k not in ('cx', 'cy', 'cz') and k not in piece.marks]
+    if bad and bad[0] in V1_BOUNDS:
+        raise ModelError(f"place() has no '{bad[0]}'; write {V1_BOUNDS[bad[0]]}=")
+    if bad:
+        options = list(DIRS) + ['cx', 'cy', 'cz'] + sorted(piece.marks)
+        near = difflib.get_close_matches(bad[0], options, 1)
+        raise ModelError(f"place(): '{bad[0]}' is not a side, centre or mark of this piece"
+                         + (f"; did you mean '{near[0]}'?" if near else "")
+                         + (f" (its marks: {', '.join(sorted(piece.marks))})" if piece.marks else " (it has no marks)"))
+    sizes = [k for k in where if k in ('width', 'depth', 'height')]
+    if sizes: raise ModelError(f"place() moves a piece; it cannot set its {sizes[0]}")
+    if marks:
+        if len(where) > 1 or on is not None:
+            raise ModelError(f"place(): a mark ({marks[0]}) fixes all three axes; give it alone")
+        return piece.moved(Point(where[marks[0]]) - piece.mark(marks[0]))
+    if on is not None:
+        if not isinstance(on, Piece): raise ModelError(f"on= needs a piece, got {_what(on)}")
+        if 'bottom' in where or 'top' in where or 'cz' in where:
+            raise ModelError("on= already sets the bottom; leave out bottom/top/cz")
+        centre = {}
+        for axis in 'XY':                       # centred on `on`, unless this axis is given
+            lo_k, hi_k, _, c_k = AXES[axis]
+            if not any(k in where for k in (lo_k, hi_k, c_k)): centre[c_k] = bound(on, c_k)
+        where = {'bottom': bound(on, 'top'), **centre, **where}
+    shift = []
+    for axis in 'XYZ':
+        lo_k, hi_k, _, c_k = AXES[axis]
+        given = [k for k in (lo_k, hi_k, c_k) if k in where]
+        if len(given) > 1: raise ModelError(f"place(): give one of {lo_k}/{hi_k}/{c_k}, not {given}")
+        shift.append(float(where[given[0]]) - bound(piece, given[0]) if given else 0)
+    return piece.moved(shift)
+
+
+def move(piece, toward, by):
+    """Move a piece `by` toward a side word: move(clip, toward=top, by=1)."""
+    return piece.moved(Point(_dir(toward, 'toward').vec().toTuple()) * by)
+
+
+def _turn(piece, axis_vec, by, about):
+    c = Point(about if about is not None else bound(piece, 'center')).vec()
+    return piece.turned(c, axis_vec, by)
+
+
+def tilt(piece, toward, by, about=None):
+    """Lean the piece's top toward a side (front, back, left, right) by `by` degrees.
+    tilt(p, toward=back, by=90) lays it on its back; on a part lying flat, toward=back lifts its front."""
+    d = _dir(toward, 'toward', ['front', 'back', 'left', 'right'])
+    return _turn(piece, top.vec().cross(d.vec()), by, about)
+
+
+def turn(piece, toward, by, about=None):
+    """Spin the piece about the vertical so its front turns toward left or right by `by` degrees."""
+    d = _dir(toward, 'toward', ['left', 'right'])
+    return _turn(piece, front.vec().cross(d.vec()), by, about)
+
+
+def mirror(piece, x=None, y=None, z=None):
+    """Mirror across the plane x = value (or y =, z =)."""
+    given = [(p, v) for p, v in (('YZ', x), ('XZ', y), ('XY', z)) if v is not None]
+    if len(given) != 1: raise ModelError("mirror() takes exactly one of x=, y=, z= (the plane's position)")
+    [(plane, at)] = given
+    base = [0, 0, 0]; base['YZ XZ XY'.split().index(plane)] = at
+    return Piece(piece.wp().mirror(plane, tuple(base)),
+                 {k: m.mirror(plane, tuple(base)) for k, m in piece.marks.items()})
+
+
+# ---- patterns -------------------------------------------------------------------------------
+
+def _join_all(shapes):
     out = shapes[0]
     for s in shapes[1:]:
         out = out + s
     return Piece(out.shape)          # each copy would carry the same mark names, so keep none
 
 
-def mirror(piece, x=None, y=None, z=None):
-    [(plane, at)] = [(p, v) for p, v in (('YZ', x), ('XZ', y), ('XY', z)) if v is not None]
-    base = [0, 0, 0]; base['YZ XZ XY'.split().index(plane)] = at
-    return Piece(piece.wp().mirror(plane, tuple(base)),
-                 {k: m.mirror(plane, tuple(base)) for k, m in piece.marks.items()})
+def row(piece, count, spacing, toward=right):
+    """`count` copies, each `spacing` further toward a side word."""
+    step = Point(_dir(toward, 'toward').vec().toTuple()) * spacing
+    return _join_all([piece.moved(step * i) for i in range(int(count))])
 
 
-def move(piece, x=0, y=0, z=0, by=None):
-    return piece.moved(by if by is not None else (x, y, z))
+def ring(piece, count, center=(0, 0, 0)):
+    """`count` copies spaced evenly around a vertical axis through `center`."""
+    c = Point(center).vec(); up = Z.vec()
+    return _join_all([Piece(piece.shape.rotate(c, c + up, 360.0 * i / count)) for i in range(int(count))])
 
 
-def place(piece, point=None, to=None, x0=None, x1=None, cx=None, y0=None, y1=None, cy=None, z0=None, z1=None, cz=None):
-    """Move a piece so the named bounds land on the given values (at most one per axis),
-    or so `point` (usually one of its marks) lands on `to`."""
-    if (point is None) != (to is None): raise ModelError("place(): give a point and to= together")
-    if point is not None:
-        if any(v is not None for v in (x0, x1, cx, y0, y1, cy, z0, z1, cz)):
-            raise ModelError("place(): use either point/to or bounds, not both")
-        return piece.moved(Point(to) - Point(point))
-    shift = []
-    for axis, opts in (('x', (('x0', x0), ('x1', x1), ('cx', cx))), ('y', (('y0', y0), ('y1', y1), ('cy', cy))),
-                       ('z', (('z0', z0), ('z1', z1), ('cz', cz)))):
-        given = [(k, v) for k, v in opts if v is not None]
-        if len(given) > 1:
-            raise ModelError(f"place(): give one of {[k for k, _ in opts]} for {axis}, not {[k for k, _ in given]}")
-        shift.append(given[0][1] - bound(piece, given[0][0]) if given else 0)
-    return piece.moved(shift)
+def copies(piece, offsets):
+    """One copy of the piece moved by each offset point."""
+    return _join_all([piece.moved(v) for v in offsets])
 
 
-def rotate(piece, x=None, y=None, z=None, about=None):
-    [(axis, angle)] = [(a, v) for a, v in ((X, x), (Y, y), (Z, z)) if v is not None]
-    c = Point(about if about is not None else bound(piece, 'center')).vec()
-    return piece.turned(c, axis.vec(), angle)
+# ---- features: they return pieces, so + and - stay the only joins ---------------------------
+
+def drill(side, d, at=None, depth=THROUGH):
+    """A round cutter going into `side` (plate.top), at one world point or a list of points. The side
+    sets the coordinate along its own axis; depth is a length or `through` (the whole piece)."""
+    s = _real_side(side, 'drill'); n = s.dir; inward = -n
+    axis = 'XYZ'.index(n.name)
+    pts = [s.piece.bb().center.toTuple()] if at is None else (at if at and isinstance(at[0], (list, tuple)) else [at])
+    length = getattr(s.piece.bb(), BB[AXES[n.name][2]]) if depth is THROUGH else depth
+    out = None
+    for p in pts:
+        if len(p) != 3: raise ModelError(f"drill at= takes points [x, y, z]; the side sets {n.name.lower()}")
+        q = list(p); q[axis] = float(s)
+        c = cylinder(length, d=d, along=inward, start=q)
+        out = c if out is None else out + c
+    return out
 
 
 def _edges(piece, edges):
@@ -279,7 +468,8 @@ def _edges(piece, edges):
 
 
 def shell(piece, t, open=()):
-    """Hollow to wall t, inward from the outside, leaving the listed sides open (+Z, -Y, ...)."""
+    """Hollow to wall t, inward from the outside, leaving the listed sides open (open=[top])."""
+    for o in open: _dir(o, 'open')
     if open:
         sel = " or ".join(_sel(a).expr for a in open)
         result = piece.wp().faces(sel).shell(-t)
@@ -313,19 +503,24 @@ class Relation:
     def __init__(self, kind, measure): self.kind, self.measure = kind, measure
 
 
-def _axis(piece, fn):
-    if 'base' not in piece.marks or 'top' not in piece.marks:
-        raise ModelError(f"{fn}() needs pieces with an axis (marks 'base' and 'top'), such as cylinders")
-    return piece.mark('base').vec(), (piece.mark('top') - piece.mark('base')).vec().normalized()
+def _axis_of(piece, fn):
+    if 'start' not in piece.marks or 'end' not in piece.marks:
+        raise ModelError(f"{fn}() needs pieces with an axis (marks start and end), such as cylinders")
+    return piece.mark('start').vec(), (piece.mark('end') - piece.mark('start')).vec().normalized()
 
 
 def coaxial(a, b):
     """Measures how far b's axis is from a's: 0 when the axes are the same line."""
     def m():
-        pa, da = _axis(a, 'coaxial'); pb, db = _axis(b, 'coaxial')
+        pa, da = _axis_of(a, 'coaxial'); pb, db = _axis_of(b, 'coaxial')
         off = (pb - pa) - da * (pb - pa).dot(da)
         return max(off.Length, da.cross(db).Length)
     return Relation('coaxial', m)
+
+
+def touching(a, b):
+    """0 when the two solids touch; the gap between them otherwise."""
+    return Relation('touching', lambda: a.shape.distance(b.shape))
 
 
 def clearance(a, b):
@@ -338,33 +533,44 @@ def no_overlap(a, b):
     return Relation('no_overlap', lambda: a.shape.intersect(b.shape).Volume())
 
 
-def flush(f, g, gap=0):
-    """Two faces face each other `gap` apart: gives how far they are from that."""
-    def m():
-        if f.out.dot(g.out) > -0.999: return float('inf')     # not facing each other
-        dist = (g.plane.origin - f.plane.origin).dot(f.out)
-        return abs(dist - gap)
-    return Relation('flush', m)
 def parallel(axis): return Selector('|' + axis.name)
 
+
+# ---- profiles: on a named plane (XY, YZ, XZ) or on a side of a piece -------------------------
 
 def polygon(plane, *points, at=0):
     f = _frame(plane, at)
     return Profile(f, lambda: _face_from_points(f, points))
 
 
-def rect(plane, min=None, max=None, center=None, size=None, at=0):
-    f = _frame(plane, at)
-    if center is not None:
-        min = [center[0] - size[0] / 2, center[1] - size[1] / 2]
-        max = [center[0] + size[0] / 2, center[1] + size[1] / 2]
-    pts = [(min[0], min[1]), (max[0], min[1]), (max[0], max[1]), (min[0], max[1])]
-    return Profile(f, lambda: _face_from_points(f, pts))
+def rect(plane, width=None, depth=None, height=None, left=None, right=None, front=None, back=None,
+         bottom=None, top=None, cx=None, cy=None, cz=None, at=0):
+    """A rectangle by the same side words as box(), for the two axes in its plane (world values)."""
+    g = dict(width=width, depth=depth, height=height, left=left, right=right, front=front, back=back,
+             bottom=bottom, top=top, cx=cx, cy=cy, cz=cz)
+    if isinstance(plane, Side): normal, level, frame = plane.dir.name, float(plane), _side_frame(plane)
+    elif plane in ('XY', 'YZ', 'XZ'):
+        normal = {'XY': 'Z', 'YZ': 'X', 'XZ': 'Y'}[plane]; level = at; frame = named_frame(plane, at)
+    else: raise ModelError(f"rect() needs a plane (XY, YZ, XZ) or a side of a piece, got {_what(plane)}")
+    used = [k for k in AXES[normal] if g[k] is not None]
+    if used: raise ModelError(f"rect(): {used[0]} is across the plane; a rectangle on it has no {used[0]}")
+    ext = {a: _axis_extent(a, g) for a in 'XYZ' if a != normal}
+    a, b = [a for a in 'XYZ' if a != normal]
+    corners = []
+    for i, j in ((0, 0), (1, 0), (1, 1), (0, 1)):
+        p = {a: ext[a][i], b: ext[b][j], normal: level}
+        corners.append(cq.Vector(p['X'], p['Y'], p['Z']))
+    return Profile(frame, lambda: cq.Face.makeFromWires(cq.Wire.makePolygon(corners, close=True)))
 
 
-def circle(plane, d=None, r=None, center=(0, 0), at=0):
-    f = _frame(plane, at); r = r if r is not None else d / 2
-    return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.world(center), f.plane.zDir)))
+def circle(plane, d=None, r=None, center=None, at=0):
+    """On a side: center is a world point on that side (default the face centre). On XY/YZ/XZ: 2D."""
+    r = r if r is not None else d / 2
+    if isinstance(plane, Side):
+        f = _side_frame(plane, center)
+        return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.plane.origin, f.plane.zDir)))
+    f = named_frame(plane, at); c = center or (0, 0)
+    return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.world(c), f.plane.zDir)))
 
 
 def ellipse(plane, rx, ry, center=(0, 0), rotation=0, at=0):
@@ -425,12 +631,16 @@ def path(plane, start, *segments, at=0):
     return Profile(f, make)
 
 
-def text(plane, s, size, center=(0, 0), at=0, font="Liberation Sans", style="regular"):
-    return Profile(_frame(plane, at), text=dict(s=str(s), size=size, center=center, font=font, style=style))
+def text(plane, s, size, center=None, at=0, font="Liberation Sans", style="regular"):
+    """On a side: reads left to right seen from outside; center is a world point on that side
+    (default the face centre). On XY/YZ/XZ: a 2D point."""
+    if isinstance(plane, Side):
+        return Profile(_side_frame(plane, center), text=dict(s=str(s), size=size, center=(0, 0), font=font, style=style))
+    return Profile(named_frame(plane, at), text=dict(s=str(s), size=size, center=center or (0, 0), font=font, style=style))
 
 
 def extrude(profile, length, taper=0):
-    """Positive length grows along the frame's `out` direction; negative grows the other way."""
+    """Positive length grows along the frame's `out` direction (out of a side); negative goes in."""
     f = profile.frame
     if profile.text:
         t = profile.text
@@ -467,20 +677,57 @@ def hull(*pieces):
     return Piece(cq.Solid.makeSolid(cq.Shell.makeShell(faces)).fix())
 
 
-FUNCS = {f.__name__: f for f in (box, cylinder, sphere, copies, mirror, move, place, rotate, fillet, chamfer,
-                                 parallel, polygon, rect, circle, text, extrude, revolve, sweep, loft, hull, face,
-                                 mark, coaxial, clearance, no_overlap, flush, cone, torus, ellipse, ngon,
-                                 slot, line, arc, path, shell, offset)}
-RELATIONS = ('coaxial', 'clearance', 'no_overlap', 'flush')
+FUNCS = {f.__name__: f for f in (
+    box, inset, cylinder, cone, sphere, torus, mark, place, move, tilt, turn, mirror, row, ring, copies,
+    drill, shell, offset, fillet, chamfer, coaxial, touching, clearance, no_overlap, parallel,
+    polygon, rect, circle, ellipse, ngon, slot, line, arc, path, text, extrude, revolve, sweep, loft, hull)}
+RELATIONS = ('coaxial', 'touching', 'clearance', 'no_overlap')
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
         'cos': lambda a: math.cos(math.radians(a)), 'atan': lambda v: math.degrees(math.atan(v)),
         'sqrt': math.sqrt, 'min': min, 'max': max, 'abs': abs, 'round': round,
         'point': lambda x, y, z: Point((x, y, z))}
 UNITS = {'mm': 1.0, 'cm': 10.0, 'in': 25.4, 'ft': 304.8}
-CONST = {'True': True, 'False': False, 'XY': 'XY', 'YZ': 'YZ', 'XZ': 'XZ', 'X': X, 'Y': Y, 'Z': Z, 'pi': math.pi,
-         'all': ALL, 'circles': Selector('%CIRCLE'), **{f'_unit_{u}': v for u, v in UNITS.items()}}
+# Names a model can never reuse: values, planes and world axes.
+FIXED = {'True': True, 'False': False, 'XY': 'XY', 'YZ': 'YZ', 'XZ': 'XZ', 'X': X, 'Y': Y, 'Z': Z,
+         'pi': math.pi, **{f'_unit_{u}': v for u, v in UNITS.items()}}
+# Words a model may reuse as its own names (a piece called `top` or `ring`); see run().
+SHADOWABLE = {**DIRS, 'all': ALL, 'circles': Selector('%CIRCLE'), 'vertical': Selector('|Z'),
+              'through': THROUGH}
 UNIT_RE = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)(mm|cm|in|ft)\b')
 STATEMENTS = ('export', 'expect')
+
+# Words an agent brings from version 1, OpenSCAD or CadQuery, and what to write instead. Checked
+# only after a name, keyword or attribute has already failed, so it costs nothing in a good model.
+HINTS = {
+    # functions
+    'rotate': 'tilt(p, toward=back, by=10) leans the top; turn(p, toward=right, by=90) spins about the vertical',
+    'translate': 'place(p, bottom=base.top) to put it against something, or move(p, toward=right, by=5)',
+    'cube': 'box(width=, depth=, height=)', 'union': 'a + b', 'difference': 'a - b', 'intersection': 'a & b',
+    'linear_extrude': 'extrude(profile, length)', 'rotate_extrude': 'revolve(profile, axis=Z)',
+    'square': 'rect(plane, width=, depth=, ...)', 'face': 'a side of the piece: plate.top, outer.front',
+    'flush': 'touching(a, b)', 'hole': 'drill(plate.top, d=, at=...)',
+    'linear_pattern': 'row(p, count=, spacing=, toward=right)',
+    'polar_pattern': 'ring(p, count=)', 'circular_pattern': 'ring(p, count=)',
+    # keywords
+    'size': 'width=, depth=, height= (left to right, front to back, bottom to top)',
+    'min': 'the side words: left=, front=, bottom= (two per axis)', 'max': 'right=, back=, top=',
+    'axis': 'along= with a side word (along=right)', 'base': 'start=', 'step': 'row(p, count=, spacing=, toward=)',
+    'at': 'offsets= (copies() moves a copy by each point)', 'around': 'ring(p, count=)',
+    **{f'inset.{k}': 'thicknesses: wall=, floor= (bottom), roof= (top), open=[top] for a side with none'
+       for k in ('by', 'left', 'right', 'front', 'back', 'bottom', 'top')},
+    **{f'move.{k}': 'move(p, toward=right, by=5)' for k in ('x', 'y', 'z')},
+}
+V1_BOUNDS = {'x0': 'left', 'x1': 'right', 'y0': 'front', 'y1': 'back', 'z0': 'bottom', 'z1': 'top'}
+ATTR_HINTS = {
+    **{k: f'.{v}' for k, v in V1_BOUNDS.items()},
+    'w': '.width', 'l': '.depth', 'h': '.height', 'length': '.width, .depth or .height',
+    'min': '.left/.front/.bottom', 'max': '.right/.back/.top', 'base': '.start',
+}
+
+
+def hint(word, table=None):
+    table = HINTS if table is None else table
+    return f"; write {table[word]}" if word in table else ""
 
 
 def signature(fn):
@@ -496,7 +743,7 @@ def _vec_op(a, b, op):
 
 
 def _input_names(node):
-    """Names an expression builds from. `a.z1` or `a.hole_top` only reads `a` (a reference), so a
+    """Names an expression builds from. `a.top` or `a.hole_top` only reads `a` (a reference), so a
     name seen only as the object of an attribute is not an input; `a` on its own, or `a + b`, is."""
     names = set()
     def walk(n):
@@ -526,13 +773,16 @@ def run(path, overrides=None):
 
     def lookup(n, name, table, what):
         if name in table: return table[name]
+        if name in HINTS: fail(n, f"unknown {what} '{name}'" + hint(name))
         near = difflib.get_close_matches(name, [k for k in table if not k.startswith('_')], 1)
         fail(n, f"unknown {what} '{name}'" + (f"; did you mean '{near[0]}'?" if near else ""))
 
     def check_kw(n, name, fn, kw):
-        if fn.__code__.co_flags & 0x08: return        # **names: mark() takes any mark name
+        if fn.__code__.co_flags & 0x08: return        # **names: mark() and place() take mark names
         for k in kw:
             if k not in signature(fn):
+                if f"{name}.{k}" in HINTS: fail(n, f"{name}() has no '{k}'" + hint(f"{name}.{k}"))
+                if k in HINTS: fail(n, f"{name}() has no '{k}'" + hint(k))
                 near = difflib.get_close_matches(k, signature(fn), 1)
                 fail(n, f"{name}() has no '{k}'" + (f"; did you mean '{near[0]}'?" if near else ""))
 
@@ -544,13 +794,24 @@ def run(path, overrides=None):
             if isinstance(v, list): v = Point(v)
             return -v if isinstance(n.op, ast.USub) else +v
         if isinstance(n, ast.Name):
-            return env[n.id] if n.id in env else lookup(n, n.id, {**env, **CONST}, 'name')
+            if n.id in env: return env[n.id]
+            return lookup(n, n.id, {**env, **FIXED, **SHADOWABLE}, 'name')
         if isinstance(n, ast.Attribute):
             obj = ev(n.value)
-            if isinstance(obj, Namespace): return lookup(n, n.attr, obj.env, f"name in {obj.path}")
+            if isinstance(obj, Namespace):
+                if n.attr.startswith('_'): fail(n, f"'{n.attr}' is private to {obj.path}")
+                return lookup(n, n.attr, obj.env, f"name in {obj.path}")
             if isinstance(obj, Piece):
                 try: return bound(obj, n.attr)
-                except KeyError: fail(n, f"a piece has no '.{n.attr}'; use one of {PIECE_ATTRS}")
+                except KeyError:
+                    if n.attr in ATTR_HINTS: fail(n, f"a piece has no '.{n.attr}'" + hint(n.attr, ATTR_HINTS))
+                    near = difflib.get_close_matches(n.attr, PIECE_ATTRS + sorted(obj.marks), 1)
+                    fail(n, f"a piece has no '.{n.attr}'" + (f"; did you mean '.{near[0]}'?" if near else "")
+                         + f" (sides: {', '.join(DIRS)}; sizes: width, depth, height"
+                         + (f"; marks: {', '.join(sorted(obj.marks))})" if obj.marks else ")"))
+            if isinstance(obj, Side):
+                if n.attr == 'center': return side_center(obj)
+                fail(n, f"a side has only '.center' (the centre of that face); '.{n.attr}' is not one")
             if isinstance(obj, (Point, list)) and n.attr in ('x', 'y', 'z'): return getattr(Point(obj), n.attr)
             fail(n, f"'.{n.attr}' needs a piece, a point or a use() namespace")
         if isinstance(n, ast.Subscript):
@@ -571,6 +832,9 @@ def run(path, overrides=None):
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
             name = n.func.id
             if name in STATEMENTS: fail(n, f"{name}() is a statement; write it on its own line")
+            if name in env and (name in FUNCS or name in MATH or name == 'use'):
+                fail(n, f"'{name}' is your name (line {lines[name]}), so the built-in {name}() can't be "
+                        f"used in this file; rename yours")
             kw = {k.arg: ev(k.value) for k in n.keywords}
             args = [ev(a) for a in n.args]
             if name == 'use':
@@ -594,7 +858,7 @@ def run(path, overrides=None):
         if isinstance(st, ast.Assign) and len(st.targets) == 1 and isinstance(st.targets[0], ast.Name):
             name = st.targets[0].id
             if name in env: fail(st, f"'{name}' is already defined (line {lines[name]})")
-            if name in CONST or name in FUNCS: fail(st, f"'{name}' is a built-in name")
+            if name in FIXED: fail(st, f"'{name}' is a fixed built-in name")
             deps[name] = sorted(n for n in _input_names(st.value) if isinstance(env.get(n), (Piece, Namespace)))
             env[name] = overrides.pop(name) if name in overrides else ev(st.value)
             if isinstance(env[name], Relation): fail(st, f"{env[name].kind}() is a check; use it inside expect(...)")

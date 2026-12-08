@@ -79,6 +79,6 @@ needing user-defined functions.
 ## Related
 
 - [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md): syntax, semantics, the build plan
-- [TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md): the proposed vocabulary, judged against these goals
+- [TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md): why the vocabulary is as it is, judged against these goals
 - [LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md): the measurements
   and experiments that led to the language

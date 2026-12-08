@@ -1,5 +1,5 @@
 ---
-title: "TiaCAD language version 2: a vocabulary of sides, relations and words (proposed, prototyped)"
+title: "TiaCAD language version 2: a vocabulary of sides, relations and words (accepted, implemented)"
 type: architecture
 beth_topics:
   - tiacad
@@ -13,25 +13,26 @@ beth_weight: 2.0
 
 # TiaCAD language version 2: the vocabulary
 
-**Status: proposed and prototyped, 2026-12-07. Not built into `tiacad_core` yet.** This changes the
-words of the language in [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) (its sections 6 to 10),
-not its machinery: statements, `+ - &`, names defined once, `use()`, marks, `expect(...)` and the
-loading seam stay. It is judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md). Once
-the decisions in section 10 are taken, the spec's sections 6 to 10 are rewritten from this page, the
-front end in `tiacad_core/language/` is changed to match, and phase 3 (the tray model) is written
-once, in this vocabulary.
+**Status: accepted by Scott and implemented, 2026-12-07.** All seven decisions in section 10 were
+taken as recommended. The vocabulary is built into `tiacad_core/language/` (TCAD-40), and
+[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) sections 5 to 10 and 13 now state it as the
+reference. This page stays as the reasoning: why each word is the way it is, the measurements, and
+what writing the models showed. It changed the words of the language, not its machinery:
+statements, `+ - &`, names defined once, `use()`, marks, `expect(...)` and the loading seam stay. It
+is judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
 
-**Evidence.** [language_prototype/v2/](language_prototype/v2/) holds `proto_v2.py`, a layer of
-about 590 lines over the real evaluator (`tiacad_core/language/evaluator.py`), 14 models
-rewritten from the version 1 prototypes, and 3 written later by a second writer straight from the
-YAML (sweep, hull, guitar hanger; section 7). All 61 of their `expect(...)` checks pass, and every
-volume checked matches version 1 exactly, including the production rim tray (72,730.318 mm³), the sticker
-drawer fit check (167,338.608 mm³, 7 relation checks) and the bolt seated in a bracket tilted 30°.
-Its 21 negative models each fail, with a message that names the fix or a failed `expect`. Run:
+**Evidence.** [language_prototype/v2/](language_prototype/v2/) holds 21 models: 14 rewritten from
+the version 1 prototypes, 3 written later by a second writer straight from the YAML (sweep, hull,
+guitar hanger; section 7), and 4 ported with the implementation (bolt-circle plate, loft, fairing,
+shapes). Every `expect(...)` check passes, and every volume checked matches version 1 or a hand
+calculation exactly, including the production rim tray (72,730.318 mm³), the sticker drawer fit
+check (167,338.608 mm³, 7 relation checks) and the bolt seated in a bracket tilted 30°. Its 21
+negative models each fail, with a message that names the fix or a failed `expect`. They were first
+run by `proto_v2.py`, a prototype layer over the evaluator (in git history since the port); they are
+now the front end's tests:
 
 ```bash
-env -u PYTHONPATH .venv/bin/python docs/architecture/language_prototype/v2/proto_v2.py              # models
-env -u PYTHONPATH .venv/bin/python docs/architecture/language_prototype/v2/proto_v2.py --negative   # errors
+env -u PYTHONPATH .venv/bin/python -m pytest tiacad_core/tests/test_language
 ```
 
 ## 1. Why a second vocabulary
@@ -391,9 +392,9 @@ By the goals' feature test (question 2), these wait until a model needs them:
   as spec section 9 already says. Note: `top` is a side word, so the mark would be `entry`.
 - **Orienting to a face of a rotated part** (`attach`), as in spec section 15.
 
-## 10. Decisions needed (Scott)
+## 10. Decisions (Scott: all seven accepted as recommended, 2026-12-07)
 
-Each has a recommendation and how firmly it is held. Decisions 1, 3, 4 and 6 shape the tray model
+Each has the recommendation and how firmly it was held. Decisions 1, 3, 4 and 6 shape the tray model
 (phase 3); 2 and 5 matter less there.
 
 1. **Front means −Y**, the side facing you, everywhere (R1). *Recommend yes. Firm:* what matters
@@ -419,11 +420,13 @@ Each has a recommendation and how firmly it is held. Decisions 1, 3, 4 and 6 sha
 7. **Side words as `expect` keys** (`top=`, `front=`, `cx=` ...) check where a piece is, and unknown
    keys are errors (section 3.8). *Recommend yes. Firm:* a reversed tilt passed every other check
    (measured on the guitar hanger); it adds no new word, only lets the side words check as well.
-   The port adds the keys to `PIECE_CHECKS` in `tiacad_core/language/__init__.py` and to
+   Implemented in `PIECE_CHECKS` (`tiacad_core/language/__init__.py`) and
    `testing/contracts.py`.
 8. **Then:** rewrite spec sections 6 to 10 from this page, change `tiacad_core/language/` to match
    (with the version 2 models as its goldens, replacing the `.tcad` prototypes), add `describe` and
-   the default checks (section 8, items 1 and 2), and do phase 3.
+   the default checks (section 8, items 1 and 2), and do phase 3. *The spec and the front end were
+   done on 2026-12-07 (TCAD-40); `describe` (TCAD-41), the default checks (TCAD-42) and phase 3
+   remain.*
 
 **What the evidence does not cover.** Scott has not judged readability: the measurements show fewer
 positional vectors and signs, not faster reading, so the goals' "write it both ways" test still

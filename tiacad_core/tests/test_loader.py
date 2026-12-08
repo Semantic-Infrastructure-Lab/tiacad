@@ -25,9 +25,9 @@ def test_yaml_is_detected_as_yaml(text):
 
 
 @pytest.mark.parametrize("text", [
-    "w = 10\nplate = box(size=[w, 5, 2])\nexport(plate)\n",
+    "w = 10\nplate = box(width=w, depth=5, height=2)\nexport(plate)\n",
     '"""A description."""\nx = 9.5in\n',          # unit suffixes are not a syntax error
-    "export(box(size=1))\n",
+    "export(box(width=1, depth=1, height=1))\n",
     "expect(p, volume=1)\n",
 ])
 def test_language_is_detected_as_language(text):
@@ -60,7 +60,7 @@ def test_load_model_passes_parameter_overrides(tmp_path):
 
 def test_language_file_loads_through_the_language_front_end(tmp_path):
     model = tmp_path / "plate.tiacad"
-    model.write_text("plate = box(size=[10, 10, 2])\nexport(plate)\n")
+    model.write_text("plate = box(width=10, depth=10, height=2)\nexport(plate)\n")
     doc = load_model(model)
     assert isinstance(doc, TiaCADDocument)
     assert doc.metadata["format"] == "tiacad"

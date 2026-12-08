@@ -1,0 +1,11 @@
+"""A fairing over five posts: four at the corners of a square, the back-right one and a centre one taller."""
+spacing = 40
+r = 4
+low = 15
+high = 20
+post = cylinder(r=r, length=low, start=[0, 0, 0])
+tall = cylinder(r=r, length=high, start=[0, 0, 0])
+enclosure = hull(post, place(post, cx=spacing), place(post, cy=spacing),
+                 place(tall, cx=spacing, cy=spacing), place(tall, cx=spacing / 2, cy=spacing / 2))
+expect(enclosure, volume=40768.794, bottom=0, top=20, solids=1)
+export(enclosure)

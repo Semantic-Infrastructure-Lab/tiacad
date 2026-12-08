@@ -356,6 +356,19 @@ def _check_part(part, expect: Dict[str, Any]) -> List[ContractViolation]:
     return violations
 
 
+def _check_sides(part, expect: Dict[str, Any]) -> List[ContractViolation]:
+    """Language contracts only: where a part's sides are (expect(arm, top=54.58)). Front is -Y."""
+    sides = expect.get('sides')
+    if not sides:
+        return []
+    tol_length = expect.get('tol', {}).get('length', DEFAULT_LENGTH_TOL)
+    lo, hi = part.get_bounds()['min'], part.get_bounds()['max']
+    at = {'left': lo[0], 'right': hi[0], 'front': lo[1], 'back': hi[1], 'bottom': lo[2], 'top': hi[2],
+          'cx': (lo[0] + hi[0]) / 2, 'cy': (lo[1] + hi[1]) / 2, 'cz': (lo[2] + hi[2]) / 2}
+    return [ContractViolation(k, f"actual={at[k]:.4f} expected={v} (tol {tol_length})")
+            for k, v in sides.items() if abs(at[k] - v) > tol_length]
+
+
 def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResult:
     """Check the expect(...) statements of a TiaCAD language document.
 
@@ -385,7 +398,7 @@ def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResu
                     violations.append(ContractViolation(kind, f"{where} {entry['label']}: off by {got:.4f} (tol {tol})"))
         else:
             part = doc.parts.get(entry['final'])
-            for v in _check_part(part, entry):
+            for v in _check_part(part, entry) + _check_sides(part, entry):
                 violations.append(ContractViolation(v.check, f"{where} ({entry['final']}): {v.message}"))
     names = sorted({e['final'] for e in entries if 'final' in e})
     label = ", ".join(names) if names else doc.default_part_name()

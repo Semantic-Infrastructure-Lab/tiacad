@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (BREAKING for language files) - 2026-12-07 (language vocabulary version 2, TCAD-40)
+
+The TiaCAD language now uses six side words with front = −Y (`plate.top`, `place(p, bottom=base.top)`,
+`on=`), labelled sizes (`box(width=, depth=, height=)`), `tilt`/`turn` instead of `rotate`, `drill`,
+`inset`, and position checks in `expect` (`top=`); unknown `expect` keys are errors. Version 1 words
+answer with the form to write. YAML models are unaffected. Reasoning: TIACAD_LANGUAGE_V2.md.
+
 ### Added - 2026-12-07 (the TiaCAD language front end, TCAD-38 phases 1-2)
 
 `tiacad build/render/info/check/verify` now read models written in the TiaCAD language

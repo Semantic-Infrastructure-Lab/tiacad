@@ -17,12 +17,14 @@ beth_weight: 2.0
 `tiacad_core/language/` (phases 1-2 of section 20); YAML still works, and
 [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes it. **What the language is for, who it
 serves and how features are judged: [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md); read it
-first.** **A second vocabulary (side words, labelled sizes, `tilt`/`turn`, `drill`) is proposed and
-prototyped in [TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md); once its decisions are taken it
-replaces sections 6 to 10 here, and phase 3 waits for it.** The measurements behind this design are in
-[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md). Every feature
-marked *(prototyped)* runs in [language_prototype/proto_c.py](language_prototype/proto_c.py) and
-was checked against today's YAML builds.
+first.** The vocabulary in sections 5 to 10 and 13 is version 2 (side words, labelled sizes,
+`tilt`/`turn`, `drill`), accepted by Scott on 2026-12-07 and implemented; why each word is the way
+it is, and the measurements behind it, are in [TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md). The
+first vocabulary's measurements are in
+[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md). Features marked
+*(implemented)* run in `tiacad_core/language/`; the models in
+[language_prototype/v2/](language_prototype/v2/) are its goldens and the files in
+`language_prototype/v2/negative/` its error tests (`tiacad_core/tests/test_language/`).
 
 ## 1. Design rules
 
@@ -33,35 +35,46 @@ numbers in brackets). A feature that breaks one needs a strong reason.
    and viewed on its own (`tiacad build file.tiacad -p rim`). [3, 5]
 2. **Joins read like the description.** `tray = outer - cavity + ramp` is built left to right, so
    order is visible on one line. [1, 5]
-3. **Place things by what they touch.** Built geometry can be asked where it is (`cavity.y0`), and
-   `place()` sets those same bounds. Absolute coordinates are for the first piece, not every piece.
-   [1, 2]
-4. **One way to say each thing.** [6]
-5. **Nothing is silently misread.** Every name, function and keyword is checked before anything is
-   built; an error gives the line and the closest valid spelling. [4, 6]
-6. **Restricted and checkable.** A model is not a program: no loops, no functions, no imports of
+3. **Place things by what they touch.** Built geometry can be asked where its sides are
+   (`cavity.front`), and `place()` and `box()` take those same words. Absolute coordinates are for
+   the first piece, not every piece. [1, 2]
+4. **Six side words, one meaning each.** `top bottom left right front back`; **front faces the
+   viewer (−Y)**, for every piece, plane and command. The same word names a side (`plate.top`), a
+   direction (`toward=back`) and a set of edges (`edges=top`). [1, 4]
+5. **Every size is labelled.** `width`, `depth`, `height`; no positional `[x, y, z]` for a size or
+   an extent. Points (`at=`, marks, `start=`) stay `[x, y, z]`: a point is one thing. [2, 4]
+6. **Rotation is said by what moves**, never by a signed angle: `tilt(p, toward=back, by=10)`. [1, 4]
+7. **One way to say each thing.** [6]
+8. **Nothing is silently misread.** Every name, function and keyword is checked before anything is
+   built, including `expect` keys; an error gives the line and the closest valid spelling, and
+   answers words brought from version 1, OpenSCAD or CadQuery with the form to write. [4, 6]
+9. **Restricted and checkable.** A model is not a program: no loops, no functions, no imports of
    code. Nothing in the file is executed. Contracts live in the file. [2, 6]
 
 ## 2. A complete model
 
+[v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad), shortened:
+
 ```python
 """Sticker tray, numbered, 1.0 mm walls with a stiffening rim."""   # description
 
-W = 78.5            # X, outside
-L = 46.5            # Y, outside
-H = 50.8            # Z
+W = 78.5            # outside, left to right
+L = 46.5            # outside, front to back
+H = 50.8
 wall = 1.0
 floor = 2.0
 rim_lip = 1.0
 tab_w = 40.0
-cut_x0 = (W - tab_w) / 2
+tab_floor = 14.0
 number = "49"
 
-outer  = box(min=[0, 0, 0], max=[W, L, H])
-cavity = box(min=[wall, wall, floor], max=[W - wall, L - wall, H])
-ramp   = extrude(polygon(YZ, [wall, 1], [wall, floor], [L - wall, 32], [L - wall, 1]), W)
-notch  = box(min=[cut_x0, -1, 14], max=[cut_x0 + tab_w, cavity.y0 + rim_lip + 1, H + 1])
-inlay  = extrude(text(face(outer, -Y), number, size=9, center=[-30, 0]), -0.6)   # into the front wall
+outer  = box(width=W, depth=L, height=H, left=0, front=0, bottom=0)
+cavity = inset(outer, wall=wall, floor=floor, open=[top])
+notch  = box(cx=outer.cx, width=tab_w, front=outer.front, back=cavity.front + rim_lip + 1,
+             bottom=tab_floor, top=outer.top)
+ramp   = extrude(polygon(YZ, [cavity.front, 1], [cavity.front, floor], [cavity.back, 32],
+                         [cavity.back, 1]), W)
+inlay  = extrude(text(outer.front, number, size=9, center=[10, outer.front, 30]), -0.6)   # into the front wall
 
 tray = outer - cavity + ramp - notch - inlay
 
@@ -82,25 +95,28 @@ export(inlay, color="white")
 - **Booleans** are `True` and `False`.
 - **Comments** start with `#`. A long expression continues inside parentheses or brackets.
 - **Units:** a number may carry `mm`, `cm`, `in` or `ft` with no space (`9.5in`, `0.016in`). It is
-  converted to millimetres before parsing. A bare number is millimetres. *(prototyped)*
+  converted to millimetres before parsing. A bare number is millimetres. *(implemented)*
 - **Angles** are degrees everywhere, including `sin`/`cos`/`tan` and their inverses.
 - **Reserved:** Python keywords (`from`, `in`, `for`, `lambda`, ...) cannot be names or keyword
-  arguments. That is why boxes use `min=`/`max=`, not `from=`/`to=`.
+  arguments.
 
 ## 4. Names
 
 - A name is defined exactly once, before it is used. Redefining it is an error that gives the first
-  line. *(prototyped)* File order is therefore build order.
+  line. *(implemented)* File order is therefore build order.
 - **Parameters** are top-level names bound to a number or string literal. They can be overridden
   with `--set NAME=VALUE` on the command line and as keyword arguments to `use()`. An override of a
-  name that isn't defined is an error. *(prototyped)*
-- **Built-in names** (functions, `X`/`Y`/`Z`, `XY`/`XZ`/`YZ`, `all`, `circles`, `pi`) cannot be
-  rebound. *(prototyped)* So **adding a built-in later breaks every model that already uses that
-  name**: adding `shell()` and `slot()` broke four prototype models (outer boxes called `shell`, a divider groove called `slot`). The
-  built-in set is fixed before version 1, and a later addition ships with a converter rename.
-  The outer box of a hollow part is conventionally `outer`.
-- Names starting with `_` are helpers: they build and can be inspected, but `tiacad check` does not
-  list them.
+  name that isn't defined is an error. *(implemented)*
+- **Built-in words may be reused as names.** A piece called `top`, `ring` or `plate` is fine (`plate`
+  names a piece in 23 of today's models, `base` in 14, `hole` in 9). Calling that name as the
+  built-in in the same file (`tilt = 30`, then `tilt(...)`), or passing it where a built-in value is
+  expected (`edges=top` when `top` is a piece), is an error that names both lines. So the vocabulary
+  can grow without breaking models: reserving the words broke four models when `shell` and `slot`
+  were added. *(implemented)*
+- **Fixed names** can never be rebound: `True`, `False`, `pi`, the planes `XY`/`XZ`/`YZ` and the
+  world axes `X`/`Y`/`Z`.
+- Names starting with `_` are private to their file: they build and can be inspected, but `use()`
+  refuses them, so a component's interface is its public names and its marks. *(implemented)*
 
 ## 5. Values
 
@@ -108,15 +124,17 @@ export(inlay, color="white")
 |---|---|---|
 | Number | `12`, `0.5`, `9.5in`, `W / 2` | |
 | String | `"49"`, `"Liberation Sans"` | |
-| Point | `[x, y, z]`, `point(x, y, z)`, `piece.center` | `+`/`-` work element by element; `*` and `/` by a number; `.x .y .z` read a component. Indexing (`p[0]`) is an error that suggests `.x`. *(prototyped)* |
-| Mark | `bracket.hole_top`, `bolt.base` | a named point carried by a piece; reads as a point (section 7.1) *(prototyped)* |
-| Axis | `X`, `+Y`, `-Z` | a direction; also an edge selector (section 10) |
-| Plane | `XY`, `XZ`, `YZ`, `face(piece, side)` | where a profile is drawn (section 8) |
+| Point | `[x, y, z]`, `point(x, y, z)`, `piece.center` | `+`/`-` work element by element; `*` and `/` by a number; `.x .y .z` read a component. Indexing (`p[0]`) is an error that suggests `.x`. *(implemented)* |
+| Side | `plate.top`, `outer.front` | a number (where that side is) that is also a surface (section 6.2) |
+| Side word | `top bottom left right front back` | a direction (`toward=`, `along=`, `open=`) and an edge selector (section 10) |
+| Mark | `bracket.hole_top`, `bolt.start` | a named point carried by a piece; reads as a point (section 7.1) *(implemented)* |
+| Axis | `X`, `Y`, `Z` | a world axis, for `revolve(axis=)` and `parallel()` only |
+| Plane | `XY`, `XZ`, `YZ`, a side (`plate.top`) | where a profile is drawn (section 8) |
 | Profile | `rect(...)`, `circle(...)`, ... | a 2D region; joins with `+` and `-` |
 | Piece | `box(...)`, a join, ... | a solid, or several solids treated as one |
-| Namespace | `use("file.tiacad")` | the names of another model |
+| Namespace | `use("file.tiacad")` | the public names of another model |
 
-Mixing a piece and a number in arithmetic is an error. *(prototyped)*
+Mixing a piece and a number in arithmetic is an error. *(implemented)*
 
 ## 6. Pieces and joins
 
@@ -124,30 +142,32 @@ Mixing a piece and a number in arithmetic is an error. *(prototyped)*
 
 | Call | Meaning |
 |---|---|
-| `box(min=[x0,y0,z0], max=[x1,y1,z1])` | a box between two corners *(prototyped)* |
-| `box(size=[w,l,h], center=[x,y,z])` | a box by size; `size=20` is a cube; `center` defaults to the origin *(prototyped)* |
-| `cylinder(d= or r=, length=, axis=Z, base= or center=)` | `base` is the centre of the start face; the cylinder grows toward +axis *(prototyped)* |
-| `cone(d1=, d2=, length=, axis=Z, base= or center=)` | `d2=0` for a point; marked `base` and `top` *(prototyped)* |
-| `sphere(d= or r=, center=)` | *(prototyped)* |
-| `torus(major=, minor=, center=)` | lies in XY *(prototyped)* |
+| `box(width=, depth=, height=, left=, right=, front=, back=, bottom=, top=, cx=, cy=, cz=)` | each axis by two of its four words (low side, high side, size, centre); a size alone is centred on 0 *(implemented)* |
+| `inset(p, wall=, floor=, roof=, open=[side, ...])` | the space inside `p`'s bounding box: `wall` thick on every side, `floor` at the bottom and `roof` at the top (both default to `wall`), nothing on the `open` sides. Every argument is a thickness: `inset(outer, wall=1, floor=2, open=[top])` is a tray's cavity *(implemented)* |
+| `cylinder(d= or r=, length=, along=top, start= or center=)` | grows from `start` toward the side word `along`; marked `start` and `end` (the centres of its end faces) *(implemented)* |
+| `cone(d1=, d2=, length=, along=top, start= or center=)` | `d2=0` for a point; the same marks *(implemented)* |
+| `sphere(d= or r=, center=)` | *(implemented)* |
+| `torus(major=, minor=, center=)` | lies flat *(implemented)* |
 
-Every size is labelled. There is no positional `[x, y, z]` size whose axis order must be
-remembered except `size=`, which is always X, Y, Z. A plate that should lie flat is written
-`box(size=[100, 80, 5])` and reads as such.
+A box's axis is given by two of its four words, never one and never three: `box(width=10,
+depth=10, height=5)` is centred on the origin, `box(width=W, left=0, ...)` starts at x = 0, and
+`box(cx=outer.cx, width=tab_w, front=outer.front, back=..., ...)` is centred left to right and runs
+between two sides front to back. Too few or too many words is an error that says which axis.
 
-### 6.2 Bounds
-
-Every piece answers, from its bounding box:
+### 6.2 Reading a piece
 
 | Attribute | Value |
 |---|---|
-| `.x0 .x1 .y0 .y1 .z0 .z1` | minimum and maximum on each axis |
-| `.cx .cy .cz` | centre on each axis |
-| `.w .l .h` | extent along X, Y, Z |
-| `.center .min .max` | points |
+| `.left .right .front .back .bottom .top` | a side: a number (its position) that is also a surface (sections 8, 9) |
+| `.width .depth .height` | extent left to right, front to back, bottom to top |
+| `.cx .cy .cz`, `.center` | centre on one axis, centre point |
+| `.top.center` (any side) | the centre of that face: the usual place for a mark |
+| `.name` | a mark (section 7.1) |
 
-*(prototyped)* Bounds are of the piece as built, so `hollow.z1` is the top of the hollowed shape,
-including anything joined to it. A piece also answers its marks by name (section 7.1).
+*(implemented)* Sides are of the bounding box of the piece as built, so `hollow.top` is the top of
+the hollowed shape, including anything joined to it. On a tilted piece that is the box's top, not a
+face; a feature on such a side is an error (section 9), and marks are the tool for positions there.
+Version 1's `.x0 .x1 .y0 .y1 .z0 .z1 .w .l .h` answer with the side word to write.
 
 ### 6.3 Joins
 
@@ -157,76 +177,86 @@ including anything joined to it. A piece also answers its marks by name (section
 | `a - b` | subtract `b` from `a` |
 | `a & b` | intersection |
 
-*(prototyped)* Joins read left to right: `a - b + c` is `(a - b) + c`. **`&` binds more tightly than
+*(implemented)* Joins read left to right: `a - b + c` is `(a - b) + c`. **`&` binds more tightly than
 `+` and `-`** (Python's precedence), so write `a - (b & c)` with parentheses whenever `&` is mixed
 with other operators. `tiacad check` warns when a subtract removes all of a piece that an earlier
 `+` in the same expression added (TCAD-30).
 
 Joins of pieces that only touch (share a face) fuse into one solid; no overlap allowance is needed.
-*(prototyped: the rim tray's touching rim and ribs fused with no 0.2 mm overlaps)*
+**Cutters are written flush; nothing overshoots by a millimetre.** OCCT cuts exactly flush faces
+cleanly, float noise included, but a cutter 1 µm short leaves a membrane that is still one valid
+solid, so the ±1 fudges of the YAML models go and `check` is to report membranes (TCAD-42).
 
 ## 7. Placement
 
 | Call | Meaning |
 |---|---|
-| `move(p, x=, y=, z=)` or `move(p, by=point)` | translate *(prototyped)* |
-| `place(p, x0= or x1= or cx=, y0= or y1= or cy=, z0= or z1= or cz=)` | move so the named bounds land on these values; at most one per axis; axes not named stay *(prototyped)* |
-| `place(p, point, to=target)` | move so `point` (usually one of `p`'s marks) lands on `target` (usually another piece's mark) *(prototyped)* |
-| `rotate(p, x= or y= or z=angle, about=point)` | rotate about one world axis; `about` defaults to the piece's own centre *(prototyped)* |
-| `mirror(p, x= or y= or z=value)` | the reflection only, across the plane x=value (or y, z). Keep both with `p + mirror(p, x=...)` *(prototyped)* |
-| `copies(p, count=, step=point)` | a row: `count` copies, each `step` further *(prototyped)* |
-| `copies(p, count=, around=axis, center=point)` | a ring, evenly spaced *(prototyped)* |
-| `copies(p, at=[point, ...])` | one copy offset by each point *(prototyped)* |
+| `place(p, left= or right= or cx=, front= or back= or cy=, bottom= or top= or cz=)` | move so those sides land there; one word per axis; axes not named stay *(implemented)* |
+| `place(p, on=base)` | bottom on `base.top`, centred on `base` left to right and front to back unless that axis is given *(implemented)* |
+| `place(p, foot=bin.slot1)` | move so `p`'s mark `foot` lands on the point; a mark fixes all three axes, so it is given alone *(implemented)* |
+| `move(p, toward=side, by=)` | slide along one side word *(implemented)* |
+| `tilt(p, toward=front/back/left/right, by=, about=)` | lean the top toward that side by `by` degrees; `about` defaults to the piece's centre. On a part lying flat, `toward=back` lifts its front end *(implemented)* |
+| `turn(p, toward=left/right, by=, about=)` | spin about the vertical; the front turns toward that side *(implemented)* |
+| `mirror(p, x= or y= or z=value)` | the reflection only, across the plane x = value (or y, z). Keep both with `p + mirror(p, x=...)` *(implemented)* |
+| `row(p, count=, spacing=, toward=right)` | `count` copies in a straight row *(implemented)* |
+| `ring(p, count=, center=)` | `count` copies evenly around a vertical axis *(implemented)* |
+| `copies(p, offsets=[point, ...])` | one copy moved by each offset *(implemented)* |
 
-`place()` writes bounds with the same names that read them. The common relations are one line each:
+`place()` writes sides with the same words that read them. The common relations are one line each:
 
 ```python
-shelf  = place(box(size=[30, 30, 4]), z0=base.z1)                # flush: bottom on base top
-raised = place(box(size=[30, 30, 4]), z0=base.z1 + 5)            # offset
-pin    = place(cylinder(d=6, length=20), cx=base.cx, cy=base.cy) # coaxial
-pcb    = place(board, cx=0, cy=0, z0=standoffs.z1)               # stacked
+shelf  = place(box(width=30, depth=30, height=4), bottom=base.top)       # flush: bottom on base top
+raised = place(box(width=30, depth=30, height=4), bottom=base.top + 5)   # offset
+pin    = place(cylinder(d=6, length=20), cx=base.cx, cy=base.cy)         # coaxial
+pcb    = place(board, on=standoffs)                                       # stacked and centred
+bin_b  = place(bin_a, left=bin_a.right)                                   # side by side
 ```
 
 These replace the `constraints:` section (flush, offset, coaxial and tangent, all axis-aligned in
-every existing use), named reference points and `align_to_face`. Bounds are axis-aligned, so once a
-part is rotated they describe its box, not its faces; marks (7.1) cover that case for positions.
-Matching orientation to a face of a rotated part is out of scope for the first version (section 15).
+every existing use), named reference points and `align_to_face`. `on=` sets the bottom, so combining
+it with `bottom=`, `top=` or `cz=` is an error; to lift a part off its base, write
+`move(place(p, on=base), toward=top, by=5)`. Matching orientation to a face of a rotated part is out
+of scope for the first version (section 15).
 
-### 7.1 Marks: points that travel with a piece *(prototyped)*
+`tilt` and `turn` cover every rotation in today's models, all of which are about a world axis.
+Version 1's `rotate(p, x=10)` leaned the top toward the front, the opposite of what "lean it back"
+suggests; the side words fix the axis and the sign.
 
-Bounds answer "where is this piece's box". Reusable parts also need "where is *this hole*", and the
-answer has to survive the part being moved, rotated or mirrored by whoever uses it. A mark is a
-named point attached to a piece:
+### 7.1 Marks: points that travel with a piece *(implemented)*
+
+Sides answer "where is this piece's box". Reusable parts also need "where is *this hole*", and the
+answer has to survive the part being moved, tilted or mirrored by whoever uses it. A mark is a named
+point attached to a piece:
 
 ```python
 # bracket_part.tiacad: the component names its attachment point
-body    = box(size=[30, 30, 8])
-hole    = cylinder(d=6, length=12)
-bracket = mark(body - hole, hole_top=[0, 0, body.z1])
+body    = box(width=30, depth=30, height=8)
+bracket = mark(body - drill(body.top, d=6), hole_top=body.top.center)
 
-# assembly.tiacad: tilt the bracket, then seat a bolt on its hole
+# bolted.tiacad: tilt the bracket, then seat a bolt on its hole
 parts   = use("bracket_part.tiacad")
-bracket = rotate(parts.bracket, x=30, about=[0, 0, 0])
-bolt    = rotate(head + shaft, x=30, about=[0, 0, 0])
-bolt_in = place(bolt, bolt.base, to=bracket.hole_top)
-expect(coaxial(bolt_in, rotate(parts.hole, x=30, about=[0, 0, 0])))
+bracket = tilt(parts.bracket, toward=front, by=30, about=[0, 0, 0])
+bolt    = tilt(head + shaft, toward=front, by=30, about=[0, 0, 0])
+bolt_in = place(bolt, start=bracket.hole_top)
+expect(coaxial(bolt_in, hole))
 ```
 
 Rules:
 
-- `mark(p, name=point, ...)` returns `p` with those marks added. A mark name may not be a bound name
-  (`cx`, `z1`, ...) or repeat one `p` already has.
-- `move`, `place`, `rotate`, `mirror`, `fillet`, `chamfer` and `shell` carry marks with the piece.
+- `mark(p, name=point, ...)` returns `p` with those marks added. A mark name may not be a side,
+  size or centre word (`top`, `width`, `cx`, ...), `on`, or repeat one `p` already has.
+- `move`, `place`, `tilt`, `turn`, `mirror`, `fillet`, `chamfer` and `shell` carry marks with the
+  piece.
 - **A join keeps the left operand's marks.** `a - b + c` is a changed `a`, so it answers `a`'s marks;
   `b`'s and `c`'s are dropped. To keep a mark from the right side, mark the result again.
-- `copies()` keeps no marks, because every copy would carry the same names. Mark the result if needed.
-- `cylinder` and `cone` are marked `base` and `top` (the centres of their end faces), which also
-  gives them an axis for `coaxial()`.
-- Reading a mark gives a point, which a later `move` of the piece does not change: `bolt.base` is
-  where the base is *now*.
+- `row()`, `ring()` and `copies()` keep no marks, because every copy would carry the same names.
+- `cylinder` and `cone` are marked `start` and `end`, which also gives them an axis for `coaxial()`.
+- Reading a mark gives a point, which a later `move` of the piece does not change: `bolt.start` is
+  where the start is *now*.
+- `place(p, name=point)` is checked against `p`'s sides and marks, with a did-you-mean.
 
-Marks give position, not orientation. A part rotated to meet an inclined face is still rotated by
-an explicit `rotate`; `attach()` (section 15) is the later answer to that.
+Marks give position, not orientation. A part tilted to meet an inclined face is still tilted
+explicitly; `attach()` (section 15) is the later answer to that.
 
 ## 8. Profiles
 
@@ -234,78 +264,92 @@ A profile is a 2D region on a plane.
 
 ### 8.1 Planes
 
-| Plane | Profile x, y map to | A positive extrude grows toward |
+| Plane | Positions | A positive extrude grows toward |
 |---|---|---|
-| `XY` | world X, Y | +Z |
-| `YZ` | world Y, Z | +X |
-| `XZ` | world X, Z | **+Y** |
-| `face(p, side)` | across the face, seen from outside (y is up, or +Y on a top or bottom face) | out of the face |
+| `XY` | 2D points `[x, y]` in world X, Y | +Z |
+| `YZ` | `[y, z]` in world Y, Z | +X |
+| `XZ` | `[x, z]` in world X, Z | +Y |
+| a side, `plate.top` | **world points `[x, y, z]` on that side** | out of the face |
 
-Every named plane extrudes toward the positive third axis. This removes today's exception, where
-`XZ` extruded toward -Y (TCAD-35). `at=` places a named plane along its third axis
-(`rect(XY, ..., at=5)` sits at z = 5). `face(p, side)` is the bounding-box face of `p` on side `+Z`,
-`-Y` and so on, with its origin at the face centre. *(prototyped)*
+Every named plane extrudes toward the positive third axis (this removed the YAML exception where
+`XZ` extruded toward −Y, TCAD-35). `at=` places a named plane along its third axis
+(`rect(XY, ..., at=5)` sits at z = 5).
+
+**A side as a plane** supplies the plane, the direction a positive extrude grows (out of the face)
+and, for text, the reading direction (left to right seen from outside). It never introduces a local
+coordinate system that would mirror on the back or bottom face: positions on it are world points,
+and a point placed on a side must lie on it. Its coordinate on the side's axis is checked, not
+ignored, so the writer states it with the side itself: `center=[shelf.cx, y, shelf.top]`. The side
+must be a real flat face of the piece (section 9). *(implemented)*
 
 ### 8.2 Shapes
 
 | Call | Shape |
 |---|---|
-| `rect(plane, min=[x,y], max=[x,y])` or `rect(plane, center=, size=)` | *(prototyped)* |
-| `circle(plane, d= or r=, center=)` | *(prototyped)* |
-| `ellipse(plane, rx=, ry=, center=, rotation=)` | *(prototyped)* |
-| `ngon(plane, sides=, d=, center=)` | regular polygon, `d` across corners *(prototyped)* |
-| `slot(plane, start=[x,y], end=[x,y], d=)` | a stadium: two half-circles of diameter `d` joined by straight sides (slotted holes, cable passes) *(prototyped)* |
-| `polygon(plane, [x,y], [x,y], ...)` | closed automatically *(prototyped)* |
-| `path(plane, start=[x,y], line(to), arc(through, to), ...)` | lines and arcs, closed back to `start` *(prototyped)* |
-| `text(plane, "string", size=, font=, style=, center=)` | *(prototyped)* |
+| `rect(plane, ...side words...)` | the same keywords as `box()`, for the two axes in the plane, in world values: `rect(XY, left=, right=, front=, back=, at=)`; a word for the axis across the plane (`height=` on a top face) is an error *(implemented)* |
+| `circle(plane, d= or r=, center=)` | on a side, `center` is a world point on it (default the face centre) *(implemented)* |
+| `ellipse(plane, rx=, ry=, center=, rotation=)` | *(implemented)* |
+| `ngon(plane, sides=, d=, center=)` | regular polygon, `d` across corners *(implemented)* |
+| `slot(plane, start=[x,y], end=[x,y], d=)` | a stadium: two half-circles of diameter `d` joined by straight sides *(implemented)* |
+| `polygon(plane, [x,y], [x,y], ...)` | closed automatically; points in the plane's two world axes *(implemented)* |
+| `path(plane, start=[x,y], line(to), arc(through, to), ...)` | lines and arcs, closed back to `start` *(implemented)* |
+| `text(plane, "string", size=, font=, style=, center=)` | on a side, reads left to right seen from outside; `center` is a world point on it *(implemented)* |
 
 Profiles join with `+` and `-` like pieces: a tube profile is `circle(YZ, r=5) - circle(YZ, r=4)`.
-*(prototyped)* Text cannot be joined; it can only be extruded.
+*(implemented)* Text cannot be joined; it can only be extruded.
 
 ### 8.3 From profile to piece
 
 | Call | Meaning |
 |---|---|
-| `extrude(profile, length, taper=0)` | positive length grows in the plane's extrude direction, negative the other way *(prototyped)* |
-| `revolve(profile, axis=Z, angle=360, about=[0,0,0])` | the axis is a world axis through `about` *(prototyped)* |
-| `sweep(profile, path=[point, ...])` | along a polyline; corners are mitred *(prototyped)* |
-| `loft(profile, profile, ..., ruled=False)` | blend between profiles on parallel planes *(prototyped)* |
+| `extrude(profile, length, taper=0)` | positive length grows out of a side (or toward the named plane's positive axis); negative goes in *(implemented)* |
+| `revolve(profile, axis=Z, angle=360, about=[0,0,0])` | the axis is a world axis through `about` *(implemented)* |
+| `sweep(profile, path=[point, ...])` | along a polyline; corners are mitred *(implemented)* |
+| `loft(profile, profile, ..., ruled=False)` | blend between profiles on parallel planes *(implemented)* |
 
-On a face, positive emboss and negative engrave follow from the same rule:
+On a side, positive emboss and negative engrave follow from the same rule:
 
 ```python
-labelled = cube + extrude(text(face(cube, +Z), "TOP", size=6), 1)    # raised 1 mm
-engraved = cube - extrude(text(face(cube, +Z), "TOP", size=6), -1)   # cut 1 mm in
+labelled = cube + extrude(text(cube.top, "TOP", size=6), 1)     # raised 1 mm
+engraved = cube - extrude(text(cube.top, "TOP", size=6), -1)    # cut 1 mm in
 ```
 
 ## 9. Features
 
 | Call | Meaning |
 |---|---|
-| `fillet(p, r=, edges=all)` | round edges *(prototyped)* |
-| `chamfer(p, d=, edges=all)` | bevel edges *(prototyped)* |
-| `shell(p, t=, open=[side, ...])` | hollow to wall `t`, leaving the listed sides open; none listed makes a closed hollow *(prototyped)* |
-| `offset(p, d)` | grow the piece by `d` on every surface (negative shrinks): clearance envelopes, thickened skins; convex edges round off *(prototyped)* |
-| `hull(p, q, ...)` | convex hull *(prototyped)* |
+| `drill(side, d=, at=point or [points], depth=through)` | round cutters going into `side` (`plate.top`). The side sets the coordinate on its own axis, so `at=corners` takes the same 3D points used to place standoffs; `through` is the whole piece; no `at` is the face centre *(implemented)* |
+| `fillet(p, r=, edges=all)` | round edges *(implemented)* |
+| `chamfer(p, d=, edges=all)` | bevel edges *(implemented)* |
+| `shell(p, t=, open=[side, ...])` | hollow to wall `t`, leaving the listed sides open; none listed makes a closed hollow *(implemented)* |
+| `offset(p, d)` | grow the piece by `d` on every surface (negative shrinks): clearance envelopes, thickened skins; convex edges round off *(implemented)* |
+| `hull(p, q, ...)` | convex hull *(implemented)* |
 
-Hardware holes (counterbore, countersink, heat-set insert pocket) are `std/` components that export
-a cutter piece with a `top` mark, not primitives: `plate - place(m3.counterbore, m3.counterbore.top,
-to=plate_hole)`.
+**A feature returns a piece; `+ - &` stay the only joins:** `plate - drill(plate.top, d=3)`. Its
+input is unchanged, so `outside` and `fillet(outside, ...)` both stay available.
 
-A feature returns a new piece; its input is unchanged, so `outside` and `fillet(outside, ...)` both
-stay available.
+**A side used as a surface must be a real flat face.** `drill(bracket.top, ...)` on a tilted bracket
+is an error, not a hole in the wrong place, because a tilted piece's `top` is only its bounding box.
+Make the feature before tilting, or place it with a mark. *(implemented)*
+
+Pockets, bosses and notches need no word of their own: a notch is a `box()` by its sides, and a
+pocket is `extrude(rect(plate.top, ...), -depth)`. Hardware holes (counterbore, countersink, heat-set
+insert pocket) are to be `std/` components that export a cutter piece with an `entry` mark, not
+primitives (`top` is a side word, so it cannot be the mark's name).
 
 ## 10. Edge selectors
 
 | Selector | Edges |
 |---|---|
 | `all` | every edge |
-| `+Z`, `-X`, ... | edges at that extreme of the piece (the topmost, the leftmost, ...) |
-| `parallel(Z)` | edges parallel to an axis |
+| `top`, `left`, ... (any side word) | edges at that side of the piece (the topmost, the leftmost, ...) |
+| `vertical` | edges parallel to the vertical |
+| `parallel(X)` | edges parallel to a world axis |
 | `circles` | circular edges |
-| `a & b` | edges matching both, e.g. `circles & +Z` |
+| `a & b` | edges matching both, e.g. `circles & top` |
 
-*(prototyped)* A selector that matches no edges is an error. These cover every edge choice in the
+*(implemented)* A selector that matches no edges is an error, and so is a piece passed where a
+selector is expected (a piece named `top` used as `edges=top`). These cover every edge choice in the
 current examples. A point-based selector (`near(point, r)`, TCAD-FIN-1) is the first addition if a
 model needs one.
 
@@ -317,17 +361,20 @@ legs = use("./leg.tiacad", length=120)
 table = top + legs.leg
 ```
 
-`use(path, **parameters)` builds another model with those parameter overrides and returns its
-names. *(prototyped)* A component is a value: use it once, then place and copy it like any piece.
+`use(path, **parameters)` builds another model with those parameter overrides and returns its public
+names. *(implemented)* A component is a value: use it once, then place and copy it like any piece.
 This replaces one import per instance. A namespace's names include its own `use()` namespaces, so
 `fc.bin_a.sticker_bin` reaches into a component of a component (today's `fit_check_clearance.yaml`
 does this).
 
-**A component's interface is its names and its marks.** Mark the places a user attaches to (hole
-tops, mounting faces, shaft ends) so callers write `place(part, part.mount, to=...)` instead of
-re-deriving the component's internal coordinates. Changing a component's mark is a breaking change
-to every model that uses it, so the `std/` library documents its marks next to its parameters. Paths: `std/...` for the bundled library, `./` or `../` for
-files relative to the model, `github:user/repo/path@branch` for remote files (cached, as today).
+**A component's interface is its public names and its marks.** Mark the places a user attaches to
+(hole tops, mounting faces, shaft ends) so callers write `place(part, mount=...)` instead of
+re-deriving the component's internal coordinates. Names starting `_` are private and `use()` refuses
+them. **Pass a component's own numbers into another**, instead of a comment saying they must match:
+the fit check passes the bin's wall into the clip, `use("clip.tiacad", wall=bins.wall)`. Changing a
+component's mark is a breaking change to every model that uses it, so the `std/` library documents
+its marks next to its parameters. Paths: `std/...` for the bundled library, `./` or `../` for files
+relative to the model, `github:user/repo/path@branch` for remote files (cached, as today).
 
 ## 12. Output
 
@@ -344,66 +391,81 @@ export(inlay, color="white", material="pla")
   is just names: `brand_blue = "#0066CC"`.
 - **Assemblies are checked.** When several pieces are exported, `tiacad check` reports any piece that
   touches no other, and any two that overlap. A deliberate overlap is declared:
-  `export(screw, plate, may_overlap=[["screw", "plate"]])`. *(prototyped: on today's guitar hanger
-  it reports the beam lying entirely inside the plate)*
+  `export(screw, plate, may_overlap=[["screw", "plate"]])`. *(prototyped in version 1: on today's
+  guitar hanger it reports the beam lying entirely inside the plate; not yet in `check`)*
 
 ## 13. Contracts
 
 ```python
 expect(tray, bbox=[78.5, 46.5, 50.8], volume=72730.3, solids=1, watertight=True,
        thickness_min=0.8)
+expect(arm_up, top=54.58, front=-89.8)        # where it is, not only how big
 ```
 
 `expect(piece, ...)` sits beside what it checks, and a file may have several. Keys: `volume`,
-`bbox`, `solids`, `watertight`, `thickness_min`, `tol`. **Write literal numbers**, never
-expressions over the model's own parameters: a contract computed from the formulas it checks passes
-whatever those formulas do (TCAD-12). `tiacad check` warns when an `expect` value refers to a
-parameter. *(volume, bbox and solids prototyped)*
+`bbox`, `solids`, `watertight`, `thickness_min`, `tol`, and the side and centre words `left right
+front back bottom top cx cy cz`, which check where that side of the piece is. **Write literal
+numbers**, never expressions over the model's own parameters: a contract computed from the formulas
+it checks passes whatever those formulas do (TCAD-12). **An unknown key is an error**, with the
+version 2 word for version 1 keys (`z1` answers "did you mean 'top'?"), because an unchecked key
+would pass by checking nothing. *(implemented)*
 
-**Relations between pieces** are written as a check inside `expect`. These carry over today's
-`relations:` and `no_overlap:` contract keys (`testing/contracts.py`), which 11 models use,
-including the sticker drawer's `fit_check.yaml` and `fit_check_clearance.yaml`:
+**Side words catch what sizes cannot.** A part turned the wrong way keeps its bounding-box size, its
+volume and its relations: an arm tilted down instead of up passed every other check, and was hidden
+inside the assembly's overall box by the plate. `expect(arm_up, top=54.58)` fails it.
+
+**Relations between pieces** are written as a check inside `expect`. They carry over the YAML
+format's `relations:` and `no_overlap:` contract keys (`testing/contracts.py`):
 
 ```python
-expect(coaxial(bolt_in, hole))                        # axes on one line (pieces with base/top marks)
+expect(coaxial(bolt_in, hole))                        # axes on one line (pieces with start/end marks)
+expect(touching(pcb, standoffs))                      # the solids touch: 0 apart
 expect(clearance(divider, bin), min=0.2, max=0.2)     # true minimum distance between solids
-expect(clearance(bolt_in, bracket), max=0)            # touching
 expect(no_overlap(bolt_in, bracket))                  # no shared volume
-expect(flush(face(base, +Z), face(top, -Z), gap=0))   # two faces facing each other, gap apart
 ```
 
-`tol=` overrides the default tolerance (0.01 mm for lengths, 0.5 mm³ for volumes). A relation is
-only valid inside `expect`; binding one to a name is an error. `flush` uses `face()`, which is a
-bounding-box face, so on rotated pieces use `coaxial`, `clearance` and `no_overlap` instead.
-*(prototyped: all five; on the tilted bolted bracket a 0.5 mm off-axis bolt, a shaft wider than its
-hole and a bolt shifted 1 mm all fail, and the correct one passes)*
+Prefer relations to numbers: `expect(touching(pcb, standoffs))` states what was meant, while
+`volume=9600` is a number copied from a build. `tol=` overrides the default tolerance (0.1 mm for
+lengths and positions; for volume, 1% of the expected value with a 1 mm³ floor). A relation is only
+valid inside `expect`; binding one to a name is an error. *(implemented; on the tilted bolted
+bracket a 0.5 mm off-axis bolt, a shaft wider than its hole and a bolt shifted 1 mm all fail, and
+the correct one passes)*
 
 ## 14. Errors
 
-Every error names the file and line. Examples from the prototype:
+Every error names the file and line. Examples from `language_prototype/v2/negative/`:
 
 ```
-bin.tiacad:19: unknown name 'cavty'; did you mean 'cavity'?
-bin.tiacad:17: copies() has no 'stepp'; did you mean 'step'?
-bin.tiacad:19: cannot mix a piece and a number
-bin.tiacad:2: 'a' is already defined (line 1)
-bin.tiacad:2: For is not part of the language
-guitar.tiacad:25: indexing is not part of the language; use .x, .y or .z on a point
-model.tiacad:7: box min [5, 0, 0] must be below max [2, 1, 1] on every axis
+n01_mark_typo.tiacad:2: place(): 'fot' is not a side, centre or mark of this piece; did you mean 'foot'? (its marks: foot)
+n02_shadowed_function.tiacad:2: 'tilt' is your name (line 1), so the built-in tilt() can't be used in this file; rename yours
+n05_v1_size.tiacad:1: box() has no 'size'; write width=, depth=, height= (left to right, front to back, bottom to top)
+n09_v1_bounds.tiacad:2: a piece has no '.z1'; write .top
+n14_old_rotate.tiacad:1: unknown function 'rotate'; write tilt(p, toward=back, by=10) leans the top; turn(p, toward=right, by=90) spins about the vertical
+n16_feature_on_tilted_side.tiacad:3: drill(): this piece has no flat face on its top side (is it tilted or rounded there?); make the feature before tilting, or place it with a mark
+n19_point_off_the_side.tiacad:2: the point [0.0, 0.0, 0.0] is not on this top side (z = 15); use the side itself as the z coordinate (piece.top)
+n20_expect_unknown_key.tiacad:2: expect() has no ['z1']; did you mean 'top'?; it takes [...]
 ```
 
+Words an agent brings from version 1, OpenSCAD or CadQuery (`size=`, `.z1`, `rotate`, `translate`,
+`difference`, `cube`, `linear_extrude`, `face`, `flush`, ...) each answer with the form to write.
 Python's own syntax errors are reported in this form too, not as Python tracebacks.
 
 ## 15. Not in the language
 
 | Left out | Instead | Why |
 |---|---|---|
-| Loops, `if`, functions, `import` | `copies()`, parameters, `use()` | rule 6; add only when a real model needs it |
+| Loops, `if`, functions, `import` | `row()`, `ring()`, `copies()`, parameters, `use()` | rule 9; add only when a real model needs it |
 | Indexing `p[0]` | `.x .y .z` | readable, checkable |
 | Reassigning a name | a new name | rule 1 |
-| Orienting a part to a face of a rotated part | marks for position, `rotate` for orientation | no current model needs it; first candidate for a later version (`attach(p, to=face(...))`) |
+| Signed axes (`+Z`, `-Y`) and `rotate` | side words, `tilt`, `turn` | rules 4 and 6 |
+| Orienting a part to a face of a rotated part | marks for position, `tilt`/`turn` for orientation | no current model needs it; first candidate for a later version (`attach`) |
 | Constraint solving | `place()` | every existing constraint is an axis-aligned relation |
 | Sketches as a separate section | profiles as values | one kind of thing: a named value |
+
+Designed but waiting for a model that needs them (goals, "Judging a proposed feature"): conditional
+composition (`a if flag else nothing`), declared parameters and pieces passed into components, a
+`grid()` with labelled counts, `std/` hardware cutters. See
+[TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md) section 9.
 
 ## 16. Mapping from the YAML format
 
@@ -411,25 +473,27 @@ Python's own syntax errors are reported in this form too, not as Python tracebac
 |---|---|
 | `parameters:` | top-level names |
 | `parts:` with `primitive:` | `box(...)`, `cylinder(...)`, ... |
-| `size:` + `origin:` (four origin modes) | `min`/`max`, or `size` + `center` |
+| `size: [x, y, z]` + `origin:` (four origin modes) | `width`/`depth`/`height` and side words, two per axis |
 | `parameters:` vs top-level dimensions | labelled keyword arguments only |
 | `type: boolean` + `operation:` + `base`/`subtract`/`inputs` | `+`, `-`, `&` |
-| `type: transform`, part `translate:`/`transforms:` | `move`, `rotate`, `place` |
-| `references:`/`anchors:`, auto anchors (`face_top`) | bounds (`.z1`), `face(p, +Z)`, marks (`mark()`) |
-| auto axes (`axis_z`) of cylinders | the `base`/`top` marks |
+| `type: transform`, part `translate:`/`transforms:` | `place`, `move`, `tilt`, `turn` |
+| `references:`/`anchors:`, auto anchors (`face_top`) | sides (`.top`), marks (`mark()`) |
+| auto axes (`axis_z`) of cylinders | the `start`/`end` marks |
+| `face_front` (+Y) | `.front`, which is −Y |
 | `constraints:` | `place()` |
-| `type: pattern` (linear, circular, grid), `{pattern: name}` | `copies()`; the result is one piece |
+| `type: pattern` (linear, circular, grid), `{pattern: name}` | `row()`, `ring()`, `copies()`; the result is one piece |
 | `sketches:` + `type: extrude/revolve/sweep/loft` | profile values + `extrude`/`revolve`/`sweep`/`loft` |
 | `reverse: true`, `direction:` | negative length |
 | `type: finishing` + `finish:` | `fillet`, `chamfer`, `shell` |
-| `type: text` (on a face) | `extrude(text(face(p, side), ...), ±depth)` |
+| holes as cylinders subtracted | `drill(side, d=, at=)` |
+| `type: text` (on a face) | `extrude(text(p.front, ...), ±depth)` |
 | `type: gusset` | `extrude(polygon(...), t)` |
 | `type: mirror` + `merge:` | `p + mirror(p, ...)` |
 | `colors:`, part `color:`/`material:`/`appearance:` | names, and `export(..., color=, material=)` |
 | `imports:` (one per instance) | `use()` once, then place and copy |
 | `export: default_part` | `export(...)` |
 | `expect:` | `expect(...)` statements |
-| `expect: relations:` (`flush`, `coaxial`, `clearance`), `no_overlap:` | `expect(flush(...))`, `expect(coaxial(...))`, ... |
+| `expect: relations:` (`flush`, `coaxial`, `clearance`), `no_overlap:` | `expect(touching(...))`, `expect(coaxial(...))`, ... |
 | `metadata:` | the first-line string |
 | `${...}` and its quoting | plain expressions |
 
@@ -465,37 +529,35 @@ Twenty-three models were written in this language and built by the prototype, ag
 | Shapes (cone, torus, ellipse, ngon, slot, path with an arc, shell open and closed, offset out and in) | | all 11 volumes match hand calculations |
 | Constraints, units, M3 standoff and screw | | as specified |
 
-## 19. Open decisions
+## 19. Decisions
 
-**All six accepted as recommended (Scott, 2026-12-07).** Each item keeps its reasoning.
+**Version 1 (Scott, 2026-12-07): all six accepted as recommended.** Each keeps its reasoning; two
+were later changed by version 2, as marked.
 
-1. **Profile `center=` on a face plane.** Coordinates are relative to the face centre. That reads
-   well for labels but differs from named planes, whose origin is the world origin.
-   *Recommend: keep the face centre.* Labels are the main use, and the rule is one sentence.
-   *Reopened by [version 2](TIACAD_LANGUAGE_V2.md) (R7, decision 3): world points on every side,
-   so nothing mirrors on the back or bottom face.*
+1. **Profile `center=` on a face plane.** Version 1 made coordinates relative to the face centre.
+   **Reversed by version 2** (decision 3 there): positions on a side are world points, and the
+   point's coordinate on the side's axis is checked, so marks and corner lists work unchanged on
+   faces and nothing mirrors on the back or bottom face. The cost: a label is written
+   `center=[shelf.cx, y, shelf.top]` instead of `center=[-30, 0]`.
 2. **`shell(open=...)` with separate wall and floor thickness** (TCAD-31). OCCT supports one
-   thickness; per-face thickness needs checking, or a container stays two boxes.
-   *Recommend: one thickness in version 1.* `box - box` already says wall and floor plainly, as the
-   rim tray shows.
-3. **Bounds of rotated pieces** are axis-aligned boxes, so they grow under rotation. That is
-   correct for "what does it touch", but `place()` on a rotated piece can surprise.
-   *Recommend: keep it and document it;* marks (7.1) are the tool for rotated parts.
-4. **Whether `std/` hardware models keep their names** (`standoff`, `shaft`) or each exports one
-   conventional name (`part`).
-   *Recommend: keep descriptive names,* plus documented marks (section 11). One component may
-   export several useful pieces (a screw and its clearance cutter).
-5. **What a union does with marks.** Keeping only the left operand's marks is predictable but drops
-   the right side's. The alternative is to merge both and make a name clash an error.
-   *Recommend: left only (as prototyped).* It matches reading `a - b + c` as "a, changed", and
-   re-marking is one line.
-6. **`place(p, p.foot, to=...)` names the piece twice.** The fit check needed an intermediate name
-   (`new_divider = use(...).divider`) to avoid building a component twice in one line. A shorter
-   form such as `place(p, mark="foot", to=...)` is possible.
-   *Recommend: keep the explicit form in version 1;* it is ordinary values with no special rule,
-   and the intermediate name reads well.
-   *Answered in [version 2](TIACAD_LANGUAGE_V2.md) section 3.3: `place(p, foot=bin.slot1)`, the
-   keyword checked against the piece's marks.*
+   thickness. *Kept: one thickness for `shell`.* A box hollowed with different floor and wall is
+   `inset()` (section 6.1), which version 2 added for the four models that do it.
+3. **Sides of rotated pieces** are of axis-aligned boxes, so they grow under rotation. That is
+   correct for "what does it touch", but `place()` on a rotated piece can surprise. *Kept and
+   documented;* marks (7.1) are the tool for rotated parts, and a feature on a tilted side is an
+   error (section 9).
+4. **`std/` hardware models keep descriptive names** (`standoff`, `shaft`), plus documented marks
+   (section 11). One component may export several useful pieces (a screw and its clearance cutter).
+5. **A union keeps only the left operand's marks.** It matches reading `a - b + c` as "a, changed",
+   and re-marking is one line.
+6. **`place(p, p.foot, to=...)` named the piece twice.** **Replaced by version 2:**
+   `place(p, foot=bin.slot1)`, the keyword checked against the piece's sides and marks.
+
+**Version 2 (Scott, 2026-12-07): all seven accepted as recommended**
+([TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md) section 10, with the reasoning and confidence for
+each): front means −Y; functions and named steps, not chaining; world points on sides; `tilt` and
+`turn` replace `rotate`; built-in words may be reused as names; `inset()` takes thicknesses; side
+words as `expect` keys, and unknown `expect` keys are errors.
 
 ## 20. Implementation plan
 
@@ -555,10 +617,14 @@ Each phase ends with the full test suite green and the sticker-tray production p
    and `verify` work on language files; 31 front-end tests, 2499 in all.
    **Still open:** one 3MF holding several `export()`s, the assembly touch/overlap report in `check`,
    the generated reference from the function table, and the debug bundle and differential tester for
-   language files. The prototype's `.tcad` files are the goldens until phase 5 moves them.
-3. **Production first.** *Waits for the version 2 decisions ([TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md)
-   section 10), so the tray is written once; [v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad)
-   already builds to today's volume.* Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
+   language files.
+   *Version 2 vocabulary ported 2026-12-07 (TCAD-40):* `evaluator.py` now speaks sections 5 to 10
+   and 13; `proto_v2.py` was removed, its 21 models in `language_prototype/v2/` are the goldens
+   (volumes against version 1 or by hand, every contract) and its 21 negative models the error
+   tests, until phase 5 moves them. Side-word `expect` keys are checked in `testing/contracts.py`.
+   The version 1 `.tcad` prototypes and `proto_c.py` stay as the frozen record of version 1.
+3. **Production first.** *Unblocked: the version 2 decisions are taken, so the tray is written once;
+   [v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad) already builds to today's volume.* Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
    becomes one tray model, closing TCAD-36). `tray_batch.py` builds `-p sticker_tray` and
    `-p number_inlay` with `--set number=N`, so those names and that parameter are its interface and
    must not change. Accept when a batch of trays matches today's STLs by volume and bbox.

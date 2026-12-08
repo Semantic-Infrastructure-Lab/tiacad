@@ -1,0 +1,16 @@
+"""A square mounting plate with a centre bore and six M6 holes on a bolt circle
+(mounting_plate_with_bolt_circle.yaml, laid flat for printing)."""
+size = 150
+t = 8
+bolt_count = 6
+bolt_circle_d = 100
+bolt_d = 6.5          # M6
+center_d = 40
+
+plate = box(width=size, depth=size, height=t, bottom=0)
+bolt = cylinder(d=bolt_d, length=t, start=[bolt_circle_d / 2, 0, plate.bottom])
+bolts = ring(bolt, count=bolt_count)
+final = plate - drill(plate.top, d=center_d) - bolts
+
+expect(final, volume=168354.116, bbox=[150, 150, 8], solids=1)
+export(final)
