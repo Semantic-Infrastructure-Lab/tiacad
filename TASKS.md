@@ -1964,9 +1964,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T21:43:57Z'
+updated: '2026-12-08T21:46:01Z'
 session: micepebi-1204
-notes_next: 30
+notes_next: 31
 ```
 
 Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine walls. Next: (1) print tray 50 (3 bottom layers, ramp top 4; on the USB stick) and judge the bottom. (2) If good, slice 51-62 as a 12-tray plate with bottom_shell_layers=3; if not, keep 4. No prime tower, no custom purge line. Commands and results: docs/developer/PRINTERS.md.
@@ -2002,6 +2002,7 @@ Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine w
 - [#27 2026-12-08T05:25:27Z session:spectral-fate-1207] Tray 50 (3 bottom layers) seemed fine (Scott): 3 bottom layers adopted. Trays 51-52 sliced with tray 50's settings (count 2, tag rim465_08black_bot3): 1h24m, 55.9 g, wall check OK, layout X 48-208 Y 105-151 (clear of purge line). On the stick as trays_051-052_RIM_BLACK_slot3_08_bot3.gcode (cmp OK), stick unmounted. Print result pending.
 - [#28 2026-12-08T21:36:36Z session:spectral-fate-1207] 2026-12-08: trays 51-52 printed (Scott: just finished; quality not reported). Trays 53-64 sliced as the first 12-tray rim plate (3x4, 243.5 x 198 mm) from sticker_tray_numbered.tiacad with tray 50's settings (black slot 3, 0.8, inlay 0.56, 1 wall loop at 125%, Arachne, 3 bottom layers): 8h19m, 335.4 g black + 0.25 g white, wall check OK. Placement checked in the G-code: trays X 6.5-249.5, Y 19.4-216.8; the purge line is X 216-256 at Y 0, so 19 mm clear. printing/out/trays_053-064_rim465_08black_bot3/sliced/plate_1.gcode. Not yet on the stick.
 - [#29 2026-12-08T21:43:57Z session:spectral-fate-1207] 15 per plate is now possible: --center-on-bed (2026-12-08). Trays 53-67 sliced centred: 10h25m, 419 g, 4 mm from the purge line and the back edge, walls OK; unprinted, edges untested. Same minutes per tray as 12 (41.7 vs 41.6). tray_batch now refuses any plate within 3 mm of the purge line.
+- [#30 2026-12-08T21:46:01Z session:spectral-fate-1207] 2026-12-08: Scott chose 15. trays_053-067_15PLATE_RIM_BLACK_slot3_08_bot3.gcode on the stick (cmp OK; from printing/out/trays_053-067_rim465_08black_bot3_15c/), stick unmounted. 10h25m, 419 g black. Watch: first layer of the front-right tray beside the purge line (about 2.5 mm of plastic gap) and adhesion 4 mm from the front and back edges. The 12-tray slice (trays_053-064_rim465_08black_bot3) stays as the fallback. Result pending.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
