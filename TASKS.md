@@ -1961,9 +1961,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T04:37:07Z'
+updated: '2026-12-08T04:38:55Z'
 session: micepebi-1204
-notes_next: 22
+notes_next: 23
 ```
 
 Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray_rim.yaml and no prime tower; check wall stiffness, ramp surface, that stickers fit the 2 mm shallower opening, and that the white digits start cleanly with no blobs. (2) If good, make it the production design and slice a plate of 12 from the next unused number; if too floppy try 1.2 mm walls (3 loops); if the white is messy turn a small tower back on (prime_volume=15 prime_tower_width=20). (3) Restock black or stay blue. Commands, setup and results: docs/developer/PRINTERS.md.
@@ -1991,6 +1991,7 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#19 2026-12-08T04:28:28Z session:xoyoripu-1207] Scott leaning to 3 bottom layers, ramp top stays 4. Tray 50 sliced that way (black slot 3, 0.8, floor 2.0): 27.96 g / 43m, wall check OK, printing/out/trays_050-050_rim465_08black_bot3/sliced/plate_1.gcode. Not yet copied to the stick or printed.
 - [#20 2026-12-08T04:31:35Z session:xoyoripu-1207] Tray 50 bot3 file copied to the USB stick as tray_050_RIM_BLACK_slot3_08_bot3.gcode (cmp OK). Print result pending.
 - [#21 2026-12-08T04:37:07Z session:xoyoripu-1207] White number without prime tower: good enough, maybe slightly worse than before; none of the trays' numbers looks great (Scott). Keep tower off unless he wants better numbers.
+- [#22 2026-12-08T04:38:55Z session:xoyoripu-1207] Photo of 43 vs 49: 49 digits show black gaps down the strokes (white outlines), worse than 43; 49 also has raised vertical lines where the ribs meet the walls and fuzzier cutout edges. 49 toolpaths plan full white coverage (Arachne, 0.46-0.76 wide), so likely under-extrusion at print time (no tower) or beads not bonding (Arachne / 125% width, or white filament); cause not isolated. Test: one change at a time, small prime tower first.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
