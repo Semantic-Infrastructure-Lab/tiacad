@@ -2234,16 +2234,18 @@ Defaults are 5 wall loops, 6 top/bottom layers, 10% infill and prime tower on. F
 ## TASK-TCAD-28 · CI is failing on main
 
 ```yaml
-status: in_progress
+status: done
 priority: high
 tags: [ci, testing]
 created: '2026-12-07T21:50:02Z'
-updated: '2026-12-08T05:10:19Z'
+updated: '2026-12-08T07:18:06Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-18
-notes_next: 5
+  commits:
+  - 9916ed9304e82b729632e947b6a2ea50f802dc84
+notes_next: 6
 ```
 
 On 2eb5cc5 (2026-12-07) the test (ubuntu-latest, 3.13) job failed, visual-regression passed, 3.11 and 3.12 were still running; 75882a5 had already failed on 3.12. CI logs not read. Local correctness tests: 597 passed, 1 failed (TCAD-18), so that is the likely cause, unconfirmed. The push bypassed the 4 required status checks.
@@ -2254,6 +2256,7 @@ On 2eb5cc5 (2026-12-07) the test (ubuntu-latest, 3.13) job failed, visual-regres
 - [#2 2026-12-08T05:01:13Z session:wecurosa-1207] Root cause found 2026-12-07 (wecurosa-1207): CI's 3.11/3.13 legs install requirements.txt and got watchdog 7.1.1 (3.12 uses the lock, 6.0.0). In watchdog 7 a touch arrives as FileAttribEvent, which _Handler in tiacad_core/watcher.py never receives, so the two tests that only touch() fail (test_rapid_saves_debounced_to_single_rebuild, test_file_change_in_imported_component_triggers_rebuild); reproduced locally with 7.1.1. Real saves still arrive as FileModifiedEvent. Fix, verified then reverted (17/17 on 6.0.0 and 7.1.1): add on_attrib(self, event) forwarding to self.on_modified(event). Do not pin watchdog<7; the floors legs exist to catch this. The retraction_tower golden failure on 2eb5cc5 was fixed later; the watcher pair is the only remaining failure on aca1586.
 - [#3 2026-12-08T05:01:13Z session:wecurosa-1207] Scoped: one-line on_attrib handler in tiacad_core/watcher.py (see note), then push and confirm CI green.
 - [#4 2026-12-08T05:10:19Z session:spectral-fate-1207] on_attrib handler committed locally; watcher tests 17/17 on watchdog 6.0.0 and 7.1.1 (2 fail on 7.1.1 without it). Not pushed; close once CI is green after the push.
+- [#5 2026-12-08T07:18:06Z session:spectral-fate-1207] CI green after push 2026-12-07: TiaCAD Tests run 48008400611 and Visual Regression 48008400767 pass on eca5245.
 
 
 ## TASK-TCAD-29 · Repo moved to Semantic-Infrastructure-Lab/tiacad: update origin and any old links
