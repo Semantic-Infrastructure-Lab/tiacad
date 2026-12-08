@@ -2481,24 +2481,25 @@ notes_next: 8
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 30m
 tags: [dsl, language, review]
 created: '2026-12-08T05:00:57Z'
-updated: '2026-12-08T05:00:57Z'
+updated: '2026-12-08T05:21:56Z'
 session: wecurosa-1207
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_V2.md
+notes_next: 2
 ```
 
 The goals' feature test (write it both ways; the version a reviewer reads faster wins) has not been run for v2: the measurements show fewer positional vectors and signs, not faster reading (V2 section 10). Pair each docs/architecture/language_prototype/*.tcad with its v2/*.tiacad (rim tray, fit check, bolted, pcb, lego first), publish as a page, ask Scott to judge decisions 2 and 3 from it.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T05:21:56Z session:spectral-fate-1207] Side-by-side page published (private): https://claude.ai/artifact/1JMHQNtmFpwNmyQiQTJ53Z. Six pairs (rim tray, labels, bolted, pcb, fit check, guitar hanger), v1 hazards marked, the 7 V2 section 10 decisions with recommendations. Scott's readability verdict and answers are tracked on TCAD-40.
 
 
 ## TASK-TCAD-40 · Port the v2 vocabulary into tiacad_core/language/ and rewrite spec sections 6-10 from TIACAD_LANGUAGE_V2.md
@@ -2510,14 +2511,14 @@ owner: scott
 effort: 1-2d
 tags: [dsl, language]
 created: '2026-12-08T05:00:58Z'
-updated: '2026-12-08T05:19:48Z'
+updated: '2026-12-08T05:21:56Z'
 session: wecurosa-1207
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_V2.md
   - docs/architecture/language_prototype/v2/proto_v2.py
-notes_next: 3
+notes_next: 4
 ```
 
 After Scott decides V2 section 10. proto_v2.py is the reference: side words, labelled box/inset, place with sides/on=/marks, tilt/turn, row/ring/copies(offsets), drill, side planes with checked points, real-face rule, shadowing rule, hint table. The 14 v2 models replace the .tcad goldens in tiacad_core/tests/test_language/; v2/negative/ become error-message tests. Then phase 3 (tray model).
@@ -2526,6 +2527,7 @@ After Scott decides V2 section 10. proto_v2.py is the reference: side words, lab
 ### Notes
 - [#1 2026-12-08T05:01:12Z session:wecurosa-1207] Waits on Scott's answers to TIACAD_LANGUAGE_V2.md section 10 (decisions 1-6); TCAD-39 is the side-by-side to judge them from.
 - [#2 2026-12-08T05:19:48Z session:spectral-fate-1207] Second-writer test 2026-12-07 (spectral-fate-1207): sweep, hull, guitar hanger written fresh from YAML, right on first build. Found a reversed tilt passes every contract kind; added side words as expect keys (top=, front=, cx= ...) and made unknown expect keys errors in proto_v2 (production already rejects them). New V2 decision 7; the port adds side keys to PIECE_CHECKS (tiacad_core/language/__init__.py) and testing/contracts.py. 61/61 checks, 21 negatives.
+- [#3 2026-12-08T05:21:56Z session:spectral-fate-1207] Decisions now 7 (added: side words as expect keys). Side-by-side for judging them: TCAD-39 page.
 
 
 ## TASK-TCAD-41 · tiacad describe FILE -p NAME: a piece's sides, sizes, marks, touches/overlaps and cut locations as text
