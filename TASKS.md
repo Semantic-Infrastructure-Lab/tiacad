@@ -2568,21 +2568,24 @@ V2 section 8 item 1: the tool most missed while writing the v2 models (bounding 
 ## TASK-TCAD-42 · Default checks on every exported language piece: valid solid, volume > 0, one solid unless solids= says otherwise, no membrane thinner than 0.05 mm
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [contracts, language, validation, agent-tools]
 created: '2026-12-08T05:00:59Z'
-updated: '2026-12-08T05:00:59Z'
+updated: '2026-12-08T06:47:58Z'
 session: wecurosa-1207
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_V2.md
+  commits:
+  - c2bd107348d9de22ea3275f37e92ce17685c846a
+notes_next: 2
 ```
 
 V2 section 8 item 2 and R10. Evidence: pipe_sweep.yaml shipped a 0-volume solid (TCAD-37); a cutter 1 um short of a face leaves a membrane that is still one valid solid with one extra face (measured 2026-12-07), so dropping the 1 mm overshoot needs this check.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T06:47:58Z session:spectral-fate-1207] Default checks implemented: valid, volume > 0, membrane/slit < 0.05 mm, one solid unless solids= (count or [lo, hi], B-rep count). Empty joins are an error at their line.
