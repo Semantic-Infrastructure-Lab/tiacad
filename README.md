@@ -16,6 +16,10 @@ tags:
 
 # TiaCAD - Declarative Parametric CAD in YAML
 
+> **In progress:** a small text language is replacing the YAML format. `tiacad` already reads both,
+> choosing by file content. Why and for whom: [docs/architecture/TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md);
+> syntax and plan: [docs/architecture/TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md).
+
 **Version:** 3.1.2 (+maintenance commits)
 **Status:** Stable, extensively tested, Apache 2.0 licensed
 **Current:** v3.1.2 + examples/docs updates (see CHANGELOG.md for unreleased work)
