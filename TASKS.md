@@ -2463,9 +2463,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T05:01:13Z'
+updated: '2026-12-08T06:14:43Z'
 session: immortal-gargoyle-1207
-notes_next: 8
+notes_next: 9
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2477,6 +2477,7 @@ notes_next: 8
 - [#5 2026-12-08T03:39:48Z session:wecurosa-1207] Phases 1-2 done 2026-12-07 (wecurosa-1207): loader.py seam (all callers), document.py, tiacad_core/language/ front end with export/colours/dependencies and expect() contracts incl. relations; 2499 tests pass. Open phase-2 tail: multi-export 3MF, assembly report in check, generated reference, debug bundle/differential for language. Next: phase 3 (tray model) in a fresh session.
 - [#6 2026-12-08T04:02:54Z session:wecurosa-1207] 2026-12-07 later (wecurosa-1207): docs/architecture/TIACAD_LANGUAGE_GOALS.md written (agents write, humans review; ranked goals; non-goals incl. YAML compatibility; feature test). Scott: back-compat is not a goal. Proposed version-2 vocabulary before phase 3: named sides (top/front...), placement by relationship (on=, bottom=base.top), feature words (hole/pocket/cut), edges in words, row/grid/ring, conditional composition (nothing + if/else) once a real model needs it, declared component interfaces and pieces passed into components. Open for Scott: front = -Y?, functions or chaining?, interfaces + piece params in v2? Plan: one session prototyping v2 on the 23 models, side by side.
 - [#7 2026-12-08T04:27:46Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207, after /clear): v2 vocabulary written up in docs/architecture/TIACAD_LANGUAGE_V2.md and prototyped in docs/architecture/language_prototype/v2/ (proto_v2.py over the real evaluator; 14 models incl. rim_tray, fit_check, bolted, pcb, lego; 50/50 contracts, volumes exact vs v1; 19 negative models each name the fix). Rules: six side words (front = -Y), labelled sizes (3 of 6 TCAD-37 bugs were [x,y,z] order), same word reads/places/builds, tilt/turn instead of signed rotate (rotate x=+10 leans top to -Y), drill on a real flat face only, world points on sides with the side's coordinate checked (reverses spec 19.1), built-in words may be shadowed (plate 23, base 14, hole 9 model names), hint table for v1/OpenSCAD words, flush cutters (1 um short leaves a valid-solid membrane), inset(p, wall=, floor=, roof=, open=) takes thicknesses only (a position-taking draft was a silent trap). Decisions for Scott: V2 section 10, with confidence per item. Follow-ups: TCAD-39 side-by-side, TCAD-40 port (blocked on Scott), TCAD-41 describe, TCAD-42 default export checks.
+- [#8 2026-12-08T06:14:43Z session:spectral-fate-1207] Version 2 vocabulary ported (TCAD-40 done 2026-12-07). Phase 3 (tray model in the language, tray_batch.py interface -p sticker_tray / -p number_inlay / --set number=N) is unblocked.
 
 
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
@@ -2506,20 +2507,22 @@ The goals' feature test (write it both ways; the version a reviewer reads faster
 ## TASK-TCAD-40 · Port the v2 vocabulary into tiacad_core/language/ and rewrite spec sections 6-10 from TIACAD_LANGUAGE_V2.md
 
 ```yaml
-status: blocked
+status: done
 priority: medium
-owner: scott
+owner: '-'
 effort: 1-2d
 tags: [dsl, language]
 created: '2026-12-08T05:00:58Z'
-updated: '2026-12-08T05:21:56Z'
+updated: '2026-12-08T06:14:43Z'
 session: wecurosa-1207
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_V2.md
   - docs/architecture/language_prototype/v2/proto_v2.py
-notes_next: 4
+  commits:
+  - 4bdf0e4668e130becac0805061bf22cc298ba299
+notes_next: 6
 ```
 
 After Scott decides V2 section 10. proto_v2.py is the reference: side words, labelled box/inset, place with sides/on=/marks, tilt/turn, row/ring/copies(offsets), drill, side planes with checked points, real-face rule, shadowing rule, hint table. The 14 v2 models replace the .tcad goldens in tiacad_core/tests/test_language/; v2/negative/ become error-message tests. Then phase 3 (tray model).
@@ -2529,6 +2532,8 @@ After Scott decides V2 section 10. proto_v2.py is the reference: side words, lab
 - [#1 2026-12-08T05:01:12Z session:wecurosa-1207] Waits on Scott's answers to TIACAD_LANGUAGE_V2.md section 10 (decisions 1-6); TCAD-39 is the side-by-side to judge them from.
 - [#2 2026-12-08T05:19:48Z session:spectral-fate-1207] Second-writer test 2026-12-07 (spectral-fate-1207): sweep, hull, guitar hanger written fresh from YAML, right on first build. Found a reversed tilt passes every contract kind; added side words as expect keys (top=, front=, cx= ...) and made unknown expect keys errors in proto_v2 (production already rejects them). New V2 decision 7; the port adds side keys to PIECE_CHECKS (tiacad_core/language/__init__.py) and testing/contracts.py. 61/61 checks, 21 negatives.
 - [#3 2026-12-08T05:21:56Z session:spectral-fate-1207] Decisions now 7 (added: side words as expect keys). Side-by-side for judging them: TCAD-39 page.
+- [#4 2026-12-08T06:01:16Z session:spectral-fate-1207] Scott 2026-12-07: yes to all 7 V2 section 10 decisions. Port started (spectral-fate-1207).
+- [#5 2026-12-08T06:14:43Z session:spectral-fate-1207] Ported (spectral-fate-1207): evaluator speaks v2; 21 goldens (plate, loft, fairing, shapes added, exact), 21 negative models as error tests, side-word expect keys in contracts.py, touching replaces flush, proto_v2.py removed. Spec sections 2-16 and 19 rewritten. Remaining under TCAD-38: TCAD-41 describe, TCAD-42 default checks, phase 3 (tray model).
 
 
 ## TASK-TCAD-41 · tiacad describe FILE -p NAME: a piece's sides, sizes, marks, touches/overlaps and cut locations as text
