@@ -201,10 +201,8 @@ def _maybe_start_xvfb() -> None:
 
 def _collect_visible_part_names(doc) -> list[str]:
     """Return visible part names for trust rendering."""
-    from ..parser.operation_inputs import consumed_part_names
-
     part_names = doc.parts.list_parts()
-    consumed = consumed_part_names(doc.operations, part_names)
+    consumed = doc.consumed_part_names()
 
     def hidden(name: str) -> bool:
         # component_internal: consumed by an imported component's own operations
@@ -250,8 +248,6 @@ def _collect_component_parts(doc) -> tuple[list, list]:
     registry geometry is what we draw.
     """
     from ..parser.operation_inputs import expand_input_item
-    from ..parser.tiacad_parser import resolve_default_part_name
-
     operations = doc.operations or {}
     part_names = list(doc.parts.list_parts())
 
@@ -259,7 +255,7 @@ def _collect_component_parts(doc) -> tuple[list, list]:
         return [n for e in entries for n in expand_input_item(e, part_names)]
 
     try:
-        root = resolve_default_part_name(doc.parts, operations, doc.export_config)
+        root = doc.default_part_name()
     except Exception:
         return [], []
 

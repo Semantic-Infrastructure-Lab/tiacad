@@ -163,7 +163,9 @@ parts:
         registry.add(Part("base", backend.create_box(10, 10, 10), backend=backend))
         registry.add(Part("final", backend.create_box(5, 5, 5), backend=backend))
 
-        class FakeDoc:
+        from tiacad_core.document import TiaCADDocument
+
+        class FakeDoc(TiaCADDocument):   # real default_part_name(), recorded export
             def __init__(self):
                 self.parts = registry
                 self.operations = {"final": {"type": "transform"}}

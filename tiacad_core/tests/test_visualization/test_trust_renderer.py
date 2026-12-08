@@ -1,5 +1,6 @@
 """Unit tests for trust renderer helper behavior."""
 
+from tiacad_core.document import TiaCADDocument
 import pyvista as pv
 
 from tiacad_core.geometry import MockBackend
@@ -31,7 +32,10 @@ def test_collect_visible_part_names_skips_consumed_inputs():
         def get(self, name):
             return Part(name=name, geometry=MockBackend().create_box(1, 1, 1))
 
-    class FakeDoc:
+    class FakeDoc(TiaCADDocument):   # real methods, fake fields
+        def __init__(self): pass
+        dependencies = None
+        export_config = {}
         parts = FakeParts()
         operations = {
             "final": {
@@ -61,7 +65,10 @@ def test_collect_visible_part_names_expands_pattern_dict_refs():
         def get(self, name):
             return Part(name=name, geometry=MockBackend().create_box(1, 1, 1))
 
-    class FakeDoc:
+    class FakeDoc(TiaCADDocument):   # real methods, fake fields
+        def __init__(self): pass
+        dependencies = None
+        export_config = {}
         parts = FakeParts()
         operations = {
             "final": {
@@ -82,7 +89,10 @@ def test_collect_component_parts_expands_pattern_and_range_refs():
         def list_parts(self):
             return ["base", "slots_0", "slots_1", "slots_10", "hole_0", "hole_1", "final"]
 
-    class FakeDoc:
+    class FakeDoc(TiaCADDocument):   # real methods, fake fields
+        def __init__(self): pass
+        dependencies = None
+        export_config = {}
         parts = FakeParts()
         export_config = {}
         operations = {

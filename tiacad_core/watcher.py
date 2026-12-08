@@ -317,11 +317,7 @@ class FileWatcher:
             if ext == '.stl':
                 doc.export_stl(str(self.export_path))
             elif ext == '.3mf':
-                from .parser.tiacad_parser import resolve_default_part_name
-
-                selected_part = resolve_default_part_name(
-                    doc.parts, doc.operations, doc.export_config
-                )
+                selected_part = doc.default_part_name()
                 doc.export_3mf(str(self.export_path), part_name=selected_part)
             elif ext == '.step':
                 doc.export_step(str(self.export_path))

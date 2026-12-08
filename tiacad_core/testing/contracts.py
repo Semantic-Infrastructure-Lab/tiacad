@@ -112,11 +112,9 @@ def get_manifold_stats(part: Part) -> Dict[str, Any]:
 
 def resolve_contract_part(doc, expect: Dict[str, Any]) -> Tuple[Part, str]:
     """Resolve the part an expect: block refers to (its `final` key, or the doc's default)."""
-    from ..parser.tiacad_parser import resolve_default_part_name
-
     part_name = expect.get('final')
     if part_name is None:
-        part_name = resolve_default_part_name(doc.parts, doc.operations, doc.export_config)
+        part_name = doc.default_part_name()
     return doc.parts.get(part_name), part_name
 
 
@@ -418,8 +416,7 @@ def write_contract_yaml(doc, part_name: Optional[str] = None) -> str:
     review before pasting into the model file (`tiacad audit --write-contract`).
     """
     if part_name is None:
-        from ..parser.tiacad_parser import resolve_default_part_name
-        part_name = resolve_default_part_name(doc.parts, doc.operations, doc.export_config)
+        part_name = doc.default_part_name()
 
     part = doc.parts.get(part_name)
     bounds = part.get_bounds()

@@ -293,12 +293,10 @@ def _build_manifest(
 
 def _resolve_default_part_name(doc) -> str | None:
     """Pick the default/final part for the debug bundle summary."""
-    if doc.export_config.get('default_part') is not None:
-        return doc.export_config['default_part']
-    if doc.operations:
-        return list(doc.operations.keys())[-1]
-    parts = doc.parts.list_parts()
-    return parts[0] if parts else None
+    try:
+        return doc.default_part_name()
+    except Exception:          # a document with no parts
+        return None
 
 
 def _write_json(path: Path, payload: Dict[str, Any]) -> None:

@@ -5,7 +5,7 @@ renders, the watcher) reads only this. See docs/architecture/TIACAD_LANGUAGE_SPE
 """
 
 import logging
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
 from .backend_support import require_cadquery_part
 from .part import PartRegistry
@@ -65,7 +65,8 @@ class TiaCADDocument:
                  line_tracker: Optional["LineTracker"] = None,
                  yaml_string: Optional[str] = None,
                  file_path: Optional[str] = None,
-                 graph: Optional['ModelGraph'] = None):
+                 graph: Optional['ModelGraph'] = None,
+                 dependencies: Optional[Dict[str, List[str]]] = None):
         """
         Initialize TiaCAD document.
 
@@ -81,6 +82,8 @@ class TiaCADDocument:
             yaml_string: Optional original YAML string for error context
             file_path: Optional file path for error messages
             graph: Optional dependency graph (for incremental rebuilds)
+            dependencies: Optional {part name: names it is built from}. A front end that knows
+                its dependencies directly passes them; YAML documents derive them from operations.
         """
         self.metadata = metadata
         self.parameters = parameters
@@ -93,6 +96,19 @@ class TiaCADDocument:
         self.yaml_string = yaml_string
         self.file_path = file_path
         self.graph = graph
+        self.dependencies = dependencies
+
+    def default_part_name(self, explicit: Optional[str] = None) -> str:
+        """The part export and contracts use when none is named: export's default_part, else the last
+        operation, else the first part."""
+        return resolve_default_part_name(self.parts, self.operations, self.export_config, explicit)
+
+    def consumed_part_names(self) -> Set[str]:
+        """Parts that some other part is built from (renders hide these intermediates)."""
+        if self.dependencies is not None:
+            return {name for inputs in self.dependencies.values() for name in inputs}
+        from .parser.operation_inputs import consumed_part_names   # YAML-shaped operations
+        return consumed_part_names(self.operations, self.parts.list_parts())
 
     def get_part(self, name: str):
         """
