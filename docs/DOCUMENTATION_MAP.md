@@ -94,7 +94,8 @@ checked against the actual current file layout.*
 | [ARCHITECTURE_DECISION_V3](architecture/ARCHITECTURE_DECISION_V3.md) | v3.0 design rationale (✅ implemented) | Intermediate |
 | [CLEAN_ARCHITECTURE_PROPOSAL](architecture/CLEAN_ARCHITECTURE_PROPOSAL.md) | v3.0 architecture principles and patterns (✅ implemented; kept as design record) | Advanced |
 | [MENTAL_MODELS_AND_LANGUAGE](architecture/MENTAL_MODELS_AND_LANGUAGE.md) | Language design philosophy | Intermediate |
-| [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | Draft spec of the planned text language that replaces YAML (not implemented) | Advanced |
+| [TIACAD_LANGUAGE_GOALS](architecture/TIACAD_LANGUAGE_GOALS.md) | What the language is for, its users (agents write, humans review), ranked goals, how features are judged | Advanced |
+| [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | Spec of the text language that replaces YAML (partly implemented: build, check, verify) | Advanced |
 | [LANGUAGE_SIMPLIFICATION_2026-12-07](architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md) | Language review: measured problems, syntax experiment, prototype results | Advanced |
 | [ARCHITECTURE_NEXT_STEPS](architecture/ARCHITECTURE_NEXT_STEPS.md) | Near-term architecture plan | Intermediate |
 | [CGA_V5_FUTURE_VISION](architecture/CGA_V5_FUTURE_VISION.md) | 🔮 Future v5.0+ vision (aspirational, 2027+) | Research |

@@ -11,12 +11,13 @@
 Solver) shipped early; no new feature work is queued. Remaining open items are
 backlog/low with no forcing use case (`tt list`) — see BACKLOG.md.
 
-**Proposed next (Dec 2026, not started):** replace the YAML format with a small text
-language of named pieces joined by `+ - &`, placed by bounds and by marks (named points that travel
-with a reusable part), with relation contracts in the file. Draft spec and phased plan (section 20):
-[docs/architecture/TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md); evidence:
+**In progress (Dec 2026):** replace the YAML format with a small text language of named pieces
+joined by `+ - &`, placed by relationship and by marks (named points that travel with a reusable
+part), with contracts in the file. Goals and intended users (agents write, humans review):
+[TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md). Spec and phased plan
+(section 20): [TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md); evidence:
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md).
-Held for Scott's decision (`tt show TCAD-38`).
+Status and next phase: `tt show TCAD-38`.
 
 **Completed this quarter (Q3, in progress):**
 - ✅ Constraint Solver — flush/offset/coaxial/tangent shipped 2026-07-19, plus

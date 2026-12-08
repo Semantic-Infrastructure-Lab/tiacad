@@ -13,29 +13,32 @@ beth_weight: 2.0
 
 # TiaCAD language specification
 
-**Status: draft, 2026-12-07 (marks, relation contracts and the phased plan added the same day). Not
-implemented.** This replaces the YAML format once the plan at the
-end is carried out; until then [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes what
-`tiacad` actually reads. The reasons and the measurements behind this design are in
+**Status: draft, partly implemented (2026-12-07).** `tiacad` reads language files through
+`tiacad_core/language/` (phases 1-2 of section 20); YAML still works, and
+[YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes it. **What the language is for, who it
+serves and how features are judged: [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md); read it
+first.** The measurements behind this design are in
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md). Every feature
 marked *(prototyped)* runs in [language_prototype/proto_c.py](language_prototype/proto_c.py) and
 was checked against today's YAML builds.
 
 ## 1. Design rules
 
-The language is built around six rules. A feature that breaks one needs a strong reason.
+These rules carry out the goals in [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md) (goal
+numbers in brackets). A feature that breaks one needs a strong reason.
 
 1. **One name, one thing.** A piece is named once and never changes meaning. Any name can be built
-   and viewed on its own (`tiacad build file.tiacad -p rim`).
+   and viewed on its own (`tiacad build file.tiacad -p rim`). [3, 5]
 2. **Joins read like the description.** `tray = outer - cavity + ramp` is built left to right, so
-   order is visible on one line.
+   order is visible on one line. [1, 5]
 3. **Place things by what they touch.** Built geometry can be asked where it is (`cavity.y0`), and
    `place()` sets those same bounds. Absolute coordinates are for the first piece, not every piece.
-4. **One way to say each thing.**
+   [1, 2]
+4. **One way to say each thing.** [6]
 5. **Nothing is silently misread.** Every name, function and keyword is checked before anything is
-   built; an error gives the line and the closest valid spelling.
+   built; an error gives the line and the closest valid spelling. [4, 6]
 6. **Restricted and checkable.** A model is not a program: no loops, no functions, no imports of
-   code. Nothing in the file is executed. Contracts live in the file.
+   code. Nothing in the file is executed. Contracts live in the file. [2, 6]
 
 ## 2. A complete model
 

@@ -26,7 +26,12 @@ Canonical near-term architecture plan:
 - Which improvements should happen next
 - What is out of scope for now
 
-**[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md)** (draft, not implemented)
+**[TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md)**
+
+What the TiaCAD language is for: agents write models and humans review them, the ranked goals,
+non-goals, and the test a proposed feature must pass. Read before changing the language.
+
+**[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md)** (draft, partly implemented)
 
 Specification of the planned replacement for the YAML format: a small text language of named
 pieces joined with `+ - &`, placed by bounds (`place(p, z0=base.z1)`) or by marks that travel with
