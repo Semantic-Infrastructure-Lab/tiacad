@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-07 (the TiaCAD language front end, TCAD-38 phases 1-2)
+
+`tiacad build/render/info/check/verify` now read models written in the TiaCAD language
+(docs/architecture/TIACAD_LANGUAGE_SPEC.md) as well as YAML; `load_model()` picks the front end from
+the file's content. YAML models are unchanged. Language files get named pieces joined with `+ - &`,
+placement by bounds and marks, and `expect(...)` contracts including coaxial/clearance relations.
+
 ### Changed (BREAKING) - 2026-12-07 (unknown keys are errors, 3D sketch origin, `mirror`, `shell`, TCAD-20/23/24)
 
 A key in `parts:`, `operations:` or `sketches:` that no builder reads now stops the build with a

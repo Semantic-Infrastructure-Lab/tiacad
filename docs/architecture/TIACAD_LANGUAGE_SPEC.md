@@ -526,10 +526,27 @@ Each phase ends with the full test suite green and the sticker-tray production p
    by file content, and move every caller in 20.1 onto it, plus `parts`/`graph` instead of
    `operations`. No behaviour change; YAML still loads. This is what lets the two formats coexist
    during migration instead of a one-shot switch.
+   *Done 2026-12-07:* `tiacad_core/loader.py` (`load_model`, `validate_model`, `detect_format`: the
+   language is text that parses as Python with an assignment or an `export`/`expect` call; all 151
+   models detect as YAML). `TiaCADDocument` moved to `tiacad_core/document.py` with
+   `default_part_name()`, `consumed_part_names()` and a `dependencies` field a front end can fill.
+   All CLI commands, `testing/`, `debug_bundle.py` and the scripts load through it; 2468 tests pass.
+   **Left for phase 2:** `cli/_common.py`'s default part ignores `export`'s choice; the debug bundle's
+   resolved-model snapshot, `testing/differential.py` and `contracts.discover_models_with_expect` read
+   YAML directly. **Left for phase 4:** `watcher.py` and `dag/` (YAML import tracking and graph).
 2. **Front end** in `tiacad_core/language/`: parser, checker, evaluator, built from `proto_c.py`'s
    structure. One function table drives keyword checking, did-you-mean errors and the generated
    reference. Contracts route the new relations to the existing `_check_clearance`/`_check_no_overlap`
    measurements. Its tests are the prototype goldens (volume, bbox, solids per model).
+   *Done 2026-12-07:* `tiacad_core/language/` (`evaluator.py` from the prototype; `build_document()`
+   makes every named piece a `Part`, sets `export_config` from `export()`, colours and materials into
+   Part metadata, `dependencies` that count `a.z1`/`a.mark` as references, not inputs). `expect(...)`
+   statements become a list in `doc.expect`; `testing/contracts.py` checks piece entries with the
+   YAML engine's code and measures relations in the evaluator. `build`, `render`, `info`, `check`
+   and `verify` work on language files; 31 front-end tests, 2499 in all.
+   **Still open:** one 3MF holding several `export()`s, the assembly touch/overlap report in `check`,
+   the generated reference from the function table, and the debug bundle and differential tester for
+   language files. The prototype's `.tcad` files are the goldens until phase 5 moves them.
 3. **Production first.** Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
    becomes one tray model, closing TCAD-36). `tray_batch.py` builds `-p sticker_tray` and
    `-p number_inlay` with `--set number=N`, so those names and that parameter are its interface and
