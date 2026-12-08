@@ -41,7 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from tiacad_core.parser.tiacad_parser import TiaCADParser
+from tiacad_core.loader import load_model
 from tiacad_core.testing.contracts import ContractError, check_contract
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -65,7 +65,7 @@ def _git_sha() -> str:
 
 def _contract_status(yaml_path: Path) -> str:
     try:
-        doc = TiaCADParser.parse_file(str(yaml_path))
+        doc = load_model(str(yaml_path))
     except Exception as e:
         return f"parse error: {e}"
     expect = getattr(doc, "expect", {}) or {}

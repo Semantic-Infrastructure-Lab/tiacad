@@ -8,7 +8,7 @@ materials and colors.
 """
 
 from pathlib import Path
-from tiacad_core.parser.tiacad_parser import TiaCADParser
+from tiacad_core.loader import load_model
 from tiacad_core.visualization.renderer import ModelRenderer
 
 def main():
@@ -45,7 +45,7 @@ def main():
         try:
             # Parse YAML
             print(f"📖 Parsing {demo_file}...")
-            doc = TiaCADParser.parse_file(str(demo_path))
+            doc = load_model(str(demo_path))
 
             # Count parts
             num_parts = len(doc.parts.list_parts())

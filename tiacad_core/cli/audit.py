@@ -120,13 +120,12 @@ def _audit_one_file(input_file: Path, verbose: bool):
     Keys: name, status ('ok'/'fail'/'warn'), dims, volume, parts_count,
           final_part, error, elapsed.
     """
-    from ..parser.tiacad_parser import TiaCADParser
-
+    from ..loader import load_model
     result = _empty_audit_result(input_file)
 
     try:
         t0 = time.time()
-        doc = TiaCADParser.parse_file(str(input_file))
+        doc = load_model(str(input_file))
         result['parts_count'] = len(doc.parts.list_parts())
         _measure_audit_final_part(doc, result)
         result['elapsed'] = time.time() - t0
@@ -142,14 +141,14 @@ def _audit_one_file(input_file: Path, verbose: bool):
 
 def _cmd_audit_write_contract(files, verbose: bool) -> int:
     """Seed an expect: block per file from its current build (for --write-contract)."""
-    from ..parser.tiacad_parser import TiaCADParser
+    from ..loader import load_model
     from ..testing.contracts import write_contract_yaml
 
     fail_count = 0
     for f in files:
         print_header(f"\n📄 {f.name}")
         try:
-            doc = TiaCADParser.parse_file(str(f))
+            doc = load_model(str(f))
             print(write_contract_yaml(doc))
         except Exception as e:
             fail_count += 1

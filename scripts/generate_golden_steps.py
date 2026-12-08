@@ -32,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from tiacad_core.parser.tiacad_parser import TiaCADParser
+from tiacad_core.loader import load_model
 from tiacad_core.testing.contracts import resolve_contract_part
 from tiacad_core.testing.golden_step import export_golden_step, topology_signature
 
@@ -68,7 +68,7 @@ def main() -> int:
 
     print(f"Generating {len(paths)} golden STEP baseline(s)...")
     for path in paths:
-        doc = TiaCADParser.parse_file(path)
+        doc = load_model(path)
         expect = getattr(doc, "expect", {}) or {}
         part, part_name = resolve_contract_part(doc, expect)
 

@@ -14,7 +14,7 @@ def _resolve_render_output_path(input_file: Path, output_arg: str | None, suffix
 
 def _render_section(args, input_file: Path) -> int:
     """Handle `tiacad render --section AXIS=VALUE`: write one capped cutaway PNG."""
-    from ..parser.tiacad_parser import TiaCADParser
+    from ..loader import load_model
     from ..visual.trust_renderer import parse_section_spec, render_section
 
     try:
@@ -23,7 +23,7 @@ def _render_section(args, input_file: Path) -> int:
         _echo_overrides(overrides)
         output_path = _resolve_render_output_path(
             input_file, args.output, suffix="_section" + _override_tag(overrides))
-        doc = TiaCADParser.parse_file(
+        doc = load_model(
             str(input_file), validate_schema=args.validate_schema, param_overrides=overrides)
         written_path = render_section(doc, str(output_path), axis, value, title=input_file.stem)
         print_success(f"Section render written to {Colors.CYAN}{written_path}{Colors.RESET}")
@@ -37,7 +37,7 @@ def _render_section(args, input_file: Path) -> int:
 
 def cmd_render(args):
     """Render a file's trust-check PNG (8-view: iso/x-ray/orthographic) to disk."""
-    from ..parser.tiacad_parser import TiaCADParser
+    from ..loader import load_model
     from ..validation.assembly_validator import AssemblyValidator
     from ..visual.trust_renderer import render_trust
 
@@ -54,7 +54,7 @@ def cmd_render(args):
         _echo_overrides(overrides)
         output_path = _resolve_render_output_path(
             input_file, args.output, suffix="_trust" + _override_tag(overrides))
-        doc = TiaCADParser.parse_file(
+        doc = load_model(
             str(input_file), validate_schema=args.validate_schema, param_overrides=overrides)
         report = AssemblyValidator().validate_document(doc)
         written_path = render_trust(

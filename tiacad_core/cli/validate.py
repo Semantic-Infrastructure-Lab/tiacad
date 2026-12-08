@@ -6,8 +6,7 @@ from .output import Colors, print_error, print_header, print_success
 
 def cmd_validate(args):
     """Validate TiaCAD YAML files without building geometry"""
-    from ..parser.tiacad_parser import TiaCADParser
-
+    from ..loader import validate_model
     files = _resolve_file_list(args.files)
     if not files:
         print_error("No files to validate")
@@ -20,7 +19,7 @@ def cmd_validate(args):
 
     for file in files:
         try:
-            is_valid, errors = TiaCADParser.validate_file(str(file))
+            is_valid, errors = validate_model(str(file))
             if is_valid:
                 print_success(f"{file}")
                 valid_count += 1

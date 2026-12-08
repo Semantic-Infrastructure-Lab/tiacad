@@ -103,8 +103,7 @@ def cmd_validate_geometry(args):
     wall (--min-wall) and overhang area (--overhang-angle). These never fail the run.
     """
     from ..backend_support import require_cadquery_part
-    from ..parser.tiacad_parser import TiaCADParser
-
+    from ..loader import load_model
     try:
         import trimesh
     except ImportError:
@@ -132,7 +131,7 @@ def cmd_validate_geometry(args):
         overrides = _parse_set_args(getattr(args, 'set', None))
         _echo_overrides(overrides)
         start_time = time.time()
-        doc = TiaCADParser.parse_file(str(input_file), param_overrides=overrides)
+        doc = load_model(str(input_file), param_overrides=overrides)
         parse_time = time.time() - start_time
 
         part_name = _pick_part_to_validate(args, doc)

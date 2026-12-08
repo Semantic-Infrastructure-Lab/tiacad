@@ -66,8 +66,7 @@ def _print_info_report(input_file: Path, doc) -> None:
 
 def cmd_info(args):
     """Show information about a TiaCAD file"""
-    from ..parser.tiacad_parser import TiaCADParser
-
+    from ..loader import load_model
     input_file = Path(args.input)
 
     if not input_file.exists():
@@ -75,7 +74,7 @@ def cmd_info(args):
         return 1
 
     try:
-        doc = TiaCADParser.parse_file(str(input_file))
+        doc = load_model(str(input_file))
         _print_info_report(input_file, doc)
         return 0
 

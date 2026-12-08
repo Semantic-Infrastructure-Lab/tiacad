@@ -110,6 +110,13 @@ class TiaCADError(Exception):
         )
 
 
+class TiaCADParserError(TiaCADError):
+    """Error loading or building a model (any front end). Re-exported by tiacad_core.parser.errors."""
+
+    def __init__(self, message: str, **kwargs):
+        super().__init__(message, **kwargs)
+
+
 class GeometryError(TiaCADError):
     """Errors related to geometry operations"""
     pass

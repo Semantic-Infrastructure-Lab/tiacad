@@ -1,10 +1,4 @@
-"""Parser-specific error types."""
+"""Parser-specific error types. TiaCADParserError lives in utils.exceptions so the document layer
+can raise it without importing the YAML parser."""
 
-from ..utils.exceptions import TiaCADError
-
-
-class TiaCADParserError(TiaCADError):
-    """Error during YAML parsing."""
-
-    def __init__(self, message: str, **kwargs):
-        super().__init__(message, **kwargs)
+from ..utils.exceptions import TiaCADParserError  # noqa: F401  (re-exported)

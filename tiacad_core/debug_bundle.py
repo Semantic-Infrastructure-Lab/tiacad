@@ -11,7 +11,7 @@ import yaml
 
 from . import __version__
 from .parser.parse_pipeline import extract_yaml_sections, normalize_yaml_aliases
-from .parser.tiacad_parser import TiaCADParser
+from .loader import load_model
 from .testing.geometry_summary import summarize_part_registry
 from .validation.assembly_validator import AssemblyValidator
 
@@ -29,7 +29,7 @@ def create_debug_bundle(
     bundle_dir = Path(bundle_dir).resolve()
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    doc = TiaCADParser.parse_file(str(input_file), validate_schema=validate_schema)
+    doc = load_model(str(input_file), validate_schema=validate_schema)
     yaml_data = _load_normalized_yaml_data(doc, input_file)
     visible_parts = [name for name in doc.parts.list_parts() if not name.startswith('_')]
     default_part = _resolve_default_part_name(doc)

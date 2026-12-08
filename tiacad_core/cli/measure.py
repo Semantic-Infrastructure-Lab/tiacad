@@ -26,7 +26,7 @@ def cmd_measure(args):
     Angle and alignment are only reported when both references carry an
     orientation vector (faces, axes, edges) — a bare point has none.
     """
-    from ..parser.tiacad_parser import TiaCADParser
+    from ..loader import load_model
     from ..spatial_resolver import SpatialResolver
     from ..testing.measurements import distance_between_refs, angle_between_refs, check_alignment
 
@@ -36,7 +36,7 @@ def cmd_measure(args):
         return 1
 
     try:
-        doc = TiaCADParser.parse_file(str(input_file))
+        doc = load_model(str(input_file))
         resolver = SpatialResolver(doc.parts, doc.references or {})
         ref1 = resolver.resolve(args.ref1)
         ref2 = resolver.resolve(args.ref2)

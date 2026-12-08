@@ -29,7 +29,7 @@ def _print_plane_report(report, part_name: str) -> None:
 
 def cmd_section(args):
     """Report material intervals / thicknesses of a part at a plane (--plane) or along one line (--line)."""
-    from ..parser.tiacad_parser import TiaCADParser
+    from ..loader import load_model
     from ..validation.section_probe import (
         parse_line_spec, parse_plane_spec, part_to_mesh, probe_line, section_thicknesses,
     )
@@ -50,7 +50,7 @@ def cmd_section(args):
         plane = parse_plane_spec(args.plane) if args.plane else None
         line = parse_line_spec(args.line) if args.line else None
         _echo_overrides(overrides)
-        doc = TiaCADParser.parse_file(str(input_file), param_overrides=overrides)
+        doc = load_model(str(input_file), param_overrides=overrides)
         part_name = _pick_part_to_validate(args, doc)
         if part_name is None:
             return 1

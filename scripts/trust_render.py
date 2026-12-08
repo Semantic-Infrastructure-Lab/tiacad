@@ -17,7 +17,8 @@ from pathlib import Path
 # Ensure project root is on path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from tiacad_core.parser.tiacad_parser import TiaCADParser
+from tiacad_core.loader import load_model
+
 from tiacad_core.visual.trust_renderer import render_trust
 
 TRUST_EXAMPLES_DIR = Path(__file__).parent.parent / "examples" / "trust"
@@ -27,8 +28,7 @@ TRUST_OUTPUT_DIR = Path(__file__).parent.parent / "trust_output"
 def render_file(yaml_path: Path, output_path: Path) -> bool:
     print(f"\n→ {yaml_path.name}")
     try:
-        parser = TiaCADParser()
-        doc = parser.parse_file(str(yaml_path))
+        doc = load_model(yaml_path)
         title = yaml_path.stem.replace("_", " ")
         out = render_trust(doc, str(output_path), title=title)
         print(f"  ✓ {out}")

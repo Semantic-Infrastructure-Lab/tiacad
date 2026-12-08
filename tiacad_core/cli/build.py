@@ -125,8 +125,7 @@ def _print_build_failure(error: Exception, doc, verbose: bool) -> None:
 
 def cmd_build(args):
     """Build a TiaCAD YAML file to 3MF/STL/STEP (defaults to 3MF)"""
-    from ..parser.tiacad_parser import TiaCADParser
-
+    from ..loader import load_model
     input_file = Path(args.input)
 
     if not input_file.exists():
@@ -150,7 +149,7 @@ def cmd_build(args):
         _echo_overrides(overrides)
         start_time = time.time()
 
-        doc = TiaCADParser.parse_file(str(input_file), validate_schema=args.validate_schema, build_graph=build_graph,
+        doc = load_model(str(input_file), validate_schema=args.validate_schema, build_graph=build_graph,
                                      param_overrides=overrides)
         parse_time = time.time() - start_time
 

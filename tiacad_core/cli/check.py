@@ -96,8 +96,7 @@ def cmd_check(args):
     against the actual built geometry (see docs/developer/VALIDATION_STRENGTHENING.md
     section 4.1).
     """
-    from ..parser.tiacad_parser import TiaCADParser
-
+    from ..loader import load_model
     input_file = Path(args.input)
     if not input_file.exists():
         print_error(f"File not found: {input_file}")
@@ -110,7 +109,7 @@ def cmd_check(args):
         overrides = _parse_set_args(getattr(args, 'set', None))
         _echo_overrides(overrides)
         start_time = time.time()
-        doc = TiaCADParser.parse_file(str(input_file), param_overrides=overrides)
+        doc = load_model(str(input_file), param_overrides=overrides)
         parse_time = time.time() - start_time
 
         if getattr(args, 'contract', False):

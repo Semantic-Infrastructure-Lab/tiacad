@@ -103,9 +103,8 @@ def canonical_mesh_hash(part: Part, decimals: int = 6) -> str:
 
 def build_snapshot(path: str, part_name: Optional[str] = None) -> BuildSnapshot:
     """Parse and build `path` from scratch, returning volume/bbox/mesh_hash for its final part."""
-    from ..parser.tiacad_parser import TiaCADParser
-
-    doc = TiaCADParser.parse_file(path)
+    from ..loader import load_model
+    doc = load_model(path)
     expect = getattr(doc, 'expect', {}) or {}
     if part_name is None:
         part, resolved_name = resolve_contract_part(doc, expect)
@@ -140,9 +139,8 @@ def check_determinism(path: str, n: int = DEFAULT_BUILD_COUNT) -> DeterminismRes
     if n < 2:
         raise ValueError("check_determinism needs at least 2 builds to compare")
 
-    from ..parser.tiacad_parser import TiaCADParser
-
-    doc = TiaCADParser.parse_file(path)
+    from ..loader import load_model
+    doc = load_model(path)
     expect = getattr(doc, 'expect', {}) or {}
     _, part_name = resolve_contract_part(doc, expect)
 

@@ -62,10 +62,10 @@ def main() -> int:
     for path in paths:
         rel = str(Path(path).relative_to(project_root)) if Path(path).is_absolute() else path
         snapshot = build_snapshot(path)
-        from tiacad_core.parser.tiacad_parser import TiaCADParser
+        from tiacad_core.loader import load_model
         from tiacad_core.testing.contracts import resolve_contract_part
 
-        doc = TiaCADParser.parse_file(path)
+        doc = load_model(path)
         expect = getattr(doc, 'expect', {}) or {}
         _, part_name = resolve_contract_part(doc, expect)
 

@@ -14,9 +14,7 @@ from typing import Dict, List, Tuple
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from tiacad_core.parser import TiaCADParser
-
-
+from tiacad_core.loader import load_model
 # Known exceptions
 EXPECTED_FAILURES = {
     "error_demo.yaml": "Intentionally broken for error handling testing",
@@ -34,7 +32,7 @@ def validate_example(example_path: Path) -> Tuple[bool, str]:
     """
     try:
         # Parse YAML (uses default backend - CadQueryBackend or whatever is set)
-        TiaCADParser.parse_file(str(example_path))
+        load_model(str(example_path))
 
         return True, "✅ Valid"
 

@@ -17,7 +17,7 @@ def cmd_verify(args):
     with --json, a machine-readable result for CI/tooling consumption.
     Implements docs/developer/MODEL_VALIDATION.md "Best Next Improvements" #3.
     """
-    from ..parser.tiacad_parser import TiaCADParser
+    from ..loader import load_model
     from ..testing.contracts import ContractError, check_contract
 
     input_file = Path(args.input)
@@ -28,7 +28,7 @@ def cmd_verify(args):
     try:
         overrides = _parse_set_args(getattr(args, 'set', None))
         _echo_overrides(overrides)
-        doc = TiaCADParser.parse_file(str(input_file), param_overrides=overrides)
+        doc = load_model(str(input_file), param_overrides=overrides)
         result = check_contract(doc)
     except ContractError as e:
         print_error(f"{input_file.name}: {e}")

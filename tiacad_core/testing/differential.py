@@ -420,7 +420,7 @@ def differential_check(yaml_path: str) -> DifferentialResult:
     """
     import manifold3d as m
 
-    from ..parser.tiacad_parser import TiaCADParser
+    from ..loader import load_model
     from .dimensions import get_volume
 
     yaml_data = yaml.safe_load(Path(yaml_path).read_text())
@@ -441,7 +441,7 @@ def differential_check(yaml_path: str) -> DifferentialResult:
     xmin, ymin, zmin, xmax, ymax, zmax = manifold_shape.bounding_box()
     bbox_manifold = [xmax - xmin, ymax - ymin, zmax - zmin]
 
-    doc = TiaCADParser.parse_file(yaml_path)
+    doc = load_model(yaml_path)
     part = doc.parts.get(final)
     volume_cadquery = get_volume(part)
     bounds = part.get_bounds()
