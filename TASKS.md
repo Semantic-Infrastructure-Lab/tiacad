@@ -1964,7 +1964,7 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T05:01:25Z'
+updated: '2026-12-08T05:02:08Z'
 session: micepebi-1204
 notes_next: 26
 ```
@@ -1997,7 +1997,7 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#22 2026-12-08T04:38:55Z session:xoyoripu-1207] Photo of 43 vs 49: 49 digits show black gaps down the strokes (white outlines), worse than 43; 49 also has raised vertical lines where the ribs meet the walls and fuzzier cutout edges. 49 toolpaths plan full white coverage (Arachne, 0.46-0.76 wide), so likely under-extrusion at print time (no tower) or beads not bonding (Arachne / 125% width, or white filament); cause not isolated. Test: one change at a time, small prime tower first.
 - [#23 2026-12-08T04:52:54Z session:xoyoripu-1207] Decision (Scott, 2026-12-07): no prime tower, including on plates. No custom white purge line either (full plate comes within 20 mm of the front; profile head clearance 92 mm). Number quality accepted as is unless Scott reopens it.
 - [#24 2026-12-08T04:58:25Z session:xoyoripu-1207] 15 per plate (3x5, 243.5 x 248.5 mm) slices without the tower and passes the wall check: 10h24m, 419 g. NOT printable yet: the plate was left at the corner (Y 0.27), so the front-right tray covers the stock purge line (X216-256, Y0); files renamed DO_NOT_PRINT. Fix: center the layout (about 3.75 mm front margin) and check it clears the line. 12 (3x4) is the proven plate.
-- [#25 2026-12-08T05:01:25Z session:wecurosa-1207] Recommendation 2026-12-07 (wecurosa-1207): the rim tray is the design going forward (walls confirmed by tray 49; about 28 g vs 37 g, about 35 trays/kg vs 27). Still to judge on 49: digits without a tower, ramp surface, sticker fit. If tray 50 (3 bottom layers) is sturdy, make bottom_shell_layers=3 the default and slice 51-62 as one 3x4 plate. Stringing across the openings: dry the older filament first (about 45-50 C, 4-6 h); if it persists, --process reduce_crossing_wall=1 (travel around the openings, not across) and -5 C. Leave the 2 mm retraction alone: it is the setting that cured the earlier heat creep.
+- [#25 2026-12-08T05:01:25Z session:wecurosa-1207] Recommendation 2026-12-07 (wecurosa-1207): the rim tray is the design going forward (walls confirmed by tray 49, white number acceptable without a tower per ebca845; about 28 g vs 37 g, about 35 trays/kg vs 27). Still to judge on 49: ramp surface and sticker fit. If tray 50 (3 bottom layers) is sturdy, make bottom_shell_layers=3 the default and slice 51-62 as one 3x4 plate. Stringing across the openings: dry the older filament first (about 45-50 C, 4-6 h); if it persists, --process reduce_crossing_wall=1 (travel around the openings, not across) and -5 C. Leave the 2 mm retraction alone: it is the setting that cured the earlier heat creep.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
