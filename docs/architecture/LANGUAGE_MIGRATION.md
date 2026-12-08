@@ -92,6 +92,32 @@ transliteration that passes the comparison is the floor, not the target.
 Mapping the face-word names: YAML `face_front` is +Y but the language's `front` is −Y, so a
 converted `face_front` becomes `back`. The converter must map it, never copy the word.
 
+### Status: version 0 (2026-12-08)
+
+`tiacad_core/language/convert.py`, `tiacad convert FILE.yaml [-o OUT]`, and the batch report
+`scripts/convert_corpus.py` (converts every model into `test_out/convert/`, accepts each with
+`compare_models.py`, and counts what is not handled yet). Version 0 handles parameters, box /
+cylinder / cone / sphere / torus with every origin mode and part translates folded in, vector
+translates and X/Y/Z rotations on transform operations, booleans, `export` and the basic `expect`
+keys; YAML names that are built-in words get `_piece` (listed in the file header). Anything else
+raises `Unsupported` naming the construct. Tests: `tests/test_language/test_convert.py` builds both
+sides of every mapping, including both rotation signs on an asymmetric part.
+
+First report: **31 of the 140 buildable models accepted** (zero symmetric difference), none
+mismatched, 9 negative models where the YAML itself fails. First blocker in the rest, by count
+(a file stops at its first): `sketches` 24, operation types 23 (pattern 6, finishing 5, text 3,
+hull 2, ...), `expect.tol` with a volume 14, `constraints` 8, `imports` 7, `references` 6,
+reference-form translates about 11, text and polygon primitives, `colors`/`materials`.
+Next, in order of files unblocked: sketches with extrude/revolve/loft/sweep, patterns and finishing,
+reference translates (with the `face_front` = `back` mapping), imports, appearance.
+
+### Decision needed: `expect.tol` with a volume tolerance
+
+14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. The language's
+`tol=` is a length only. Dropping them loosens those checks. Options: a `volume_tol=` keyword (one
+more check word), or convert the copied `volume=` numbers to relations and bbox where the model has
+something better to say. Recommendation: `volume_tol=`, since the numbers are already literal.
+
 ### Decision needed: multi-axis moves of a compound piece
 
 Folding handles a translate of a single primitive. A translate of a compound piece along two or

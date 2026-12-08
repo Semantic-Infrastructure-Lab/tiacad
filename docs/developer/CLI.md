@@ -435,6 +435,18 @@ base.face_top  <->  middle.face_bottom
 
 ---
 
+### `tiacad convert` - Rewrite a YAML Model in the TiaCAD Language
+
+```bash
+tiacad convert examples/simple_box.yaml                 # print the language source
+tiacad convert model.yaml -o model.tiacad              # write it (--force to overwrite)
+env -u PYTHONPATH .venv/bin/python scripts/compare_models.py model.yaml model.tiacad   # accept it
+```
+
+Keeps every part and operation name (names that are built-in words get `_piece`, listed in the
+file's header). A construct the converter does not handle yet stops it with a message naming it.
+Status and coverage: docs/architecture/LANGUAGE_MIGRATION.md.
+
 ### `tiacad describe` - A Language Piece in Words
 
 For TiaCAD language files (docs/architecture/TIACAD_LANGUAGE_SPEC.md). Answers as text the spatial

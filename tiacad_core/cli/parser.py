@@ -6,6 +6,7 @@ from .. import __version__
 from .audit import cmd_audit
 from .build import cmd_build
 from .check import cmd_check
+from .convert import cmd_convert
 from .debug import cmd_debug
 from .describe import cmd_describe
 from .info import cmd_info
@@ -109,6 +110,14 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
     measure_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
     measure_parser.add_argument('--json', action='store_true', help='Print machine-readable result JSON to stdout')
     measure_parser.set_defaults(func=cmd_measure)
+
+    # Convert command
+    convert_parser = subparsers.add_parser(
+        'convert', help='Rewrite a YAML model in the TiaCAD language (prints it, or writes it with -o)')
+    convert_parser.add_argument('input', help='Input YAML model')
+    convert_parser.add_argument('-o', '--output', help='Write the language file here')
+    convert_parser.add_argument('--force', action='store_true', help='Overwrite an existing output file')
+    convert_parser.set_defaults(func=cmd_convert)
 
     # Describe command
     describe_parser = subparsers.add_parser(

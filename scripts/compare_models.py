@@ -52,14 +52,16 @@ def default_names(old, new):
     return list(dict.fromkeys(n for n in names if n))
 
 
-def compare(old_path, new_path, parts=None, overrides=None):
-    """[(name, ok, message)] for each compared piece."""
+def compare(old_path, new_path, parts=None, overrides=None, renamed=None):
+    """[(name, ok, message)] for each compared piece. `renamed` maps an old name to its new one
+    (tiacad convert renames YAML names that are built-in words in the language)."""
+    renamed = renamed or {}
     from tiacad_core.loader import load_model
     old = load_model(old_path, param_overrides=dict(overrides or {}))
     new = load_model(new_path, param_overrides=dict(overrides or {}))
     results = []
     for name in parts or default_names(old, new):
-        a, b = _shape(old, name), _shape(new, name)
+        a, b = _shape(old, name), _shape(new, renamed.get(name, name))
         if a is None or b is None:
             results.append((name, False, f"missing in {'old' if a is None else 'new'}"))
             continue
