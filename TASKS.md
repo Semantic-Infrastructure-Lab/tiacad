@@ -2434,12 +2434,13 @@ status: held
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T02:27:15Z'
+updated: '2026-12-08T02:44:08Z'
 session: immortal-gargoyle-1207
-notes_next: 3
+notes_next: 4
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T00:02:56Z session:immortal-gargoyle-1207] Spec drafted 2026-12-07 (immortal-gargoyle-1207); 16 prototype models build and match today's volumes. Waiting on Scott's go, plus the spec's open decisions (section 19). Supersedes the YAML-additions route in TCAD-DSL-3, TCAD-11 (cheap half), TCAD-33 and TCAD-34; TCAD-35 is resolved by the spec's extrude rule.
 - [#2 2026-12-08T02:27:15Z session:wecurosa-1207] Plan reviewed and extended 2026-12-07 (wecurosa-1207). Spec adds marks (named points that move with a piece; place(p, point, to=)), relation contracts in expect (coaxial, clearance, no_overlap, flush; 11 models use relations today), slot/offset, and a phased plan (section 20): 0 finish prototype, 1 load_model() seam so YAML and the new language coexist (about 37 modules read TiaCADDocument), 2 front end producing TiaCADDocument, 3 tray model first (tray_batch.py interface: -p sticker_tray/number_inlay, --set number), 4 incremental build on the AST graph, 5 converter + migration, 6 delete YAML, 7 docs. Prototyped: bolted_C.tcad (bracket tilted 30 deg, bolt seated by mark, 4 relation checks pass, 3 broken variants fail). Section 19 now has a recommended answer for each of 5 decisions.
+- [#3 2026-12-08T02:44:08Z session:wecurosa-1207] 2026-12-07 validation (wecurosa-1207): prototype rebuilt the sticker drawer fit check from 3 marked components, 136 YAML lines -> 20, volume exact, all 7 relation checks pass. Recommended path: phase 0, then phases 1-3 (seam, front end, tray model), then a decision gate before migrating the remaining models and deleting YAML (spec section 20.2).
