@@ -10,7 +10,7 @@ corner_y = 30
 screw_clear_d = 3.4
 
 standoff = use("m3_standoff.tiacad", height=10).standoff
-shaft = use("m3_screw.tiacad", length=16).shaft
+shaft = use("m3_screw.tiacad", length=12).shaft       # through the plate, 7 mm into a standoff
 corners = [[corner_x, corner_y, 0], [-corner_x, corner_y, 0], [corner_x, -corner_y, 0], [-corner_x, -corner_y, 0]]
 
 plate = box(width=plate_w, depth=plate_l, height=plate_t)
@@ -20,10 +20,11 @@ pcb = place(box(width=pcb_w, depth=pcb_l, height=pcb_t), on=standoffs)          
 screws = copies(place(shaft, cx=plate.cx, cy=plate.cy, bottom=plate.bottom), offsets=corners)
 
 expect(standoffs, volume=809.274, bbox=[82, 66, 10], solids=4)
-expect(screws, solids=4)
+expect(screws, solids=4, top=9.5)                         # ends inside the standoffs
 expect(pcb, volume=9600)
 expect(touching(standoffs, drilled))
 expect(touching(pcb, standoffs))
 expect(no_overlap(screws, drilled))
+expect(no_overlap(screws, pcb))
 expect(clearance(screws, drilled), min=0.2, max=0.2)      # 0.2 mm all round in the 3.4 mm holes
 export(drilled, standoffs, pcb, screws)
