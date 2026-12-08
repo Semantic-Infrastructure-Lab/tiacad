@@ -1819,12 +1819,12 @@ priority: medium
 effort: 4h
 tags: [dsl, ergonomics]
 created: '2026-10-18T00:04:17Z'
-updated: '2026-12-08T00:02:56Z'
+updated: '2026-12-08T02:27:15Z'
 session: cunning-oracle-1017
 links:
   relates_to:
   - TCAD-38
-notes_next: 6
+notes_next: 7
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -1834,6 +1834,7 @@ notes_next: 6
 - [#3 2026-12-07T22:25:50Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): third data point. The rim tray places ribs 'beside the cutout' as cut_x0 - rib_w, and the rim as wall - 0.2 with a fuse overlap; anchors only reach outside faces of the base primitives, not inner faces of a built part (the cavity wall) or a cutout edge. Needed: anchors on derived parts (e.g. hollow.face('<Y inner'), finger_cut.edge_left) and 'sit on / centre on / inset from' placement. Worth sketching the rim tray in candidate syntax before building.
 - [#4 2026-12-07T22:25:51Z session:collapsing-cargo-1207] Raised from future: placement by arithmetic is the main reason modeling is slow to write (2026-12-07 review).
 - [#5 2026-12-07T22:34:42Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md): do the cheap half first, S2 boxes by corners (box: {from, to}); 82 of 126 transform ops are one literal translate (S4 lint). Re-check what anchors still need after S2.
+- [#6 2026-12-08T02:27:15Z session:wecurosa-1207] If TCAD-38 goes ahead: marks plus place(p, point, to=) cover cutters on rotated or component parts; place() with bounds covers axis-aligned walls (spec sections 7 and 7.1, prototyped).
 
 
 ## TASK-TCAD-12 · Contracts can only state volume/bbox/thickness; add a way to assert a surface fact (e.g. height at a point, so a 20 deg ramp is checked independently of the volume formula)
@@ -2287,18 +2288,19 @@ status: backlog
 priority: low
 tags: [dsl, feature, examples]
 created: '2026-12-07T22:26:13Z'
-updated: '2026-12-07T22:26:13Z'
+updated: '2026-12-08T02:27:16Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-24
+notes_next: 2
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every sticker model starts as box minus a cavity box with hand-computed origins. finish: shell gives one uniform thickness, but the trays need wall 1.0 and floor 2.0. Options: shell with a per-face thickness (check OCCT support), or a stdlib component (tiacad://std/...) taking size, wall, floor and open faces. Then rewrite sticker_tray*.yaml with it and compare.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T02:27:16Z session:wecurosa-1207] Spec section 19 decision 2 recommends one shell thickness in version 1; box - box states wall and floor separately.
 
 
 ## TASK-TCAD-32 · Investigate whether touching solids fuse reliably, so models can drop 0.2 mm overlap fudges
@@ -2394,15 +2396,16 @@ status: backlog
 priority: low
 tags: [sticker-drawer, imports, examples]
 created: '2026-12-07T22:26:19Z'
-updated: '2026-12-07T22:26:19Z'
+updated: '2026-12-08T02:27:15Z'
 session: collapsing-cargo-1207
+notes_next: 2
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models repeat the parameters, ramp, shelf, number inlay and cutouts; only the walls and rim differ. Try the component system (imports with parameter overrides) or a variant mechanism. Good test of whether reuse in TiaCAD is practical for a real family of parts; note what got in the way.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T02:27:15Z session:wecurosa-1207] TCAD-38 phase 3 converts both tray models into one, which closes this if the language goes ahead.
 
 
 ## TASK-TCAD-37 · Two examples are geometrically wrong but pass their contracts: pcb_standoff_assembly (plate/PCB upright) and guitar_hanger_named_points (beam inside plate, arms float)
@@ -2430,11 +2433,12 @@ status: held
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T00:02:56Z'
+updated: '2026-12-08T02:27:15Z'
 session: immortal-gargoyle-1207
-notes_next: 2
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T00:02:56Z session:immortal-gargoyle-1207] Spec drafted 2026-12-07 (immortal-gargoyle-1207); 16 prototype models build and match today's volumes. Waiting on Scott's go, plus the spec's open decisions (section 19). Supersedes the YAML-additions route in TCAD-DSL-3, TCAD-11 (cheap half), TCAD-33 and TCAD-34; TCAD-35 is resolved by the spec's extrude rule.
+- [#2 2026-12-08T02:27:15Z session:wecurosa-1207] Plan reviewed and extended 2026-12-07 (wecurosa-1207). Spec adds marks (named points that move with a piece; place(p, point, to=)), relation contracts in expect (coaxial, clearance, no_overlap, flush; 11 models use relations today), slot/offset, and a phased plan (section 20): 0 finish prototype, 1 load_model() seam so YAML and the new language coexist (about 37 modules read TiaCADDocument), 2 front end producing TiaCADDocument, 3 tray model first (tray_batch.py interface: -p sticker_tray/number_inlay, --set number), 4 incremental build on the AST graph, 5 converter + migration, 6 delete YAML, 7 docs. Prototyped: bolted_C.tcad (bracket tilted 30 deg, bolt seated by mark, 4 relation checks pass, 3 broken variants fail). Section 19 now has a recommended answer for each of 5 decisions.
