@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 39
+next_id: 43
 archival: inline
 areas:
   VAL: 19
@@ -1325,19 +1325,19 @@ Flat shading makes the Top/Bottom views of an open box a solid rectangle (cavity
 ## TASK-TCAD-DSL-3 · Inline cut shorthand: collapse cutter-part + difference boilerplate for pockets/slots
 
 ```yaml
-status: backlog
+status: held
 priority: medium
 effort: 2-3d
 tags: [dsl, ergonomics]
 created: '2026-10-16T18:29:18Z'
-updated: '2026-12-08T00:02:56Z'
+updated: '2026-12-08T05:01:29Z'
 session: turbo-nexus-1016
 links:
   references:
   - examples/sticker_drawer/sticker_bin.yaml
   relates_to:
   - TCAD-38
-notes_next: 6
+notes_next: 7
 ```
 
 sticker_bin.yaml needs 4 cutter box parts (cavity, 2 slots, finger cut) each with an explicit corner origin, plus a difference op. A 'cut:' list on a part (primitive + origin) would cut ~half the file. Future/idea; only worth it if more models show the same shape.
@@ -1349,6 +1349,7 @@ sticker_bin.yaml needs 4 cutter box parts (cavity, 2 slots, finger cut) each wit
 - [#3 2026-12-07T22:25:51Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): third data point, and a real failure: while rewriting the rim tray, subtracting the cavity after adding the rim/ribs/ramp/shelf would have deleted all of them, and nothing warned (caught only by comparing volume). The tray is 8 chained named operations for one expression. Proposal to evaluate: an ordered build list on one operation, e.g. body: [+shell, -cavity, +ramp, -finger_cut, -back_cut, +shelf, +rim, -number_inlay], so order is visible in one place. Write the rim tray in this form first and compare with the 207-line file.
 - [#4 2026-12-07T22:25:52Z session:collapsing-cargo-1207] Raised from future: three models now share the shape (2026-12-07).
 - [#5 2026-12-07T22:34:42Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md): proposal S1, a part-level build: list of add/cut/keep steps that desugars to the boolean chain; rim tray drafted in it (20 parts+ops -> 3). 140 of 275 example operation results are single-use names.
+- [#6 2026-12-08T05:01:29Z session:wecurosa-1207] Superseded by the language (TCAD-38, docs/architecture/TIACAD_LANGUAGE_V2.md): joins are one ordered expression (tray = outer - cavity + ramp - notch ...). Parked, not rejected: reopen only if the phase-3 decision gate keeps YAML.
 
 
 ## TASK-TCAD-DSL-4 · Declare units in metadata (units: mm|in) and warn on mismatch
@@ -1814,17 +1815,17 @@ notes_next: 3
 ## TASK-TCAD-11 · Placing a cutter on a wall/face without coordinate arithmetic: decide whether anchors/references can express it or small models just use origin math
 
 ```yaml
-status: backlog
+status: held
 priority: medium
 effort: 4h
 tags: [dsl, ergonomics]
 created: '2026-10-18T00:04:17Z'
-updated: '2026-12-08T02:27:15Z'
+updated: '2026-12-08T05:01:29Z'
 session: cunning-oracle-1017
 links:
   relates_to:
   - TCAD-38
-notes_next: 7
+notes_next: 8
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -1835,6 +1836,7 @@ notes_next: 7
 - [#4 2026-12-07T22:25:51Z session:collapsing-cargo-1207] Raised from future: placement by arithmetic is the main reason modeling is slow to write (2026-12-07 review).
 - [#5 2026-12-07T22:34:42Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md): do the cheap half first, S2 boxes by corners (box: {from, to}); 82 of 126 transform ops are one literal translate (S4 lint). Re-check what anchors still need after S2.
 - [#6 2026-12-08T02:27:15Z session:wecurosa-1207] If TCAD-38 goes ahead: marks plus place(p, point, to=) cover cutters on rotated or component parts; place() with bounds covers axis-aligned walls (spec sections 7 and 7.1, prototyped).
+- [#7 2026-12-08T05:01:29Z session:wecurosa-1207] Superseded by the language (TCAD-38, docs/architecture/TIACAD_LANGUAGE_V2.md): cutters are placed by sides and marks: box(front=outer.front, ...), place(p, on=), drill(plate.top, at=). Parked, not rejected: reopen only if the phase-3 decision gate keeps YAML.
 
 
 ## TASK-TCAD-12 · Contracts can only state volume/bbox/thickness; add a way to assert a surface fact (e.g. height at a point, so a 20 deg ramp is checked independently of the volume formula)
@@ -1845,9 +1847,9 @@ priority: low
 effort: 1d
 tags: [contracts, validation]
 created: '2026-10-18T00:04:21Z'
-updated: '2026-12-07T22:25:52Z'
+updated: '2026-12-08T05:01:25Z'
 session: cunning-oracle-1017
-notes_next: 4
+notes_next: 5
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -1855,6 +1857,7 @@ notes_next: 4
 - [#1 2026-10-18T00:04:30Z session:cunning-oracle-1017] Idea, no forcing case yet beyond sticker_tray.
 - [#2 2026-10-18T00:04:31Z session:cunning-oracle-1017] sticker_tray's contract is a closed-form volume I wrote to match the geometry I built (wedge term included), so a wrong ramp angle in both would still pass. The real check was reading the section profile (z at y=2.0, 25.1, 48.1 vs 1.2+(y-1.2)*tan(20)). Candidate: expect: heights: [{at: [x,y], z: ...}] using the same section machinery as 'tiacad section'. Related: VALIDATION_STRENGTHENING.md 4.1.
 - [#3 2026-12-07T22:25:52Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): second forcing case. The numbered tray's contract restated ${tray_l}, so wall changes that shrank the tray 47.3 -> 46.5 -> 45.3 all passed; the rim tray now uses a literal bbox. Also text_engraved.yaml cut hidden voids for months with an exact volume contract (a void removes the same volume as an engraving). A surface/section fact (top-face area, height at a point, 'open to +Z') would have caught both. Also document in MODEL_VALIDATION.md: a contract must not be computed from the formulas it checks.
+- [#4 2026-12-08T05:01:25Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207): in the language this fits as a measured value inside expect, e.g. expect(height_at(tray, x=, y=), min=, max=) on the existing section machinery. First real use: the rim tray's ramp angle. After phase 3 (TCAD-40).
 
 
 ## TASK-TCAD-13 · extrude 'direction:' is accepted but ignored (warns only); XZ plane extrudes -Y while DEFAULT_DIRECTIONS says Y: reject or honor it, and allow a way to flip
@@ -1961,9 +1964,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T04:58:25Z'
+updated: '2026-12-08T05:01:25Z'
 session: micepebi-1204
-notes_next: 25
+notes_next: 26
 ```
 
 Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray_rim.yaml and no prime tower; check wall stiffness, ramp surface, that stickers fit the 2 mm shallower opening, and that the white digits start cleanly with no blobs. (2) If good, make it the production design and slice a plate of 12 from the next unused number; if too floppy try 1.2 mm walls (3 loops); if the white is messy turn a small tower back on (prime_volume=15 prime_tower_width=20). (3) Restock black or stay blue. Commands, setup and results: docs/developer/PRINTERS.md.
@@ -1994,6 +1997,7 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#22 2026-12-08T04:38:55Z session:xoyoripu-1207] Photo of 43 vs 49: 49 digits show black gaps down the strokes (white outlines), worse than 43; 49 also has raised vertical lines where the ribs meet the walls and fuzzier cutout edges. 49 toolpaths plan full white coverage (Arachne, 0.46-0.76 wide), so likely under-extrusion at print time (no tower) or beads not bonding (Arachne / 125% width, or white filament); cause not isolated. Test: one change at a time, small prime tower first.
 - [#23 2026-12-08T04:52:54Z session:xoyoripu-1207] Decision (Scott, 2026-12-07): no prime tower, including on plates. No custom white purge line either (full plate comes within 20 mm of the front; profile head clearance 92 mm). Number quality accepted as is unless Scott reopens it.
 - [#24 2026-12-08T04:58:25Z session:xoyoripu-1207] 15 per plate (3x5, 243.5 x 248.5 mm) slices without the tower and passes the wall check: 10h24m, 419 g. NOT printable yet: the plate was left at the corner (Y 0.27), so the front-right tray covers the stock purge line (X216-256, Y0); files renamed DO_NOT_PRINT. Fix: center the layout (about 3.75 mm front margin) and check it clears the line. 12 (3x4) is the proven plate.
+- [#25 2026-12-08T05:01:25Z session:wecurosa-1207] Recommendation 2026-12-07 (wecurosa-1207): the rim tray is the design going forward (walls confirmed by tray 49; about 28 g vs 37 g, about 35 trays/kg vs 27). Still to judge on 49: digits without a tower, ramp surface, sticker fit. If tray 50 (3 bottom layers) is sturdy, make bottom_shell_layers=3 the default and slice 51-62 as one 3x4 plate. Stringing across the openings: dry the older filament first (about 45-50 C, 4-6 h); if it persists, --process reduce_crossing_wall=1 (travel around the openings, not across) and -5 C. Leave the 2 mm retraction alone: it is the setting that cured the earlier heat creep.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
@@ -2228,16 +2232,16 @@ Defaults are 5 wall loops, 6 top/bottom layers, 10% infill and prime tower on. F
 ## TASK-TCAD-28 · CI is failing on main
 
 ```yaml
-status: backlog
+status: todo
 priority: high
 tags: [ci, testing]
 created: '2026-12-07T21:50:02Z'
-updated: '2026-12-07T22:10:44Z'
+updated: '2026-12-08T05:01:13Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-18
-notes_next: 2
+notes_next: 4
 ```
 
 On 2eb5cc5 (2026-12-07) the test (ubuntu-latest, 3.13) job failed, visual-regression passed, 3.11 and 3.12 were still running; 75882a5 had already failed on 3.12. CI logs not read. Local correctness tests: 597 passed, 1 failed (TCAD-18), so that is the likely cause, unconfirmed. The push bypassed the 4 required status checks.
@@ -2245,6 +2249,8 @@ On 2eb5cc5 (2026-12-07) the test (ubuntu-latest, 3.13) job failed, visual-regres
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-07T22:10:44Z session:collapsing-cargo-1207] Local full suite (-m 'not visual', as CI runs it) on 5b50999: 2453 passed, 0 failed. Only local failure before was TCAD-18, now fixed. Close once CI is green after the next push.
+- [#2 2026-12-08T05:01:13Z session:wecurosa-1207] Root cause found 2026-12-07 (wecurosa-1207): CI's 3.11/3.13 legs install requirements.txt and got watchdog 7.1.1 (3.12 uses the lock, 6.0.0). In watchdog 7 a touch arrives as FileAttribEvent, which _Handler in tiacad_core/watcher.py never receives, so the two tests that only touch() fail (test_rapid_saves_debounced_to_single_rebuild, test_file_change_in_imported_component_triggers_rebuild); reproduced locally with 7.1.1. Real saves still arrive as FileModifiedEvent. Fix, verified then reverted (17/17 on 6.0.0 and 7.1.1): add on_attrib(self, event) forwarding to self.on_modified(event). Do not pin watchdog<7; the floors legs exist to catch this. The retraction_tower golden failure on 2eb5cc5 was fixed later; the watcher pair is the only remaining failure on aca1586.
+- [#3 2026-12-08T05:01:13Z session:wecurosa-1207] Scoped: one-line on_attrib handler in tiacad_core/watcher.py (see note), then push and confirm CI green.
 
 
 ## TASK-TCAD-29 · Repo moved to Semantic-Infrastructure-Lab/tiacad: update origin and any old links
@@ -2276,34 +2282,35 @@ status: backlog
 priority: medium
 tags: [validation, dsl]
 created: '2026-12-07T22:26:11Z'
-updated: '2026-12-08T00:02:57Z'
+updated: '2026-12-08T05:01:25Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-DSL-3
   - TCAD-38
+notes_next: 2
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Rewriting the rim tray, I put the cavity subtraction after the union that added the rim, ribs, ramp and shelf; it would have deleted all four with no warning. Existing checks catch a subtract that removes 0 mm3 (TCAD-UX-7), not one that removes a whole earlier input. Candidate: when a difference's tool fully contains a part that an earlier union in the same chain added, warn and name both operations.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T05:01:25Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207): keep, for language files only. In the language the order is one visible expression (tray = outer - cavity + ramp + ...), but the check is cheap there: warn when a subtract in one expression fully contains a piece an earlier + in the same expression added. Do it with TCAD-42 (default checks), not in the YAML parser.
 
 
 ## TASK-TCAD-31 · Container idiom: an open box with separate wall and floor thickness
 
 ```yaml
-status: backlog
+status: held
 priority: low
 tags: [dsl, feature, examples]
 created: '2026-12-07T22:26:13Z'
-updated: '2026-12-08T02:27:16Z'
+updated: '2026-12-08T05:01:29Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-24
-notes_next: 2
+notes_next: 3
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every sticker model starts as box minus a cavity box with hand-computed origins. finish: shell gives one uniform thickness, but the trays need wall 1.0 and floor 2.0. Options: shell with a per-face thickness (check OCCT support), or a stdlib component (tiacad://std/...) taking size, wall, floor and open faces. Then rewrite sticker_tray*.yaml with it and compare.
@@ -2311,40 +2318,43 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every sticker mode
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T02:27:16Z session:wecurosa-1207] Spec section 19 decision 2 recommends one shell thickness in version 1; box - box states wall and floor separately.
+- [#2 2026-12-08T05:01:29Z session:wecurosa-1207] Superseded by the language (TCAD-38, docs/architecture/TIACAD_LANGUAGE_V2.md): inset(outer, wall=1, floor=2, open=[top]) is the container idiom, with separate wall and floor. Parked, not rejected: reopen only if the phase-3 decision gate keeps YAML.
 
 
 ## TASK-TCAD-32 · Investigate whether touching solids fuse reliably, so models can drop 0.2 mm overlap fudges
 
 ```yaml
-status: backlog
+status: held
 priority: low
 tags: [dsl, validation]
 created: '2026-12-07T22:26:14Z'
-updated: '2026-12-07T22:26:14Z'
+updated: '2026-12-08T05:01:26Z'
 session: collapsing-cargo-1207
+notes_next: 3
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). The rim tray overlaps its rim and ribs 0.2 mm into the walls (wall - 0.2, rim_lip + 0.2) so the union fuses; this habit runs through the examples and clutters every coordinate. Test whether OCCT unions of exactly coplanar touching boxes and extrudes come out as one watertight component. If they do, document it and remove the fudges; if not, consider a union option that does the overlap for the author.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T05:01:26Z session:wecurosa-1207] Answered 2026-12-07: yes. Touching pieces fuse into one solid (the language rim tray fused its rim and ribs with no 0.2 mm overlaps, volume exact), and exactly flush cuts are clean in OCCT, float noise included; a cutter 1 um short leaves a membrane, hence TCAD-42. The fudges disappear in the language rewrite rather than being removed from the YAML (docs/architecture/TIACAD_LANGUAGE_V2.md R10).
+- [#2 2026-12-08T05:01:26Z session:wecurosa-1207] Question answered (see note); removing the fudges from the YAML waits on the phase-3 decision gate, since the language rewrite removes them anyway.
 
 
 ## TASK-TCAD-33 · Let ${...} work unquoted inside [ ] and { }
 
 ```yaml
-status: backlog
+status: held
 priority: low
 tags: [yaml, dsl, ergonomics]
 created: '2026-12-07T22:26:16Z'
-updated: '2026-12-08T00:02:56Z'
+updated: '2026-12-08T05:01:29Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-UX-10
   - TCAD-38
-notes_next: 2
+notes_next: 3
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every bracketed value must be written '${w}'; unquoted is a YAML parse error (TCAD-UX-10 only improved the message). The rim tray has about 60 quoted templates. Option: quote ${...} spans in the raw text before parsing (keeping line numbers for errors). Check for edge cases such as ${...} inside strings and the -${expr} case (KNOWN_LIMITATIONS #16).
@@ -2352,22 +2362,23 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). Every bracketed va
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-07T22:34:43Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md) proposes S3 instead of a text preprocessor: evaluate bare strings in numeric fields as expressions (size: [tray_w, tray_l - 2 * wall, 10]); plain YAML already parses those as strings. 736 quoted templates in examples.
+- [#2 2026-12-08T05:01:29Z session:wecurosa-1207] Superseded by the language (TCAD-38, docs/architecture/TIACAD_LANGUAGE_V2.md): the language has plain expressions, no ${...}. Parked, not rejected: reopen only if the phase-3 decision gate keeps YAML.
 
 
 ## TASK-TCAD-34 · One place for primitive dimensions: top level or parameters:, not both rules
 
 ```yaml
-status: backlog
+status: held
 priority: low
 tags: [dsl, cleanup]
 created: '2026-12-07T22:26:17Z'
-updated: '2026-12-08T00:02:57Z'
+updated: '2026-12-08T05:01:29Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-20
   - TCAD-38
-notes_next: 2
+notes_next: 3
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). A box reads size from the part itself; cylinder, cone, sphere, torus and polygon read from parameters: when present and ignore the same keys beside it (now reported by known_keys). Two layouts for the same thing. Decide one (accept both and error only on a conflict, or migrate everything to top level with a scripts/migrations tool) and update YAML_REFERENCE.
@@ -2375,28 +2386,30 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). A box reads size f
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-07T22:34:43Z session:immortal-gargoyle-1207] 2026-12-07 language review (docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md): examples split 38/38 for cylinders (parameters vs top level). P4 table lists the other duplicate forms to consolidate.
+- [#2 2026-12-08T05:01:29Z session:wecurosa-1207] Superseded by the language (TCAD-38, docs/architecture/TIACAD_LANGUAGE_V2.md): every primitive takes labelled keywords only. Parked, not rejected: reopen only if the phase-3 decision gate keeps YAML.
 
 
 ## TASK-TCAD-35 · Decide whether XZ sketches should extrude toward +Y
 
 ```yaml
-status: backlog
+status: held
 priority: low
 tags: [dsl, sketch]
 created: '2026-12-07T22:26:18Z'
-updated: '2026-12-08T00:02:57Z'
+updated: '2026-12-08T05:01:30Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-23
   - TCAD-38
+notes_next: 2
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). XY extrudes +Z and YZ +X, but XZ goes -Y (CadQuery's plane normal), so XZ profiles need reverse: true plus thought (YAML_REFERENCE flags it as the surprising one). Changing it is breaking: count XZ extrudes in examples, golden diff, migration note. Or keep it and add an explicit 'toward: +Y' that reads correctly.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T05:01:30Z session:wecurosa-1207] Superseded by the language (TCAD-38, docs/architecture/TIACAD_LANGUAGE_V2.md): every named plane extrudes toward its positive axis, and sides extrude outward. Parked, not rejected: reopen only if the phase-3 decision gate keeps YAML.
 
 
 ## TASK-TCAD-36 · Share the tray body between sticker_tray_numbered.yaml and sticker_tray_rim.yaml
@@ -2406,9 +2419,9 @@ status: backlog
 priority: low
 tags: [sticker-drawer, imports, examples]
 created: '2026-12-07T22:26:19Z'
-updated: '2026-12-08T04:02:54Z'
+updated: '2026-12-08T05:01:25Z'
 session: collapsing-cargo-1207
-notes_next: 2
+notes_next: 3
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models repeat the parameters, ramp, shelf, number inlay and cutouts; only the walls and rim differ. Try the component system (imports with parameter overrides) or a variant mechanism. Good test of whether reuse in TiaCAD is practical for a real family of parts; note what got in the way.
@@ -2416,6 +2429,7 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models rep
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T02:27:15Z session:wecurosa-1207] Superseded 2026-12-07 (Scott): no shared body or rim toggle is needed. Trays 1-48 are printed; one tray design goes forward (rim or plain, chosen from the tray 49 print), and the other stays in git history. Close this when TCAD-17 picks the design.
+- [#2 2026-12-08T05:01:25Z session:wecurosa-1207] 2026-12-07: tray 49 confirmed the rim tray's 1.0 mm walls, so the recommendation is rim going forward; close this when Scott confirms in TCAD-17.
 
 
 ## TASK-TCAD-37 · Two examples are geometrically wrong but pass their contracts: pcb_standoff_assembly (plate/PCB upright) and guitar_hanger_named_points (beam inside plate, arms float)
@@ -2425,9 +2439,9 @@ status: backlog
 priority: medium
 tags: [examples, bug, contracts]
 created: '2026-12-07T23:02:13Z'
-updated: '2026-12-08T02:54:45Z'
+updated: '2026-12-08T05:01:26Z'
 session: immortal-gargoyle-1207
-notes_next: 4
+notes_next: 5
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2435,6 +2449,7 @@ notes_next: 4
 - [#1 2026-12-07T23:02:13Z session:immortal-gargoyle-1207] Confirmed by building 2026-12-07. examples/pcb_standoff_assembly.yaml: size [100, 5, 80] stands the plate up (y -2.5..2.5, z -40..40), same for the PCB; standoffs at z 2.5..12.5 float beside it. The July fix b2c616a went into examples/trust/pcb_standoff_assembly.yaml only; the examples/ copy kept the bug and DSL-6's migration preserved it. guitar_hanger_named_points.yaml: beam centred inside the plate, arms off the beam float; only the plate is exported and checked. Contracts check one standoff / the plate, so both pass. Fix: correct the geometry (or rebuild in the new language), and make the contracts cover the assembly. Corrected PCB in docs/architecture/language_prototype/pcb_C.tcad. Also: decide whether the examples/ and examples/trust/ duplicates should exist.
 - [#2 2026-12-08T00:00:20Z session:immortal-gargoyle-1207] Third case (2026-12-07): text_operation_multi_face.yaml. Each label is placed on the bounding-box face of the previous label's result, not the cube, so FRONT rises above the cube top (z to 17.21) and RIGHT hangs 9 mm off the cube edge (y to 24.19). Volume is right, so nothing flags it. Also pipe_sweep.yaml builds a 0-volume solid (titled KNOWN ISSUE); the prototype sweeps the same ring and path to a valid 565.487 mm3 pipe (language_prototype/sweep_C.tcad).
 - [#3 2026-12-08T02:54:45Z session:wecurosa-1207] A third wrong example, found 2026-12-07 (wecurosa-1207): lego_brick_2x1.yaml builds the brick on its side (box size [L, height, width]: 16 x 9.6 x 8), cavity open toward +Y, studs on a side face, tubes poking through it; one solid, so nothing flags it. lego_brick_3x1.yaml builds the same way (24 x 9.6 x 9.6). Upright translation: docs/architecture/language_prototype/lego_C.tcad.
+- [#4 2026-12-08T05:01:26Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207) recommendation: do not patch the YAML; the language rewrite fixes these (v2/pcb.tiacad and v2/lego.tiacad are correct). Because the repo is public, add a one-line 'known wrong, see TCAD-37' header to the four files now, and delete examples/pcb_standoff_assembly.yaml (examples/trust/ holds the fixed copy).
 
 
 ## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
@@ -2444,7 +2459,7 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T04:27:46Z'
+updated: '2026-12-08T05:01:13Z'
 session: immortal-gargoyle-1207
 notes_next: 8
 ```
@@ -2457,4 +2472,99 @@ notes_next: 8
 - [#4 2026-12-08T02:54:45Z session:wecurosa-1207] Phase 0 done 2026-12-07 (wecurosa-1207): cone, torus, ellipse, ngon, slot, path (line/arc), shell (open/closed), offset (OCCT offset shape) prototyped and checked against hand-computed volumes; fit_check and lego brick goldens; section 19 accepted by Scott. Finding: adding built-ins broke models naming pieces shell/slot, so the built-in set is fixed before v1 (spec section 4). Phases 1-3 await Scott's go.
 - [#5 2026-12-08T03:39:48Z session:wecurosa-1207] Phases 1-2 done 2026-12-07 (wecurosa-1207): loader.py seam (all callers), document.py, tiacad_core/language/ front end with export/colours/dependencies and expect() contracts incl. relations; 2499 tests pass. Open phase-2 tail: multi-export 3MF, assembly report in check, generated reference, debug bundle/differential for language. Next: phase 3 (tray model) in a fresh session.
 - [#6 2026-12-08T04:02:54Z session:wecurosa-1207] 2026-12-07 later (wecurosa-1207): docs/architecture/TIACAD_LANGUAGE_GOALS.md written (agents write, humans review; ranked goals; non-goals incl. YAML compatibility; feature test). Scott: back-compat is not a goal. Proposed version-2 vocabulary before phase 3: named sides (top/front...), placement by relationship (on=, bottom=base.top), feature words (hole/pocket/cut), edges in words, row/grid/ring, conditional composition (nothing + if/else) once a real model needs it, declared component interfaces and pieces passed into components. Open for Scott: front = -Y?, functions or chaining?, interfaces + piece params in v2? Plan: one session prototyping v2 on the 23 models, side by side.
-- [#7 2026-12-08T04:27:46Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207, after /clear): v2 vocabulary written up in docs/architecture/TIACAD_LANGUAGE_V2.md and prototyped in docs/architecture/language_prototype/v2/ (proto_v2.py over the real evaluator; 14 models incl. rim_tray, fit_check, bolted, pcb, lego; 50/50 contracts, volumes exact vs v1; 16 negative models each name the fix). Rules: six side words (front = -Y), labelled sizes (3 of 6 TCAD-37 bugs were [x,y,z] order), same word reads/places/builds, tilt/turn instead of signed rotate (rotate x=+10 leans top to -Y), drill on a real flat face only, world points on sides (reverses spec 19.1), built-in words may be shadowed (plate 23, base 14, hole 9 model names), hint table for v1/OpenSCAD words, flush cutters (1 um short leaves a valid-solid membrane). Decisions for Scott in V2 section 9; phase 3 waits on them.
+- [#7 2026-12-08T04:27:46Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207, after /clear): v2 vocabulary written up in docs/architecture/TIACAD_LANGUAGE_V2.md and prototyped in docs/architecture/language_prototype/v2/ (proto_v2.py over the real evaluator; 14 models incl. rim_tray, fit_check, bolted, pcb, lego; 50/50 contracts, volumes exact vs v1; 19 negative models each name the fix). Rules: six side words (front = -Y), labelled sizes (3 of 6 TCAD-37 bugs were [x,y,z] order), same word reads/places/builds, tilt/turn instead of signed rotate (rotate x=+10 leans top to -Y), drill on a real flat face only, world points on sides with the side's coordinate checked (reverses spec 19.1), built-in words may be shadowed (plate 23, base 14, hole 9 model names), hint table for v1/OpenSCAD words, flush cutters (1 um short leaves a valid-solid membrane), inset(p, wall=, floor=, roof=, open=) takes thicknesses only (a position-taking draft was a silent trap). Decisions for Scott: V2 section 10, with confidence per item. Follow-ups: TCAD-39 side-by-side, TCAD-40 port (blocked on Scott), TCAD-41 describe, TCAD-42 default export checks.
+
+
+## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
+
+```yaml
+status: backlog
+priority: medium
+effort: 30m
+tags: [dsl, language, review]
+created: '2026-12-08T05:00:57Z'
+updated: '2026-12-08T05:00:57Z'
+session: wecurosa-1207
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/TIACAD_LANGUAGE_V2.md
+```
+
+The goals' feature test (write it both ways; the version a reviewer reads faster wins) has not been run for v2: the measurements show fewer positional vectors and signs, not faster reading (V2 section 10). Pair each docs/architecture/language_prototype/*.tcad with its v2/*.tiacad (rim tray, fit check, bolted, pcb, lego first), publish as a page, ask Scott to judge decisions 2 and 3 from it.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-40 · Port the v2 vocabulary into tiacad_core/language/ and rewrite spec sections 6-10 from TIACAD_LANGUAGE_V2.md
+
+```yaml
+status: blocked
+priority: medium
+owner: scott
+effort: 1-2d
+tags: [dsl, language]
+created: '2026-12-08T05:00:58Z'
+updated: '2026-12-08T05:01:12Z'
+session: wecurosa-1207
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/TIACAD_LANGUAGE_V2.md
+  - docs/architecture/language_prototype/v2/proto_v2.py
+notes_next: 2
+```
+
+After Scott decides V2 section 10. proto_v2.py is the reference: side words, labelled box/inset, place with sides/on=/marks, tilt/turn, row/ring/copies(offsets), drill, side planes with checked points, real-face rule, shadowing rule, hint table. The 14 v2 models replace the .tcad goldens in tiacad_core/tests/test_language/; v2/negative/ become error-message tests. Then phase 3 (tray model).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-08T05:01:12Z session:wecurosa-1207] Waits on Scott's answers to TIACAD_LANGUAGE_V2.md section 10 (decisions 1-6); TCAD-39 is the side-by-side to judge them from.
+
+
+## TASK-TCAD-41 · tiacad describe FILE -p NAME: a piece's sides, sizes, marks, touches/overlaps and cut locations as text
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [dsl, language, agent-tools, cli]
+created: '2026-12-08T05:00:58Z'
+updated: '2026-12-08T05:00:58Z'
+session: wecurosa-1207
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/TIACAD_LANGUAGE_V2.md
+```
+
+V2 section 8 item 1: the tool most missed while writing the v2 models (bounding boxes were printed with throwaway scripts). Agents cannot judge renders, so spatial answers must be text. Include --json.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-42 · Default checks on every exported language piece: valid solid, volume > 0, one solid unless solids= says otherwise, no membrane thinner than 0.05 mm
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [contracts, language, validation, agent-tools]
+created: '2026-12-08T05:00:59Z'
+updated: '2026-12-08T05:00:59Z'
+session: wecurosa-1207
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/TIACAD_LANGUAGE_V2.md
+```
+
+V2 section 8 item 2 and R10. Evidence: pipe_sweep.yaml shipped a 0-volume solid (TCAD-37); a cutter 1 um short of a face leaves a membrane that is still one valid solid with one extra face (measured 2026-12-07), so dropping the 1 mm overshoot needs this check.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
