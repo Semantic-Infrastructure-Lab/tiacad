@@ -403,6 +403,11 @@ export(tray, color="blue")
 
 ### Plan
 
+*Superseded by the phased plan in [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20,
+which adds a loading seam so both formats coexist, converts the production tray model first, and
+covers the incremental build. Open questions 1 and 3 below are answered there by points, marks and
+`may_overlap`. Kept as the original reasoning.*
+
 1. Write the language reference first, from the function table; test it by writing six or more
    varied examples by hand: the three above, an assembly, a revolve and a sweep.
 2. Build the front end into the existing `Part`/registry, exporters, contracts and CLI. These stay;

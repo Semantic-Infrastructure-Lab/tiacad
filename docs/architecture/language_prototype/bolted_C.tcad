@@ -1,0 +1,22 @@
+# T4_bolted_bracket.tiacad in the new language: a bolt through a bracket, placed by marks.
+# The bracket is a component tilted 30 degrees first, so bounds alone could not place the bolt.
+tilt = 30
+head_d = 12
+head_h = 4
+shaft_d = 5.6
+shaft_len = 20
+
+parts = use("bracket_part.tcad")
+bracket = rotate(parts.bracket, x=tilt, about=[0, 0, 0])
+hole = rotate(parts.hole, x=tilt, about=[0, 0, 0])        # the cutter, kept for the coaxial check
+
+head = cylinder(d=head_d, length=head_h, base=[0, 0, 0])
+shaft = cylinder(d=shaft_d, length=shaft_len, base=[0, 0, -shaft_len])
+bolt = rotate(head + shaft, x=tilt, about=[0, 0, 0])      # keeps head's marks: base, top
+bolt_in = place(bolt, bolt.base, to=bracket.hole_top)     # head seated on the hole
+
+expect(bracket, volume=6973.805, solids=1)
+expect(coaxial(bolt_in, hole))
+expect(clearance(bolt_in, bracket), max=0)                # the head touches the bracket
+expect(no_overlap(bolt_in, bracket))                      # and nothing passes through it
+export(bracket, bolt_in)

@@ -13,7 +13,8 @@ beth_weight: 2.0
 
 # TiaCAD language specification
 
-**Status: draft, 2026-12-07. Not implemented.** This replaces the YAML format once the plan at the
+**Status: draft, 2026-12-07 (marks, relation contracts and the phased plan added the same day). Not
+implemented.** This replaces the YAML format once the plan at the
 end is carried out; until then [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes what
 `tiacad` actually reads. The reasons and the measurements behind this design are in
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md). Every feature
@@ -100,6 +101,7 @@ export(inlay, color="white")
 | Number | `12`, `0.5`, `9.5in`, `W / 2` | |
 | String | `"49"`, `"Liberation Sans"` | |
 | Point | `[x, y, z]`, `point(x, y, z)`, `piece.center` | `+`/`-` work element by element; `*` and `/` by a number; `.x .y .z` read a component. Indexing (`p[0]`) is an error that suggests `.x`. *(prototyped)* |
+| Mark | `bracket.hole_top`, `bolt.base` | a named point carried by a piece; reads as a point (section 7.1) *(prototyped)* |
 | Axis | `X`, `+Y`, `-Z` | a direction; also an edge selector (section 10) |
 | Plane | `XY`, `XZ`, `YZ`, `face(piece, side)` | where a profile is drawn (section 8) |
 | Profile | `rect(...)`, `circle(...)`, ... | a 2D region; joins with `+` and `-` |
@@ -137,7 +139,7 @@ Every piece answers, from its bounding box:
 | `.center .min .max` | points |
 
 *(prototyped)* Bounds are of the piece as built, so `hollow.z1` is the top of the hollowed shape,
-including anything joined to it.
+including anything joined to it. A piece also answers its marks by name (section 7.1).
 
 ### 6.3 Joins
 
@@ -161,6 +163,7 @@ Joins of pieces that only touch (share a face) fuse into one solid; no overlap a
 |---|---|
 | `move(p, x=, y=, z=)` or `move(p, by=point)` | translate *(prototyped)* |
 | `place(p, x0= or x1= or cx=, y0= or y1= or cy=, z0= or z1= or cz=)` | move so the named bounds land on these values; at most one per axis; axes not named stay *(prototyped)* |
+| `place(p, point, to=target)` | move so `point` (usually one of `p`'s marks) lands on `target` (usually another piece's mark) *(prototyped)* |
 | `rotate(p, x= or y= or z=angle, about=point)` | rotate about one world axis; `about` defaults to the piece's own centre *(prototyped)* |
 | `mirror(p, x= or y= or z=value)` | the reflection only, across the plane x=value (or y, z). Keep both with `p + mirror(p, x=...)` *(prototyped)* |
 | `copies(p, count=, step=point)` | a row: `count` copies, each `step` further *(prototyped)* |
@@ -177,8 +180,45 @@ pcb    = place(board, cx=0, cy=0, z0=standoffs.z1)               # stacked
 ```
 
 These replace the `constraints:` section (flush, offset, coaxial and tangent, all axis-aligned in
-every existing use), named reference points and `align_to_face`. Placement against a face of a
-rotated part, which bounds can't express, is out of scope for the first version (section 15).
+every existing use), named reference points and `align_to_face`. Bounds are axis-aligned, so once a
+part is rotated they describe its box, not its faces; marks (7.1) cover that case for positions.
+Matching orientation to a face of a rotated part is out of scope for the first version (section 15).
+
+### 7.1 Marks: points that travel with a piece *(prototyped)*
+
+Bounds answer "where is this piece's box". Reusable parts also need "where is *this hole*", and the
+answer has to survive the part being moved, rotated or mirrored by whoever uses it. A mark is a
+named point attached to a piece:
+
+```python
+# bracket_part.tiacad: the component names its attachment point
+body    = box(size=[30, 30, 8])
+hole    = cylinder(d=6, length=12)
+bracket = mark(body - hole, hole_top=[0, 0, body.z1])
+
+# assembly.tiacad: tilt the bracket, then seat a bolt on its hole
+parts   = use("bracket_part.tiacad")
+bracket = rotate(parts.bracket, x=30, about=[0, 0, 0])
+bolt    = rotate(head + shaft, x=30, about=[0, 0, 0])
+bolt_in = place(bolt, bolt.base, to=bracket.hole_top)
+expect(coaxial(bolt_in, rotate(parts.hole, x=30, about=[0, 0, 0])))
+```
+
+Rules:
+
+- `mark(p, name=point, ...)` returns `p` with those marks added. A mark name may not be a bound name
+  (`cx`, `z1`, ...) or repeat one `p` already has.
+- `move`, `place`, `rotate`, `mirror`, `fillet`, `chamfer` and `shell` carry marks with the piece.
+- **A join keeps the left operand's marks.** `a - b + c` is a changed `a`, so it answers `a`'s marks;
+  `b`'s and `c`'s are dropped. To keep a mark from the right side, mark the result again.
+- `copies()` keeps no marks, because every copy would carry the same names. Mark the result if needed.
+- `cylinder` and `cone` are marked `base` and `top` (the centres of their end faces), which also
+  gives them an axis for `coaxial()`.
+- Reading a mark gives a point, which a later `move` of the piece does not change: `bolt.base` is
+  where the base is *now*.
+
+Marks give position, not orientation. A part rotated to meet an inclined face is still rotated by
+an explicit `rotate`; `attach()` (section 15) is the later answer to that.
 
 ## 8. Profiles
 
@@ -206,6 +246,7 @@ Every named plane extrudes toward the positive third axis. This removes today's 
 | `circle(plane, d= or r=, center=)` | *(prototyped)* |
 | `ellipse(plane, rx=, ry=, center=, rotation=)` | |
 | `ngon(plane, sides=, d=, center=)` | regular polygon, `d` across corners |
+| `slot(plane, start=[x,y], end=[x,y], d=)` | a stadium: two half-circles of diameter `d` joined by straight sides (slotted holes, cable passes) |
 | `polygon(plane, [x,y], [x,y], ...)` | closed automatically *(prototyped)* |
 | `path(plane, start=[x,y], line(to), arc(through, to), ...)` | lines and arcs |
 | `text(plane, "string", size=, font=, style=, center=)` | *(prototyped)* |
@@ -236,7 +277,12 @@ engraved = cube - extrude(text(face(cube, +Z), "TOP", size=6), -1)   # cut 1 mm 
 | `fillet(p, r=, edges=all)` | round edges *(prototyped)* |
 | `chamfer(p, d=, edges=all)` | bevel edges *(prototyped)* |
 | `shell(p, t=, open=[side, ...])` | hollow to wall `t`, leaving the listed sides open |
+| `offset(p, d)` | grow the piece by `d` on every surface (negative shrinks): clearance envelopes, thickened skins |
 | `hull(p, q, ...)` | convex hull *(prototyped)* |
+
+Hardware holes (counterbore, countersink, heat-set insert pocket) are `std/` components that export
+a cutter piece with a `top` mark, not primitives: `plate - place(m3.counterbore, m3.counterbore.top,
+to=plate_hole)`.
 
 A feature returns a new piece; its input is unchanged, so `outside` and `fillet(outside, ...)` both
 stay available.
@@ -265,7 +311,14 @@ table = top + legs.leg
 
 `use(path, **parameters)` builds another model with those parameter overrides and returns its
 names. *(prototyped)* A component is a value: use it once, then place and copy it like any piece.
-This replaces one import per instance. Paths: `std/...` for the bundled library, `./` or `../` for
+This replaces one import per instance. A namespace's names include its own `use()` namespaces, so
+`fc.bin_a.sticker_bin` reaches into a component of a component (today's `fit_check_clearance.yaml`
+does this).
+
+**A component's interface is its names and its marks.** Mark the places a user attaches to (hole
+tops, mounting faces, shaft ends) so callers write `place(part, part.mount, to=...)` instead of
+re-deriving the component's internal coordinates. Changing a component's mark is a breaking change
+to every model that uses it, so the `std/` library documents its marks next to its parameters. Paths: `std/...` for the bundled library, `./` or `../` for
 files relative to the model, `github:user/repo/path@branch` for remote files (cached, as today).
 
 ## 12. Output
@@ -299,6 +352,24 @@ expressions over the model's own parameters: a contract computed from the formul
 whatever those formulas do (TCAD-12). `tiacad check` warns when an `expect` value refers to a
 parameter. *(volume, bbox and solids prototyped)*
 
+**Relations between pieces** are written as a check inside `expect`. These carry over today's
+`relations:` and `no_overlap:` contract keys (`testing/contracts.py`), which 11 models use,
+including the sticker drawer's `fit_check.yaml` and `fit_check_clearance.yaml`:
+
+```python
+expect(coaxial(bolt_in, hole))                        # axes on one line (pieces with base/top marks)
+expect(clearance(divider, bin), min=0.2, max=0.2)     # true minimum distance between solids
+expect(clearance(bolt_in, bracket), max=0)            # touching
+expect(no_overlap(bolt_in, bracket))                  # no shared volume
+expect(flush(face(base, +Z), face(top, -Z), gap=0))   # two faces facing each other, gap apart
+```
+
+`tol=` overrides the default tolerance (0.01 mm for lengths, 0.5 mm³ for volumes). A relation is
+only valid inside `expect`; binding one to a name is an error. `flush` uses `face()`, which is a
+bounding-box face, so on rotated pieces use `coaxial`, `clearance` and `no_overlap` instead.
+*(prototyped: all five; on the tilted bolted bracket a 0.5 mm off-axis bolt, a shaft wider than its
+hole and a bolt shifted 1 mm all fail, and the correct one passes)*
+
 ## 14. Errors
 
 Every error names the file and line. Examples from the prototype:
@@ -322,7 +393,7 @@ Python's own syntax errors are reported in this form too, not as Python tracebac
 | Loops, `if`, functions, `import` | `copies()`, parameters, `use()` | rule 6; add only when a real model needs it |
 | Indexing `p[0]` | `.x .y .z` | readable, checkable |
 | Reassigning a name | a new name | rule 1 |
-| Placement against faces of rotated parts | bounds and `rotate` | no current model needs it; first candidate for a later version (`attach(p, to=face(...))`) |
+| Orienting a part to a face of a rotated part | marks for position, `rotate` for orientation | no current model needs it; first candidate for a later version (`attach(p, to=face(...))`) |
 | Constraint solving | `place()` | every existing constraint is an axis-aligned relation |
 | Sketches as a separate section | profiles as values | one kind of thing: a named value |
 
@@ -336,7 +407,8 @@ Python's own syntax errors are reported in this form too, not as Python tracebac
 | `parameters:` vs top-level dimensions | labelled keyword arguments only |
 | `type: boolean` + `operation:` + `base`/`subtract`/`inputs` | `+`, `-`, `&` |
 | `type: transform`, part `translate:`/`transforms:` | `move`, `rotate`, `place` |
-| `references:`/`anchors:`, auto anchors (`face_top`) | bounds (`.z1`), `face(p, +Z)` |
+| `references:`/`anchors:`, auto anchors (`face_top`) | bounds (`.z1`), `face(p, +Z)`, marks (`mark()`) |
+| auto axes (`axis_z`) of cylinders | the `base`/`top` marks |
 | `constraints:` | `place()` |
 | `type: pattern` (linear, circular, grid), `{pattern: name}` | `copies()`; the result is one piece |
 | `sketches:` + `type: extrude/revolve/sweep/loft` | profile values + `extrude`/`revolve`/`sweep`/`loft` |
@@ -349,6 +421,7 @@ Python's own syntax errors are reported in this form too, not as Python tracebac
 | `imports:` (one per instance) | `use()` once, then place and copy |
 | `export: default_part` | `export(...)` |
 | `expect:` | `expect(...)` statements |
+| `expect: relations:` (`flush`, `coaxial`, `clearance`), `no_overlap:` | `expect(flush(...))`, `expect(coaxial(...))`, ... |
 | `metadata:` | the first-line string |
 | `${...}` and its quoting | plain expressions |
 
@@ -364,7 +437,7 @@ The commands stay: `build`, `check`, `verify`, `section`, `render`, `audit`, `wa
 
 ## 18. Evidence
 
-Fifteen models were written in this language and built by the prototype, against today's builds:
+Sixteen models were written in this language and built by the prototype, against today's builds:
 
 | Model | Today -> new (tokens) | Result |
 |---|---|---|
@@ -378,30 +451,99 @@ Fifteen models were written in this language and built by the prototype, against
 | Hull | | 40,768.794 exact |
 | Text on three faces | | volume exact; labels on their faces (today's hang off the cube, TCAD-37) |
 | Bent pipe (sweep) | | valid 565.487 mm³ pipe; today's builds an empty solid |
+| Bolted bracket (component, marks, relations), tilted 30° | | bracket 6,973.805 exact; bolt seated by mark; 4 relation checks pass, and the 3 broken variants fail |
 | Constraints, units, M3 standoff and screw | | as specified |
 
 ## 19. Open decisions
 
+Each has a recommended answer; Scott confirms or overrides before phase 1 starts.
+
 1. **Profile `center=` on a face plane.** Coordinates are relative to the face centre. That reads
    well for labels but differs from named planes, whose origin is the world origin.
+   *Recommend: keep the face centre.* Labels are the main use, and the rule is one sentence.
 2. **`shell(open=...)` with separate wall and floor thickness** (TCAD-31). OCCT supports one
    thickness; per-face thickness needs checking, or a container stays two boxes.
+   *Recommend: one thickness in version 1.* `box - box` already says wall and floor plainly, as the
+   rim tray shows.
 3. **Bounds of rotated pieces** are axis-aligned boxes, so they grow under rotation. That is
-   correct for "what does it touch", but `place()` on a rotated piece can surprise. Keep it, and
-   document it.
+   correct for "what does it touch", but `place()` on a rotated piece can surprise.
+   *Recommend: keep it and document it;* marks (7.1) are the tool for rotated parts.
 4. **Whether `std/` hardware models keep their names** (`standoff`, `shaft`) or each exports one
    conventional name (`part`).
+   *Recommend: keep descriptive names,* plus documented marks (section 11). One component may
+   export several useful pieces (a screw and its clearance cutter).
+5. **What a union does with marks.** Keeping only the left operand's marks is predictable but drops
+   the right side's. The alternative is to merge both and make a name clash an error.
+   *Recommend: left only (as prototyped).* It matches reading `a - b + c` as "a, changed", and
+   re-marking is one line.
 
 ## 20. Implementation plan
 
-1. **Front end:** parser, checker and evaluator producing the existing `Part` objects, so exporters,
-   3MF colour handling, contracts, `section`, `render` and the CLI keep working. Start from
-   `proto_c.py`'s structure; the function table drives keyword checking, error hints and the
-   generated reference.
-2. **Converter** from YAML, checked per file by volume and bounding box against today's build. It
-   converts what it can and lists what needs a hand rewrite (expected: the anchor and constraint
-   demos, and the examples in TCAD-37, which are fixed rather than carried over).
-3. **Switch:** convert all 151 model files and the 35 test files with inline YAML, regenerate
-   goldens only where TCAD-37 changes geometry, then delete the YAML parser and its builders.
-4. **Docs:** this spec becomes `docs/user/LANGUAGE_REFERENCE.md`, replacing YAML_REFERENCE; the
-   tutorial, examples guide and glossary are rewritten.
+### 20.1 What stays and what is replaced
+
+The YAML parser is one of two layers. About 37 modules outside `tiacad_core/parser/` (the CLI
+commands, `watcher.py`, `debug_bundle.py`, `testing/contracts.py`, `testing/differential.py`,
+`visual/trust_renderer.py`, `dag/`, and scripts such as `tray_batch.py`, `trust_render.py` and
+`validate_examples.py`) read a `TiaCADDocument` or YAML directly. So the new front end produces a
+**`TiaCADDocument`**, not just `Part`s:
+
+| Field | From the new language |
+|---|---|
+| `parts` (registry) | every named piece, so `-p NAME`, `measure` and render work on any name |
+| `parameters`, `metadata` | top-level literals; the first-line string |
+| `export_config` | the `export(...)` statements, with colours and materials |
+| `expect` | the `expect(...)` statements, including relations |
+| `references` | marks, as named points, so `measure` and trust renders can show them |
+| `graph` | the name dependency graph, read straight from the AST (each name is defined once, so its inputs are the names its expression uses) |
+| `line_tracker`, source text | line numbers from `ast`, for errors and trust-render annotations |
+| `operations` | the YAML-shaped dict some callers read; those callers move to `parts` and `graph` in phase 1 |
+
+**Stays:** `Part`/`PartRegistry`, the geometry backends, exporters and 3MF colour handling, the
+contract measurements, printability and section probes, validation rules, renders, the slicing
+scripts. **Replaced:** `parser/` (about 10,200 lines of builders, resolvers and YAML line tracking)
+and the YAML-only parts of `dag/graph_builder.py`.
+
+### 20.2 Phases
+
+Each phase ends with the full test suite green and the sticker-tray production path working.
+
+0. **Finish the prototype** where a real model will hit a gap first: `shell`, `path` (line/arc),
+   `offset`, `slot`; then the trivial ones (`cone`, `torus`, `ngon`, `ellipse`). Translate
+   `lego_brick_2x1.yaml` (patterns, the largest generic model) and `fit_check.yaml` (nested
+   components, 4 `no_overlap` pairs, clearance) as two more goldens. Settle section 19.
+1. **One loading seam.** Add `load_model(path, overrides) -> TiaCADDocument` that picks the front end
+   by file content, and move every caller in 20.1 onto it, plus `parts`/`graph` instead of
+   `operations`. No behaviour change; YAML still loads. This is what lets the two formats coexist
+   during migration instead of a one-shot switch.
+2. **Front end** in `tiacad_core/language/`: parser, checker, evaluator, built from `proto_c.py`'s
+   structure. One function table drives keyword checking, did-you-mean errors and the generated
+   reference. Contracts route the new relations to the existing `_check_clearance`/`_check_no_overlap`
+   measurements. Its tests are the prototype goldens (volume, bbox, solids per model).
+3. **Production first.** Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
+   becomes one tray model, closing TCAD-36). `tray_batch.py` builds `-p sticker_tray` and
+   `-p number_inlay` with `--set number=N`, so those names and that parameter are its interface and
+   must not change. Accept when a batch of trays matches today's STLs by volume and bbox.
+4. **Incremental build.** Build `watch`, `debug` and the build cache on the AST graph: an edit
+   rebuilds the changed name and the names downstream of it.
+5. **Converter and migration.** A converter handles the mechanical majority (parameters, primitives,
+   booleans, translates, patterns, sketches); the anchor, constraint and `align_to_face` demos and
+   the TCAD-37 examples are rewritten by hand (TCAD-37 fixed, not carried over). Every file is
+   accepted by the comparison harness: same volume and bbox as today, and its contracts pass. Then
+   the 35 test files with inline YAML (`test_parser/` mostly retires with the parser; the rest are
+   rewritten), and goldens are regenerated only where TCAD-37 changes geometry.
+6. **Remove YAML.** Delete `parser/`, the YAML branch of `load_model`, `tiacad-schema.json` and
+   `utils/yaml_context.py`. Keep a one-release `tiacad convert` command for anyone with private YAML
+   models.
+7. **Docs.** This spec becomes `docs/user/LANGUAGE_REFERENCE.md`, generated in part from the function
+   table, replacing YAML_REFERENCE. Rewrite TUTORIAL, EXAMPLES_GUIDE and GLOSSARY, and update the
+   project card's syntax traps (most of them disappear).
+
+### 20.3 Risks
+
+- **Scope.** Phases 1 to 5 are the bulk, and the converter is easy to over-build; hand rewrites are
+  cheaper for anything a converter can't do in an afternoon.
+- **Hidden YAML coupling.** Phase 1 finds it before anything breaks, which is why it comes first.
+- **Speed.** Every name is built eagerly. The rim tray builds in seconds; if a large model is slow,
+  build only what exports, expects and `-p` need.
+- **Breaking public users.** The repo is public; the `convert` command and a CHANGELOG milestone
+  cover anyone outside.

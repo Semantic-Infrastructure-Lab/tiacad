@@ -29,8 +29,10 @@ Canonical near-term architecture plan:
 **[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md)** (draft, not implemented)
 
 Specification of the planned replacement for the YAML format: a small text language of named
-pieces joined with `+ - &`, placed by bounds (`place(p, z0=base.z1)`), with contracts and
-assembly checks in the file. Read before any work on the language or the converter.
+pieces joined with `+ - &`, placed by bounds (`place(p, z0=base.z1)`) or by marks that travel with
+a component (`place(bolt, bolt.base, to=bracket.hole_top)`), with contracts, relation checks and
+assembly checks in the file. Section 20 is the phased implementation plan. Read before any work on
+the language or the converter.
 
 **[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md)**
 

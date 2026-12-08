@@ -2,7 +2,9 @@
 
 Only ast.parse is used from Python; nothing is exec'd. Proves the syntax can be checked
 (unknown names and keywords, with line numbers) and compiles to the same geometry as the
-YAML models. See ../TIACAD_LANGUAGE_SPEC.md for the language this approximates.
+YAML models. Pieces carry marks (named points that follow transforms), and expect() takes
+relation checks (coaxial, clearance, no_overlap, flush). See ../TIACAD_LANGUAGE_SPEC.md for the
+language this approximates.
 
     env -u PYTHONPATH .venv/bin/python docs/architecture/language_prototype/proto_c.py FILE.tcad ...
 """
@@ -61,18 +63,29 @@ ALL = Selector(None)
 
 
 class Piece:
-    def __init__(self, shape):
+    """A solid plus its marks: named points that move, rotate and mirror with it.
+    A join keeps the left operand's marks (the result is a changed `a`); copies() keeps none."""
+    def __init__(self, shape, marks=None):
         if isinstance(shape, cq.Workplane):
             vals = shape.vals()
             shape = vals[0] if len(vals) == 1 else cq.Compound.makeCompound(vals)
         self.shape = shape
+        self.marks = dict(marks or {})          # name -> cq.Vertex, transformed with the shape
 
     def bb(self): return self.shape.BoundingBox()
     def wp(self): return cq.Workplane().add(self.shape)
-    def __add__(self, o): return Piece(self.wp().union(o.wp()))
-    def __sub__(self, o): return Piece(self.wp().cut(o.wp()))
-    def __and__(self, o): return Piece(self.wp().intersect(o.wp()))
-    def moved(self, v): return Piece(self.shape.translate(Point(v).vec()))
+    def __add__(self, o): return Piece(self.wp().union(o.wp()), self.marks)
+    def __sub__(self, o): return Piece(self.wp().cut(o.wp()), self.marks)
+    def __and__(self, o): return Piece(self.wp().intersect(o.wp()), self.marks)
+    def moved(self, v):
+        t = Point(v).vec()
+        return Piece(self.shape.translate(t), {k: m.translate(t) for k, m in self.marks.items()})
+    def turned(self, c, axis, angle):
+        return Piece(self.shape.rotate(c, c + axis, angle),
+                     {k: m.rotate(c, c + axis, angle) for k, m in self.marks.items()})
+    def mark(self, name):
+        v = self.marks[name].Center()
+        return Point((v.x, v.y, v.z))
 
 
 BOUNDS = {'x0': 'xmin', 'x1': 'xmax', 'y0': 'ymin', 'y1': 'ymax', 'z0': 'zmin', 'z1': 'zmax',
@@ -87,6 +100,7 @@ def bound(piece, name):
     if name == 'center': return Point((b.center.x, b.center.y, b.center.z))
     if name == 'min': return Point((b.xmin, b.ymin, b.zmin))
     if name == 'max': return Point((b.xmax, b.ymax, b.zmax))
+    if name in piece.marks: return piece.mark(name)
     raise KeyError(name)
 
 
@@ -171,7 +185,22 @@ def cylinder(length, d=None, r=None, axis=Z, center=None, base=None):
     r = r if r is not None else d / 2
     ax = axis.vec()
     start = Point(base).vec() if base is not None else Point(center or (0, 0, 0)).vec() - ax * (length / 2)
-    return Piece(cq.Solid.makeCylinder(r, length, start, ax))
+    return Piece(cq.Solid.makeCylinder(r, length, start, ax), _axis_marks(start, start + ax * length))
+
+
+def _axis_marks(start, end):
+    """Cylinders and cones are marked at the centres of both end faces: `base` and `top`."""
+    return {'base': cq.Vertex.makeVertex(*start.toTuple()), 'top': cq.Vertex.makeVertex(*end.toTuple())}
+
+
+def mark(piece, **points):
+    """Name points on a piece. They follow it through move, place, rotate, mirror and features."""
+    for k in points:
+        if k in BOUNDS or k in ('cx', 'cy', 'cz', 'center', 'min', 'max'):
+            raise ModelError(f"'{k}' is a bound name; pick another mark name")
+        if k in piece.marks: raise ModelError(f"the piece already has a mark '{k}'")
+    new = {k: cq.Vertex.makeVertex(*Point(v)) for k, v in points.items()}
+    return Piece(piece.shape, {**piece.marks, **new})
 
 
 def sphere(d=None, r=None, center=(0, 0, 0)):
@@ -190,21 +219,28 @@ def copies(piece, count=None, step=None, around=None, center=(0, 0, 0), at=None)
     out = shapes[0]
     for s in shapes[1:]:
         out = out + s
-    return out
+    return Piece(out.shape)          # each copy would carry the same mark names, so keep none
 
 
 def mirror(piece, x=None, y=None, z=None):
     [(plane, at)] = [(p, v) for p, v in (('YZ', x), ('XZ', y), ('XY', z)) if v is not None]
     base = [0, 0, 0]; base['YZ XZ XY'.split().index(plane)] = at
-    return Piece(piece.wp().mirror(plane, tuple(base)))
+    return Piece(piece.wp().mirror(plane, tuple(base)),
+                 {k: m.mirror(plane, tuple(base)) for k, m in piece.marks.items()})
 
 
 def move(piece, x=0, y=0, z=0, by=None):
     return piece.moved(by if by is not None else (x, y, z))
 
 
-def place(piece, x0=None, x1=None, cx=None, y0=None, y1=None, cy=None, z0=None, z1=None, cz=None):
-    """Move a piece so the named bounds land on the given values (at most one per axis)."""
+def place(piece, point=None, to=None, x0=None, x1=None, cx=None, y0=None, y1=None, cy=None, z0=None, z1=None, cz=None):
+    """Move a piece so the named bounds land on the given values (at most one per axis),
+    or so `point` (usually one of its marks) lands on `to`."""
+    if (point is None) != (to is None): raise ModelError("place(): give a point and to= together")
+    if point is not None:
+        if any(v is not None for v in (x0, x1, cx, y0, y1, cy, z0, z1, cz)):
+            raise ModelError("place(): use either point/to or bounds, not both")
+        return piece.moved(Point(to) - Point(point))
     shift = []
     for axis, opts in (('x', (('x0', x0), ('x1', x1), ('cx', cx))), ('y', (('y0', y0), ('y1', y1), ('cy', cy))),
                        ('z', (('z0', z0), ('z1', z1), ('cz', cz)))):
@@ -218,7 +254,7 @@ def place(piece, x0=None, x1=None, cx=None, y0=None, y1=None, cy=None, z0=None, 
 def rotate(piece, x=None, y=None, z=None, about=None):
     [(axis, angle)] = [(a, v) for a, v in ((X, x), (Y, y), (Z, z)) if v is not None]
     c = Point(about if about is not None else bound(piece, 'center')).vec()
-    return Piece(piece.shape.rotate(c, c + axis.vec(), angle))
+    return piece.turned(c, axis.vec(), angle)
 
 
 def _edges(piece, edges):
@@ -228,8 +264,48 @@ def _edges(piece, edges):
     return wp
 
 
-def fillet(piece, r, edges=ALL): return Piece(_edges(piece, edges).fillet(r))
-def chamfer(piece, d, edges=ALL): return Piece(_edges(piece, edges).chamfer(d))
+def fillet(piece, r, edges=ALL): return Piece(_edges(piece, edges).fillet(r), piece.marks)
+def chamfer(piece, d, edges=ALL): return Piece(_edges(piece, edges).chamfer(d), piece.marks)
+
+
+# ---- relations: only inside expect(...) ------------------------------------------------------
+
+class Relation:
+    def __init__(self, kind, measure): self.kind, self.measure = kind, measure
+
+
+def _axis(piece, fn):
+    if 'base' not in piece.marks or 'top' not in piece.marks:
+        raise ModelError(f"{fn}() needs pieces with an axis (marks 'base' and 'top'), such as cylinders")
+    return piece.mark('base').vec(), (piece.mark('top') - piece.mark('base')).vec().normalized()
+
+
+def coaxial(a, b):
+    """Measures how far b's axis is from a's: 0 when the axes are the same line."""
+    def m():
+        pa, da = _axis(a, 'coaxial'); pb, db = _axis(b, 'coaxial')
+        off = (pb - pa) - da * (pb - pa).dot(da)
+        return max(off.Length, da.cross(db).Length)
+    return Relation('coaxial', m)
+
+
+def clearance(a, b):
+    """The smallest distance between the two solids."""
+    return Relation('clearance', lambda: a.shape.distance(b.shape))
+
+
+def no_overlap(a, b):
+    """The volume the two solids share."""
+    return Relation('no_overlap', lambda: a.shape.intersect(b.shape).Volume())
+
+
+def flush(f, g, gap=0):
+    """Two faces face each other `gap` apart: gives how far they are from that."""
+    def m():
+        if f.out.dot(g.out) > -0.999: return float('inf')     # not facing each other
+        dist = (g.plane.origin - f.plane.origin).dot(f.out)
+        return abs(dist - gap)
+    return Relation('flush', m)
 def parallel(axis): return Selector('|' + axis.name)
 
 
@@ -295,7 +371,9 @@ def hull(*pieces):
 
 
 FUNCS = {f.__name__: f for f in (box, cylinder, sphere, copies, mirror, move, place, rotate, fillet, chamfer,
-                                 parallel, polygon, rect, circle, text, extrude, revolve, sweep, loft, hull, face)}
+                                 parallel, polygon, rect, circle, text, extrude, revolve, sweep, loft, hull, face,
+                                 mark, coaxial, clearance, no_overlap, flush)}
+RELATIONS = ('coaxial', 'clearance', 'no_overlap', 'flush')
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
         'cos': lambda a: math.cos(math.radians(a)), 'atan': lambda v: math.degrees(math.atan(v)),
         'sqrt': math.sqrt, 'min': min, 'max': max, 'abs': abs, 'round': round,
@@ -337,6 +415,7 @@ def run(path, overrides=None):
         fail(n, f"unknown {what} '{name}'" + (f"; did you mean '{near[0]}'?" if near else ""))
 
     def check_kw(n, name, fn, kw):
+        if fn.__code__.co_flags & 0x08: return        # **names: mark() takes any mark name
         for k in kw:
             if k not in signature(fn):
                 near = difflib.get_close_matches(k, signature(fn), 1)
@@ -402,12 +481,15 @@ def run(path, overrides=None):
             if name in env: fail(st, f"'{name}' is already defined (line {lines[name]})")
             if name in CONST or name in FUNCS: fail(st, f"'{name}' is a built-in name")
             env[name] = overrides.pop(name) if name in overrides else ev(st.value)
+            if isinstance(env[name], Relation): fail(st, f"{env[name].kind}() is a check; use it inside expect(...)")
             lines[name] = st.lineno
         elif call is not None and getattr(call.func, 'id', '') == 'export':
             opts = {k.arg: ev(k.value) for k in call.keywords}
             exports.extend((a.id if isinstance(a, ast.Name) else '?', ev(a), opts) for a in call.args)
         elif call is not None and getattr(call.func, 'id', '') == 'expect':
-            checks.append((st.lineno, call.args[0].id, ev(call.args[0]), {k.arg: ev(k.value) for k in call.keywords}))
+            target = call.args[0]
+            label = target.id if isinstance(target, ast.Name) else ast.unparse(target)
+            checks.append((st.lineno, label, ev(target), {k.arg: ev(k.value) for k in call.keywords}))
         else:
             fail(st, f"{type(st).__name__} is not part of the language")
     if overrides:
@@ -425,6 +507,18 @@ def report(path):
               f"  z {bb.zmin:.2f}..{bb.zmax:.2f}  solids {len(p.shape.Solids())}  valid {p.shape.isValid()}{extra}")
     for line, name, p, want in env['__checks__']:
         problems = []
+        if isinstance(p, Relation):
+            got = p.measure()
+            if p.kind == 'clearance':
+                if 'min' not in want and 'max' not in want: problems.append("clearance needs min= and/or max=")
+                tol = want.get('tol', 0.01)
+                if 'min' in want and got < want['min'] - tol: problems.append(f"clearance {got:.3f} < min {want['min']}")
+                if 'max' in want and got > want['max'] + tol: problems.append(f"clearance {got:.3f} > max {want['max']}")
+            else:
+                tol = want.get('tol', 0.5 if p.kind == 'no_overlap' else 0.01)
+                if got > tol: problems.append(f"{p.kind} off by {got:.3f}")
+            print(f"  expect line {line} ({name}): " + ("PASS" if not problems else "FAIL " + "; ".join(problems)))
+            continue
         if 'volume' in want and abs(p.shape.Volume() - want['volume']) > 0.0001 * max(1, want['volume']):
             problems.append(f"volume {p.shape.Volume():.3f} != {want['volume']}")
         if 'bbox' in want:

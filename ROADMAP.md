@@ -12,7 +12,8 @@ Solver) shipped early; no new feature work is queued. Remaining open items are
 backlog/low with no forcing use case (`tt list`) — see BACKLOG.md.
 
 **Proposed next (Dec 2026, not started):** replace the YAML format with a small text
-language of named pieces joined by `+ - &` and placed by bounds. Draft spec:
+language of named pieces joined by `+ - &`, placed by bounds and by marks (named points that travel
+with a reusable part), with relation contracts in the file. Draft spec and phased plan (section 20):
 [docs/architecture/TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md); evidence:
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md).
 Held for Scott's decision (`tt show TCAD-38`).

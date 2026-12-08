@@ -1,0 +1,9 @@
+# A mounting bracket with one through-hole, marked so a user can attach to it after moving it.
+bracket_w = 30
+bracket_t = 8
+hole_d = 6
+
+body = box(size=[bracket_w, bracket_w, bracket_t])
+hole = cylinder(d=hole_d, length=bracket_t + 4)
+bracket = mark(body - hole, hole_top=[0, 0, body.z1], hole_bottom=[0, 0, body.z0])
+export(bracket)
