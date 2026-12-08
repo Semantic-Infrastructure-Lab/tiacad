@@ -1957,16 +1957,16 @@ notes_next: 11
 - [#10 2026-12-07T21:45:19Z session:collapsing-cargo-1207] Setup done, trays printed, work committed. Plates tracked in TCAD-17.
 
 
-## TASK-TCAD-17 · Numbered sticker trays 49 to about 150: rimmed 1.0 mm tray, 12 per plate, no tower
+## TASK-TCAD-17 · Numbered sticker trays 49 to about 150: rimmed 1.0 mm tray, 15 per plate centred (12 fallback), no tower
 
 ```yaml
 status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T21:46:01Z'
+updated: '2026-12-08T22:27:14Z'
 session: micepebi-1204
-notes_next: 31
+notes_next: 32
 ```
 
 Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine walls. Next: (1) print tray 50 (3 bottom layers, ramp top 4; on the USB stick) and judge the bottom. (2) If good, slice 51-62 as a 12-tray plate with bottom_shell_layers=3; if not, keep 4. No prime tower, no custom purge line. Commands and results: docs/developer/PRINTERS.md.
@@ -2003,6 +2003,7 @@ Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine w
 - [#28 2026-12-08T21:36:36Z session:spectral-fate-1207] 2026-12-08: trays 51-52 printed (Scott: just finished; quality not reported). Trays 53-64 sliced as the first 12-tray rim plate (3x4, 243.5 x 198 mm) from sticker_tray_numbered.tiacad with tray 50's settings (black slot 3, 0.8, inlay 0.56, 1 wall loop at 125%, Arachne, 3 bottom layers): 8h19m, 335.4 g black + 0.25 g white, wall check OK. Placement checked in the G-code: trays X 6.5-249.5, Y 19.4-216.8; the purge line is X 216-256 at Y 0, so 19 mm clear. printing/out/trays_053-064_rim465_08black_bot3/sliced/plate_1.gcode. Not yet on the stick.
 - [#29 2026-12-08T21:43:57Z session:spectral-fate-1207] 15 per plate is now possible: --center-on-bed (2026-12-08). Trays 53-67 sliced centred: 10h25m, 419 g, 4 mm from the purge line and the back edge, walls OK; unprinted, edges untested. Same minutes per tray as 12 (41.7 vs 41.6). tray_batch now refuses any plate within 3 mm of the purge line.
 - [#30 2026-12-08T21:46:01Z session:spectral-fate-1207] 2026-12-08: Scott chose 15. trays_053-067_15PLATE_RIM_BLACK_slot3_08_bot3.gcode on the stick (cmp OK; from printing/out/trays_053-067_rim465_08black_bot3_15c/), stick unmounted. 10h25m, 419 g black. Watch: first layer of the front-right tray beside the purge line (about 2.5 mm of plastic gap) and adhesion 4 mm from the front and back edges. The 12-tray slice (trays_053-064_rim465_08black_bot3) stays as the fallback. Result pending.
+- [#31 2026-12-08T22:27:14Z session:spectral-fate-1207] 2026-12-08: 53-67 first layer OK, the purge strip did not touch the front-right tray (Scott). Finished-plate result pending; also still unreported: how 51-52 look. Next after a good result: 68-82 the same way (--first 68 --count 15 --center-on-bed).
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
@@ -2034,14 +2035,15 @@ priority: low
 effort: 30m
 tags: [cli, text]
 created: '2026-12-07T20:29:03Z'
-updated: '2026-12-08T04:02:54Z'
+updated: '2026-12-08T22:27:14Z'
 session: gelisisu-1204
-notes_next: 2
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T04:02:54Z session:wecurosa-1207] The TiaCAD language front end (tiacad_core/language/) takes --set number=50 as text without quoting; fixing the YAML path is moot if TCAD-38 migration completes. tray_batch.py still quotes for YAML.
+- [#2 2026-12-08T22:27:14Z session:spectral-fate-1207] 2026-12-08: fixed in the TiaCAD language (text() takes str(n); test_number_override_used_as_text, and the production tray takes --set number=53). Not fixed in YAML; this closes when YAML is removed (TCAD-38 phase 6).
 
 
 ## TASK-TCAD-20 · Unknown or misspelled YAML keys are silently ignored, even with --validate-schema
@@ -2291,13 +2293,13 @@ status: backlog
 priority: medium
 tags: [validation, dsl]
 created: '2026-12-07T22:26:11Z'
-updated: '2026-12-08T05:01:25Z'
+updated: '2026-12-08T22:27:14Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-DSL-3
   - TCAD-38
-notes_next: 2
+notes_next: 3
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Rewriting the rim tray, I put the cavity subtraction after the union that added the rim, ribs, ramp and shelf; it would have deleted all four with no warning. Existing checks catch a subtract that removes 0 mm3 (TCAD-UX-7), not one that removes a whole earlier input. Candidate: when a difference's tool fully contains a part that an earlier union in the same chain added, warn and name both operations.
@@ -2305,6 +2307,7 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). Rewriting the rim 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T05:01:25Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207): keep, for language files only. In the language the order is one visible expression (tray = outer - cavity + ramp + ...), but the check is cheap there: warn when a subtract in one expression fully contains a piece an earlier + in the same expression added. Do it with TCAD-42 (default checks), not in the YAML parser.
+- [#2 2026-12-08T22:27:14Z session:spectral-fate-1207] 2026-12-08: partly covered for language models by tiacad describe (TCAD-41): each join step reports a cutter that removes nothing, an addition that adds nothing, and one that floats. A warning in build/check for the 'later boolean removes an earlier feature' case is still open.
 
 
 ## TASK-TCAD-31 · Container idiom: an open box with separate wall and floor thickness
@@ -2473,9 +2476,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T06:40:02Z'
+updated: '2026-12-08T22:27:14Z'
 session: immortal-gargoyle-1207
-notes_next: 10
+notes_next: 11
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2489,6 +2492,7 @@ notes_next: 10
 - [#7 2026-12-08T04:27:46Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207, after /clear): v2 vocabulary written up in docs/architecture/TIACAD_LANGUAGE_V2.md and prototyped in docs/architecture/language_prototype/v2/ (proto_v2.py over the real evaluator; 14 models incl. rim_tray, fit_check, bolted, pcb, lego; 50/50 contracts, volumes exact vs v1; 19 negative models each name the fix). Rules: six side words (front = -Y), labelled sizes (3 of 6 TCAD-37 bugs were [x,y,z] order), same word reads/places/builds, tilt/turn instead of signed rotate (rotate x=+10 leans top to -Y), drill on a real flat face only, world points on sides with the side's coordinate checked (reverses spec 19.1), built-in words may be shadowed (plate 23, base 14, hole 9 model names), hint table for v1/OpenSCAD words, flush cutters (1 um short leaves a valid-solid membrane), inset(p, wall=, floor=, roof=, open=) takes thicknesses only (a position-taking draft was a silent trap). Decisions for Scott: V2 section 10, with confidence per item. Follow-ups: TCAD-39 side-by-side, TCAD-40 port (blocked on Scott), TCAD-41 describe, TCAD-42 default export checks.
 - [#8 2026-12-08T06:14:43Z session:spectral-fate-1207] Version 2 vocabulary ported (TCAD-40 done 2026-12-07). Phase 3 (tray model in the language, tray_batch.py interface -p sticker_tray / -p number_inlay / --set number=N) is unblocked.
 - [#9 2026-12-08T06:40:02Z session:spectral-fate-1207] Phase 3 done 2026-12-07 (spectral-fate-1207, 2564a76): examples/sticker_drawer/sticker_tray_numbered.tiacad is the one tray model and tray_batch.py's default; same solids as sticker_tray_rim.yaml (zero symmetric difference, numbers 1-150, inlay/wall overrides); trays 51-52 re-run: same STL volume/bbox and 55.85 g, slicer estimate +41 s from digit-wall triangulation. Both YAML trays and v2/rim_tray.tiacad deleted. Determinism/embedded-contract gates now load language files. Next: the decision gate (spec 20.2) before phases 4-7; phase-2 tail TCAD-41/42, multi-export 3MF.
+- [#10 2026-12-08T22:27:14Z session:spectral-fate-1207] Phase 5 started 2026-12-08 (spectral-fate-1207), Scott's go: census and plan in docs/architecture/LANGUAGE_MIGRATION.md (149 YAML models: 114 mechanical, 5 imports, 5 face refs, 25 hand); acceptance tool scripts/compare_models.py; converter v0 (TCAD-44) accepts 31/140 buildable. Also this session: tiacad describe (TCAD-41), default export checks (TCAD-42). Decisions open for Scott: volume_tol=, retire feature demos (TCAD-45), multi-axis move.
 
 
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
