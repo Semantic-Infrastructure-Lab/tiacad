@@ -1,0 +1,9 @@
+# Units, points and the extrude rule (every named plane extrudes toward its positive third axis).
+drawer = 9.5in
+gap = 0.016in
+corner = point(1, 2, 3)
+shifted = corner + [0, 0, 10]
+plate = box(min=[0, 0, 0], max=[drawer - 2 * gap, 20, 2])
+fin = extrude(rect(XZ, min=[0, 0], max=[10, 10]), 5)           # XZ: grows toward +Y, y 0..5
+expect(fin, bbox=[10, 5, 10])
+export(plate)

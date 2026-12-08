@@ -368,6 +368,8 @@ apply around and inside the expressions.
 
 ## Recommendation: a small text language of named pieces
 
+The full draft is [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md); this section is the summary that led to it.
+
 Choose **C**. It meets every criterion above. It was shorter in every test, needed no quoting, and
 already gives better errors than the current parser. It also has none of YAML's silent misreads.
 Python's parser gives line and column for free, and the shape is one agents already write well.

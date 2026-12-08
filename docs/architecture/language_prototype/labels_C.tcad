@@ -1,0 +1,8 @@
+# Text embossed on three faces of a cube (text_operation_multi_face.yaml).
+cube = box(size=30)
+labels = (extrude(text(face(cube, +Z), "TOP", size=6), 1)
+          + extrude(text(face(cube, +Y), "FRONT", size=6), 1)
+          + extrude(text(face(cube, +X), "RIGHT", size=6), 1))
+labelled = cube + labels
+engraved = cube - extrude(text(face(cube, +Z), "TOP", size=6), -1)   # negative: into the face
+export(labelled, color="blue")

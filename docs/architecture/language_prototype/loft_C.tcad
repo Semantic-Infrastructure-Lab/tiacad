@@ -1,0 +1,7 @@
+# Square base blending into a round top.
+bottom = 20
+top_r = 10
+height = 15
+transition = loft(rect(XY, center=[0, 0], size=[bottom, bottom]), circle(XY, r=top_r, at=height))
+expect(transition, volume=5371.429, bbox=[20, 20, 15], solids=1)
+export(transition)

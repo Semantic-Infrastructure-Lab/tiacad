@@ -1,0 +1,8 @@
+# The constraint demos, written with place(): flush, offset and coaxial.
+base = box(size=[40, 40, 10])
+shelf = place(box(size=[30, 30, 4]), z0=base.z1)               # flush: shelf bottom on base top
+raised = place(box(size=[30, 30, 4]), z0=base.z1 + 5)          # offset: 5 mm above
+pin = place(cylinder(d=6, length=20), cx=base.cx, cy=base.cy)  # coaxial with the base's centre
+lift = base.z1 - shelf.z0
+expect(shelf, bbox=[30, 30, 4])
+export(base, shelf, may_overlap=[["base", "pin"]])

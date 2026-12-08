@@ -1,7 +1,8 @@
-"""Throwaway prototype: evaluate the candidate text syntax (a Python subset) into CadQuery solids.
+"""Throwaway prototype: evaluate the candidate TiaCAD text language into CadQuery solids.
 
 Only ast.parse is used from Python; nothing is exec'd. Proves the syntax can be checked
-(unknown names/keywords with line numbers) and compiles to the same geometry as the YAML models.
+(unknown names and keywords, with line numbers) and compiles to the same geometry as the
+YAML models. See ../TIACAD_LANGUAGE_SPEC.md for the language this approximates.
 
     env -u PYTHONPATH .venv/bin/python docs/architecture/language_prototype/proto_c.py FILE.tcad ...
 """
@@ -13,18 +14,50 @@ class ModelError(Exception):
     pass
 
 
-class Axis:
-    def __init__(self, name, sign=1):
-        self.name, self.sign = name, sign
+# ---- values -------------------------------------------------------------------------------
 
+class Point(tuple):
+    """A 3D point or offset: [x, y, z] lists are accepted anywhere a Point is."""
+    def __new__(cls, v):
+        v = tuple(float(c) for c in v)
+        if len(v) != 3: raise ModelError(f"a point needs 3 numbers, got {len(v)}")
+        return super().__new__(cls, v)
+    x = property(lambda s: s[0]); y = property(lambda s: s[1]); z = property(lambda s: s[2])
+    def __add__(s, o): return Point(a + b for a, b in zip(s, Point(o)))
+    __radd__ = __add__
+    def __sub__(s, o): return Point(a - b for a, b in zip(s, Point(o)))
+    def __rsub__(s, o): return Point(o) - s
+    def __mul__(s, k): return Point(a * k for a in s)
+    __rmul__ = __mul__
+    def __truediv__(s, k): return Point(a / k for a in s)
+    def __neg__(s): return Point(-a for a in s)
+    def vec(s): return cq.Vector(*s)
+
+
+class Selector:
+    """Edge selector; combine with & (both must hold)."""
+    def __init__(self, expr): self.expr = expr
+    def __and__(self, o): return Selector(f"({self.expr}) and ({_sel(o).expr})")
+    def __rand__(self, o): return _sel(o) & self
+
+
+class Axis:
+    def __init__(self, name, sign=1): self.name, self.sign = name, sign
     def __pos__(self): return self
     def __neg__(self): return Axis(self.name, -self.sign)
     def vec(self): return cq.Vector(*[self.sign if a == self.name else 0 for a in 'XYZ'])
-    def selector(self): return ('>' if self.sign > 0 else '<') + self.name
+    def __and__(self, o): return _sel(self) & o
     def __repr__(self): return ('+' if self.sign > 0 else '-') + self.name
 
 
+def _sel(s):
+    if isinstance(s, Selector): return s
+    if isinstance(s, Axis): return Selector(('>' if s.sign > 0 else '<') + s.name)
+    raise ModelError(f"not an edge selector: {s!r}")
+
+
 X, Y, Z = Axis('X'), Axis('Y'), Axis('Z')
+ALL = Selector(None)
 
 
 class Piece:
@@ -39,66 +72,121 @@ class Piece:
     def __add__(self, o): return Piece(self.wp().union(o.wp()))
     def __sub__(self, o): return Piece(self.wp().cut(o.wp()))
     def __and__(self, o): return Piece(self.wp().intersect(o.wp()))
-    def moved(self, v): return Piece(self.shape.translate(cq.Vector(*v)))
+    def moved(self, v): return Piece(self.shape.translate(Point(v).vec()))
 
 
 BOUNDS = {'x0': 'xmin', 'x1': 'xmax', 'y0': 'ymin', 'y1': 'ymax', 'z0': 'zmin', 'z1': 'zmax',
           'w': 'xlen', 'l': 'ylen', 'h': 'zlen'}
+PIECE_ATTRS = sorted(BOUNDS) + ['cx', 'cy', 'cz', 'center', 'min', 'max']
 
 
 def bound(piece, name):
     b = piece.bb()
     if name in BOUNDS: return getattr(b, BOUNDS[name])
     if name in ('cx', 'cy', 'cz'): return getattr(b.center, name[1])
-    if name == 'center': return [b.center.x, b.center.y, b.center.z]
+    if name == 'center': return Point((b.center.x, b.center.y, b.center.z))
+    if name == 'min': return Point((b.xmin, b.ymin, b.zmin))
+    if name == 'max': return Point((b.xmax, b.ymax, b.zmax))
     raise KeyError(name)
 
 
 class Namespace:
-    def __init__(self, path, env):
-        self.path, self.env = path, env
+    def __init__(self, path, env): self.path, self.env = path, env
+
+
+class Frame:
+    """A sketch plane: origin, in-plane x axis, normal for building faces, and the
+    direction a positive extrude goes (`out`)."""
+    def __init__(self, origin, xdir, normal, out):
+        self.plane = cq.Plane(cq.Vector(*origin), cq.Vector(*xdir), cq.Vector(*normal))
+        self.out = cq.Vector(*out)
+
+    def world(self, p):
+        return self.plane.toWorldCoords((p[0], p[1]))
+
+
+# Named planes: sketch x/y map to the first two letters; a positive extrude goes toward the
+# positive third axis, for every plane (XZ included).
+def named_frame(name, at):
+    if name == 'XY': return Frame((0, 0, at), (1, 0, 0), (0, 0, 1), (0, 0, 1))
+    if name == 'YZ': return Frame((at, 0, 0), (0, 1, 0), (1, 0, 0), (1, 0, 0))
+    if name == 'XZ': return Frame((0, at, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0))
+    raise ModelError(f"unknown plane {name!r}; use XY, XZ, YZ or face(piece, side)")
+
+
+def face(piece, side):
+    """The bounding-box face of `piece` on `side` (+Z, -Y, ...), as a sketch plane centred on it.
+    Sketch x reads left to right seen from outside; sketch y is up (+Z), or +Y on top/bottom faces."""
+    b = piece.bb(); n = side.vec()
+    c = cq.Vector(b.center.x, b.center.y, b.center.z)
+    half = cq.Vector(b.xlen / 2 * n.x, b.ylen / 2 * n.y, b.zlen / 2 * n.z)
+    up = cq.Vector(0, 1, 0) if side.name == 'Z' else cq.Vector(0, 0, 1)
+    return Frame((c + half).toTuple(), up.cross(n).toTuple(), n.toTuple(), n.toTuple())
+
+
+def _frame(plane, at):
+    return plane if isinstance(plane, Frame) else named_frame(plane, at)
 
 
 class Profile:
-    def __init__(self, plane, at, draw=None, text=None):
-        self.plane, self.at, self.draw, self.text = plane, at, draw, text
+    """A 2D region on a frame. Profiles join with + and - like pieces."""
+    def __init__(self, frame, make=None, text=None):
+        self.frame, self.make, self.text = frame, make, text
 
-    def wp(self):
-        return cq.Workplane(self.plane).workplane(offset=self.at)
+    def face(self):
+        if self.text: raise ModelError("text can only be extruded")
+        return self.make()
+
+    def _join(self, o, op):
+        a, b = self, o
+        def make():
+            r = getattr(a.face(), op)(b.face())
+            faces = r.Faces()
+            if len(faces) != 1: raise ModelError("a profile join must leave one region")
+            return faces[0]
+        return Profile(self.frame, make)
+
+    def __add__(self, o): return self._join(o, 'fuse')
+    def __sub__(self, o): return self._join(o, 'cut')
 
 
-def _axis(a):
-    return a if isinstance(a, Axis) else Axis(str(a))
+def _face_from_points(frame, pts):
+    return cq.Face.makeFromWires(cq.Wire.makePolygon([frame.world(p) for p in pts], close=True))
 
 
-# ---- the function table (keyword names are checked against these signatures) ----
+# ---- the function table (keyword names are checked against these signatures) ---------------
 
 def box(min=None, max=None, size=None, center=(0, 0, 0)):
     if size is not None:
-        min = [center[i] - size[i] / 2 for i in range(3)]
-        max = [center[i] + size[i] / 2 for i in range(3)]
-    lo, hi = cq.Vector(*min), cq.Vector(*max)
+        if not isinstance(size, (list, tuple)): size = [size] * 3
+        min = Point(center) - Point(size) / 2; max = Point(center) + Point(size) / 2
+    lo, hi = Point(min), Point(max)
     d = hi - lo
     if d.x <= 0 or d.y <= 0 or d.z <= 0:
-        raise ModelError(f"box min {list(min)} must be below max {list(max)} on every axis")
-    return Piece(cq.Solid.makeBox(d.x, d.y, d.z, lo))
+        raise ModelError(f"box min {list(lo)} must be below max {list(hi)} on every axis")
+    return Piece(cq.Solid.makeBox(d.x, d.y, d.z, lo.vec()))
 
 
 def cylinder(length, d=None, r=None, axis=Z, center=None, base=None):
     r = r if r is not None else d / 2
-    ax = _axis(axis).vec()
-    start = cq.Vector(*base) if base is not None else cq.Vector(*(center or (0, 0, 0))) - ax * (length / 2)
+    ax = axis.vec()
+    start = Point(base).vec() if base is not None else Point(center or (0, 0, 0)).vec() - ax * (length / 2)
     return Piece(cq.Solid.makeCylinder(r, length, start, ax))
+
+
+def sphere(d=None, r=None, center=(0, 0, 0)):
+    r = r if r is not None else d / 2
+    return Piece(cq.Solid.makeSphere(r, Point(center).vec(), angleDegrees1=-90))
 
 
 def copies(piece, count=None, step=None, around=None, center=(0, 0, 0), at=None):
     if at is not None:
         shapes = [piece.moved(v) for v in at]
     elif step is not None:
-        shapes = [piece.moved([s * i for s in step]) for i in range(int(count))]
+        shapes = [piece.moved(Point(step) * i) for i in range(int(count))]
     else:
-        c = cq.Vector(*center)
-        shapes = [Piece(piece.shape.rotate(c, c + _axis(around).vec(), 360.0 * i / count)) for i in range(int(count))]
+        c = Point(center).vec()
+        shapes = [Piece(piece.shape.rotate(c, c + around.vec(), 360.0 * i / count)) for i in range(int(count))]
     out = shapes[0]
     for s in shapes[1:]:
         out = out + s
@@ -111,8 +199,8 @@ def mirror(piece, x=None, y=None, z=None):
     return Piece(piece.wp().mirror(plane, tuple(base)))
 
 
-def move(piece, x=0, y=0, z=0):
-    return piece.moved([x, y, z])
+def move(piece, x=0, y=0, z=0, by=None):
+    return piece.moved(by if by is not None else (x, y, z))
 
 
 def place(piece, x0=None, x1=None, cx=None, y0=None, y1=None, cy=None, z0=None, z1=None, cz=None):
@@ -129,66 +217,106 @@ def place(piece, x0=None, x1=None, cx=None, y0=None, y1=None, cy=None, z0=None, 
 
 def rotate(piece, x=None, y=None, z=None, about=None):
     [(axis, angle)] = [(a, v) for a, v in ((X, x), (Y, y), (Z, z)) if v is not None]
-    c = cq.Vector(*(about if about is not None else bound(piece, 'center')))
+    c = Point(about if about is not None else bound(piece, 'center')).vec()
     return Piece(piece.shape.rotate(c, c + axis.vec(), angle))
 
 
-def fillet(piece, r, edges):
-    return Piece(piece.wp().edges(edges.selector()).fillet(r))
+def _edges(piece, edges):
+    sel = _sel(edges).expr
+    wp = piece.wp().edges(sel) if sel else piece.wp().edges()
+    if not wp.vals(): raise ModelError(f"no edges match {sel}")
+    return wp
 
 
-def chamfer(piece, d, edges):
-    return Piece(piece.wp().edges(edges.selector()).chamfer(d))
+def fillet(piece, r, edges=ALL): return Piece(_edges(piece, edges).fillet(r))
+def chamfer(piece, d, edges=ALL): return Piece(_edges(piece, edges).chamfer(d))
+def parallel(axis): return Selector('|' + axis.name)
 
 
 def polygon(plane, *points, at=0):
-    return Profile(plane, at, lambda wp: wp.polyline([tuple(p) for p in points]).close())
+    f = _frame(plane, at)
+    return Profile(f, lambda: _face_from_points(f, points))
 
 
 def rect(plane, min=None, max=None, center=None, size=None, at=0):
-    if center is None:
-        center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]
-        size = [max[0] - min[0], max[1] - min[1]]
-    return Profile(plane, at, lambda wp: wp.pushPoints([tuple(center)]).rect(*size))
+    f = _frame(plane, at)
+    if center is not None:
+        min = [center[0] - size[0] / 2, center[1] - size[1] / 2]
+        max = [center[0] + size[0] / 2, center[1] + size[1] / 2]
+    pts = [(min[0], min[1]), (max[0], min[1]), (max[0], max[1]), (min[0], max[1])]
+    return Profile(f, lambda: _face_from_points(f, pts))
+
+
+def circle(plane, d=None, r=None, center=(0, 0), at=0):
+    f = _frame(plane, at); r = r if r is not None else d / 2
+    return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.world(center), f.plane.zDir)))
 
 
 def text(plane, s, size, center=(0, 0), at=0, font="Liberation Sans", style="regular"):
-    return Profile(plane, at, text=dict(s=str(s), size=size, center=center, font=font, style=style))
+    return Profile(_frame(plane, at), text=dict(s=str(s), size=size, center=center, font=font, style=style))
 
 
 def extrude(profile, length, taper=0):
-    wp = profile.wp()
+    """Positive length grows along the frame's `out` direction; negative grows the other way."""
+    f = profile.frame
     if profile.text:
         t = profile.text
-        return Piece(wp.center(*t['center']).text(t['s'], t['size'], length, font=t['font'], kind=t['style'],
-                                                  halign='center', valign='center', combine=False))
-    return Piece(profile.draw(wp).extrude(length, taper=taper))
+        sign = 1 if f.out.dot(f.plane.zDir) > 0 else -1
+        wp = cq.Workplane(f.plane).center(*t['center'])
+        return Piece(wp.text(t['s'], t['size'], sign * length, font=t['font'], kind=t['style'],
+                             halign='center', valign='center', combine=False))
+    return Piece(cq.Solid.extrudeLinear(profile.face(), f.out * length, taper=taper))
 
 
-LOCAL_AXIS = {('XZ', 'X'): (1, 0), ('XZ', 'Z'): (0, 1), ('YZ', 'Y'): (1, 0), ('YZ', 'Z'): (0, 1),
-              ('XY', 'X'): (1, 0), ('XY', 'Y'): (0, 1)}
+def revolve(profile, axis=Z, angle=360, about=(0, 0, 0)):
+    o = Point(about).vec()
+    return Piece(cq.Solid.revolve(profile.face(), angle, o, o + axis.vec()))
 
 
-def revolve(profile, axis=Z, angle=360):
-    key = (profile.plane, _axis(axis).name)
-    if key not in LOCAL_AXIS:
-        raise ModelError(f"revolve(): axis {axis} does not lie in plane {profile.plane}")
-    return Piece(profile.draw(profile.wp()).revolve(angle, (0, 0, 0), (*LOCAL_AXIS[key], 0)))
+def sweep(profile, path):
+    w = cq.Wire.makePolygon([Point(p).vec() for p in path])
+    f = profile.face()
+    return Piece(cq.Solid.sweep(f.outerWire(), f.innerWires(), w, makeSolid=True, transitionMode='right'))
 
 
-FUNCS = {f.__name__: f for f in (box, cylinder, copies, mirror, move, place, rotate, fillet, chamfer,
-                                 polygon, rect, text, extrude, revolve)}
+def loft(*profiles, ruled=False):
+    return Piece(cq.Solid.makeLoft([p.face().outerWire() for p in profiles], ruled))
+
+
+def hull(*pieces):
+    """Convex hull of the pieces' tessellated vertices."""
+    import numpy as np
+    from scipy.spatial import ConvexHull
+    pts = np.array([v.toTuple() for p in pieces for v in p.shape.tessellate(0.01)[0]])
+    h = ConvexHull(pts)
+    faces = [cq.Face.makeFromWires(cq.Wire.makePolygon([cq.Vector(*pts[i]) for i in s], close=True))
+             for s in h.simplices]
+    return Piece(cq.Solid.makeSolid(cq.Shell.makeShell(faces)).fix())
+
+
+FUNCS = {f.__name__: f for f in (box, cylinder, sphere, copies, mirror, move, place, rotate, fillet, chamfer,
+                                 parallel, polygon, rect, circle, text, extrude, revolve, sweep, loft, hull, face)}
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
-        'cos': lambda a: math.cos(math.radians(a)), 'sqrt': math.sqrt, 'min': min, 'max': max}
+        'cos': lambda a: math.cos(math.radians(a)), 'atan': lambda v: math.degrees(math.atan(v)),
+        'sqrt': math.sqrt, 'min': min, 'max': max, 'abs': abs, 'round': round,
+        'point': lambda x, y, z: Point((x, y, z))}
 UNITS = {'mm': 1.0, 'cm': 10.0, 'in': 25.4, 'ft': 304.8}
-CONST = {'XY': 'XY', 'YZ': 'YZ', 'XZ': 'XZ', 'X': X, 'Y': Y, 'Z': Z, 'pi': math.pi,
-         **{f'_unit_{u}': v for u, v in UNITS.items()}}
+CONST = {'True': True, 'False': False, 'XY': 'XY', 'YZ': 'YZ', 'XZ': 'XZ', 'X': X, 'Y': Y, 'Z': Z, 'pi': math.pi,
+         'all': ALL, 'circles': Selector('%CIRCLE'), **{f'_unit_{u}': v for u, v in UNITS.items()}}
 UNIT_RE = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)(mm|cm|in|ft)\b')
+STATEMENTS = ('export', 'expect')
 
 
 def signature(fn):
     code = fn.__code__
     return code.co_varnames[:code.co_argcount + code.co_kwonlyargcount]
+
+
+def _vec_op(a, b, op):
+    """Lists of three numbers are points: + and - work elementwise, * and / by a number."""
+    if isinstance(a, list) and len(a) == 3: a = Point(a)
+    if isinstance(b, list) and len(b) == 3: b = Point(b)
+    return op(a, b)
 
 
 def run(path, overrides=None):
@@ -198,8 +326,7 @@ def run(path, overrides=None):
         tree = ast.parse(src, path)
     except SyntaxError as e:
         raise ModelError(f"{path}:{e.lineno}: not valid TiaCAD syntax: {e.msg}")
-    env, exports, checks = {}, [], []
-    lines = {}
+    env, lines, exports, checks = {}, {}, [], []
 
     def fail(node, msg):
         raise ModelError(f"{path}:{node.lineno}: {msg}")
@@ -209,79 +336,96 @@ def run(path, overrides=None):
         near = difflib.get_close_matches(name, [k for k in table if not k.startswith('_')], 1)
         fail(n, f"unknown {what} '{name}'" + (f"; did you mean '{near[0]}'?" if near else ""))
 
+    def check_kw(n, name, fn, kw):
+        for k in kw:
+            if k not in signature(fn):
+                near = difflib.get_close_matches(k, signature(fn), 1)
+                fail(n, f"{name}() has no '{k}'" + (f"; did you mean '{near[0]}'?" if near else ""))
+
     def ev(n):
         if isinstance(n, ast.Constant): return n.value
         if isinstance(n, ast.List): return [ev(e) for e in n.elts]
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
-            v = ev(n.operand); return -v if isinstance(n.op, ast.USub) else +v
+            v = ev(n.operand)
+            if isinstance(v, list): v = Point(v)
+            return -v if isinstance(n.op, ast.USub) else +v
         if isinstance(n, ast.Name):
             return env[n.id] if n.id in env else lookup(n, n.id, {**env, **CONST}, 'name')
         if isinstance(n, ast.Attribute):
             obj = ev(n.value)
-            if isinstance(obj, Namespace):
-                return lookup(n, n.attr, obj.env, f"name in {obj.path}")
+            if isinstance(obj, Namespace): return lookup(n, n.attr, obj.env, f"name in {obj.path}")
             if isinstance(obj, Piece):
                 try: return bound(obj, n.attr)
-                except KeyError: fail(n, f"a piece has no '.{n.attr}'; use one of {sorted(BOUNDS) + ['cx', 'cy', 'cz', 'center']}")
-            fail(n, f"'.{n.attr}' needs a piece or a use() namespace")
+                except KeyError: fail(n, f"a piece has no '.{n.attr}'; use one of {PIECE_ATTRS}")
+            if isinstance(obj, (Point, list)) and n.attr in ('x', 'y', 'z'): return getattr(Point(obj), n.attr)
+            fail(n, f"'.{n.attr}' needs a piece, a point or a use() namespace")
+        if isinstance(n, ast.Subscript):
+            fail(n, "indexing is not part of the language; use .x, .y or .z on a point")
         if isinstance(n, ast.BinOp):
             a, b = ev(n.left), ev(n.right)
-            ops = {ast.Add: lambda: a + b, ast.Sub: lambda: a - b, ast.Mult: lambda: a * b,
-                   ast.Div: lambda: a / b, ast.BitAnd: lambda: a & b, ast.Pow: lambda: a ** b}
+            ops = {ast.Add: lambda x, y: x + y, ast.Sub: lambda x, y: x - y, ast.Mult: lambda x, y: x * y,
+                   ast.Div: lambda x, y: x / y, ast.BitAnd: lambda x, y: x & y, ast.Pow: lambda x, y: x ** y}
             if type(n.op) not in ops: fail(n, "operator not allowed")
-            if isinstance(a, Piece) != isinstance(b, Piece): fail(n, "cannot mix a piece and a number")
-            if isinstance(a, Piece) and type(n.op) not in (ast.Add, ast.Sub, ast.BitAnd):
+            solid = (Piece, Profile)
+            if isinstance(a, solid) != isinstance(b, solid): fail(n, "cannot mix a piece and a number")
+            if isinstance(a, solid) and type(n.op) not in (ast.Add, ast.Sub, ast.BitAnd):
                 fail(n, "pieces join with + (union), - (subtract) or & (intersect)")
-            return ops[type(n.op)]()
+            try:
+                return _vec_op(a, b, ops[type(n.op)])
+            except ModelError as e:
+                fail(n, str(e))
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
             name = n.func.id
+            if name in STATEMENTS: fail(n, f"{name}() is a statement; write it on its own line")
             kw = {k.arg: ev(k.value) for k in n.keywords}
             args = [ev(a) for a in n.args]
             if name == 'use':
-                target = os.path.join(os.path.dirname(path), args[0])
-                sub_env, _ = run(target, kw)
+                sub_env, _ = run(os.path.join(os.path.dirname(path), args[0]), kw)
                 return Namespace(args[0], sub_env)
-            fn = FUNCS.get(name) or MATH.get(name)
-            if fn is None: lookup(n, name, {**FUNCS, **MATH}, 'function')
-            if name in FUNCS:
-                for k in kw:
-                    if k not in signature(fn):
-                        near = difflib.get_close_matches(k, signature(fn), 1)
-                        fail(n, f"{name}() has no '{k}'" + (f"; did you mean '{near[0]}'?" if near else ""))
+            fn = FUNCS.get(name) or MATH.get(name) or lookup(n, name, {**FUNCS, **MATH}, 'function')
+            if name in FUNCS: check_kw(n, name, fn, kw)
             try:
                 return fn(*args, **kw)
             except ModelError as e:
                 fail(n, str(e))
+            except TypeError as e:
+                fail(n, f"{name}(): {e}")
         fail(n, f"{type(n).__name__} is not part of the language")
 
+    if tree.body and isinstance(tree.body[0], ast.Expr) and isinstance(tree.body[0].value, ast.Constant) \
+            and isinstance(tree.body[0].value.value, str):
+        env['__description__'] = tree.body.pop(0).value.value      # first-line string: description
     for st in tree.body:
+        call = st.value if isinstance(st, ast.Expr) and isinstance(st.value, ast.Call) else None
         if isinstance(st, ast.Assign) and len(st.targets) == 1 and isinstance(st.targets[0], ast.Name):
             name = st.targets[0].id
             if name in env: fail(st, f"'{name}' is already defined (line {lines[name]})")
+            if name in CONST or name in FUNCS: fail(st, f"'{name}' is a built-in name")
             env[name] = overrides.pop(name) if name in overrides else ev(st.value)
             lines[name] = st.lineno
-        elif isinstance(st, ast.Expr) and isinstance(st.value, ast.Call) and getattr(st.value.func, 'id', '') == 'export':
-            exports.extend((a.id if isinstance(a, ast.Name) else '?', ev(a)) for a in st.value.args)
-        elif isinstance(st, ast.Expr) and isinstance(st.value, ast.Call) and getattr(st.value.func, 'id', '') == 'expect':
-            c = st.value
-            checks.append((st.lineno, c.args[0].id, ev(c.args[0]), {k.arg: ev(k.value) for k in c.keywords}))
+        elif call is not None and getattr(call.func, 'id', '') == 'export':
+            opts = {k.arg: ev(k.value) for k in call.keywords}
+            exports.extend((a.id if isinstance(a, ast.Name) else '?', ev(a), opts) for a in call.args)
+        elif call is not None and getattr(call.func, 'id', '') == 'expect':
+            checks.append((st.lineno, call.args[0].id, ev(call.args[0]), {k.arg: ev(k.value) for k in call.keywords}))
         else:
             fail(st, f"{type(st).__name__} is not part of the language")
     if overrides:
         raise ModelError(f"{path}: no parameter named {sorted(overrides)} to override")
-    env['__exports__'], env['__checks__'] = exports, checks
+    env['__checks__'] = checks
     return env, exports
 
 
 def report(path):
     env, exports = run(path)
-    for name, p in exports:
+    for name, p, opts in exports:
         bb = p.bb()
+        extra = f"  {opts}" if opts else ""
         print(f"  {name}: volume {p.shape.Volume():.3f}  bbox [{bb.xlen:.2f}, {bb.ylen:.2f}, {bb.zlen:.2f}]"
-              f"  z {bb.zmin:.2f}..{bb.zmax:.2f}  solids {len(p.shape.Solids())}  valid {p.shape.isValid()}")
+              f"  z {bb.zmin:.2f}..{bb.zmax:.2f}  solids {len(p.shape.Solids())}  valid {p.shape.isValid()}{extra}")
     for line, name, p, want in env['__checks__']:
         problems = []
-        if 'volume' in want and abs(p.shape.Volume() - want['volume']) > 0.01 * max(1, want['volume']) / 100:
+        if 'volume' in want and abs(p.shape.Volume() - want['volume']) > 0.0001 * max(1, want['volume']):
             problems.append(f"volume {p.shape.Volume():.3f} != {want['volume']}")
         if 'bbox' in want:
             bb = p.bb(); got = [bb.xlen, bb.ylen, bb.zlen]
@@ -291,13 +435,14 @@ def report(path):
             problems.append(f"solids {len(p.shape.Solids())} != {want['solids']}")
         print(f"  expect line {line} ({name}): " + ("PASS" if not problems else "FAIL " + "; ".join(problems)))
     if len(exports) > 1:   # an assembly: every piece should touch another, and none should overlap
-        for i, (na, a) in enumerate(exports):
-            gaps = [a.shape.distance(b.shape) for j, (_, b) in enumerate(exports) if j != i]
+        allowed = {frozenset(pair) for _, _, o in exports for pair in o.get('may_overlap', [])}
+        for i, (na, a, _) in enumerate(exports):
+            gaps = [a.shape.distance(b.shape) for j, (_, b, _) in enumerate(exports) if j != i]
             if min(gaps) > 1e-6:
                 print(f"  assembly: '{na}' touches nothing (nearest piece {min(gaps):.2f} mm away)")
-            for nb, b in exports[i + 1:]:
+            for nb, b, _ in exports[i + 1:]:
                 overlap = a.shape.intersect(b.shape).Volume()
-                if overlap > 1e-3:
+                if overlap > 1e-3 and frozenset((na, nb)) not in allowed:
                     print(f"  assembly: '{na}' and '{nb}' overlap by {overlap:.1f} mm3")
 
 

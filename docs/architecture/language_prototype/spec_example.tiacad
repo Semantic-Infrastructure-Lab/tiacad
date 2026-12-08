@@ -1,0 +1,23 @@
+"""Sticker tray, numbered, 1.0 mm walls with a stiffening rim."""   # description
+
+W = 78.5            # X, outside
+L = 46.5            # Y, outside
+H = 50.8            # Z
+wall = 1.0
+floor = 2.0
+rim_lip = 1.0
+tab_w = 40.0
+cut_x0 = (W - tab_w) / 2
+number = "49"
+
+shell  = box(min=[0, 0, 0], max=[W, L, H])
+cavity = box(min=[wall, wall, floor], max=[W - wall, L - wall, H])
+ramp   = extrude(polygon(YZ, [wall, 1], [wall, floor], [L - wall, 32], [L - wall, 1]), W)
+notch  = box(min=[cut_x0, -1, 14], max=[cut_x0 + tab_w, cavity.y0 + rim_lip + 1, H + 1])
+inlay  = extrude(text(face(shell, -Y), number, size=9, center=[-30, 0]), -0.6)   # into the front wall
+
+tray = shell - cavity + ramp - notch - inlay
+
+expect(tray, bbox=[78.5, 46.5, 50.8], solids=1)
+export(tray, color="blue")
+export(inlay, color="white")

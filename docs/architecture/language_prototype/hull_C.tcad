@@ -1,0 +1,10 @@
+# A fairing over five posts.
+spacing = 40
+r = 4
+low = 15
+high = 20
+post = cylinder(r=r, length=low, base=[0, 0, 0])
+tall = cylinder(r=r, length=high, base=[0, 0, 0])
+enclosure = hull(post, move(post, x=spacing), move(post, y=spacing),
+                 move(tall, x=spacing, y=spacing), move(tall, x=spacing / 2, y=spacing / 2))
+export(enclosure)

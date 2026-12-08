@@ -1,0 +1,6 @@
+# A bent pipe: a ring swept along a two-segment path.
+outer_r = 5
+inner_r = 4
+ring = circle(YZ, r=outer_r) - circle(YZ, r=inner_r)     # profiles join like pieces
+pipe = sweep(ring, path=[[0, 0, 0], [10, 0, 0], [10, 10, 0]])
+export(pipe)

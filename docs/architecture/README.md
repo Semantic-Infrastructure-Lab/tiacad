@@ -26,6 +26,12 @@ Canonical near-term architecture plan:
 - Which improvements should happen next
 - What is out of scope for now
 
+**[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md)** (draft, not implemented)
+
+Specification of the planned replacement for the YAML format: a small text language of named
+pieces joined with `+ - &`, placed by bounds (`place(p, z0=base.z1)`), with contracts and
+assembly checks in the file. Read before any work on the language or the converter.
+
 **[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md)**
 
 Language review with usage counts from the examples: why models are long and error-prone
