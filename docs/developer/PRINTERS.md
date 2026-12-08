@@ -15,12 +15,13 @@ beth_topics:
 
 Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with its own nozzle, so choosing a color also chooses a nozzle.
 
-### Where things stand (2026-12-07)
+### Where things stand (2026-12-08)
 
 - Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
 - Tray numbering continues at 49, with a goal of about 150. Blue (slot 4, 0.4 nozzle) was used for the first tray 49 attempts; on 2026-12-07 Scott switched tray 49 to black on slot 3 (0.8 nozzle).
 - The rimmed design's 1.0 mm walls are confirmed fine by a print; with no prime tower the white number is acceptable. It is the tray going forward: `examples/sticker_drawer/sticker_tray_numbered.tiacad` (TiaCAD language), which `tray_batch.py` builds by default, so the commands below need no `--model`. It builds the same solid as the retired `sticker_tray_rim.yaml`; a re-run of trays 51-52 from it gave identical STL volumes and bounding boxes and 55.85 g, with the slicer's time estimate 41 s longer (1 h 24 m 43 s against 1 h 24 m 2 s) because the digit pockets' walls are triangulated from the other end.
-- Decided 2026-12-07: no prime tower, and 12 trays per plate (3 x 4). 3 bottom layers instead of 4 (ramp top stays at 4), after tray 50 printed fine. The current command is "Same rimmed tray in black" below plus `--process bottom_shell_layers=3`.
+- Decided 2026-12-07: no prime tower; 3 bottom layers instead of 4 (ramp top stays at 4), after tray 50 printed fine. The current command is "Same rimmed tray in black" below plus `--process bottom_shell_layers=3`.
+- Trays 49-52 are printed. Trays 53-67 are the first 15-tray plate (3 x 5, `--count 15 --center-on-bed`), printing since 2026-12-08: its first layer did not touch the purge strip. If the plate finishes well, 15 becomes the standard plate; 12 (3 x 4) is the proven fallback.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
 ### Installed setup
@@ -62,7 +63,7 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py \
 
 **12 per plate (3 x 4)** with the command above and `--count 12`: trays 53-64 sliced 2026-12-08 at 8 h 19 m, 335 g; OrcaSlicer's arrange put them at X 6.5-249.5, Y 19.4-216.8, 19 mm from the purge line.
 
-**15 per plate (3 x 5)** needs `--center-on-bed` (tray_batch places the 243.5 x 248.5 mm layout at the bed centre and slices with arrange off; arrange alone left it in the corner, over the purge line). Trays 53-67 sliced that way: 10 h 25 m, 419 g, X 6.5-249.5, Y 4.0-252.0, so 4 mm from the purge line and from the back edge. Not yet printed: the edges are untested. Per tray it is no faster than 12 (41.7 against 41.6 min); it saves plate swaps.
+**15 per plate (3 x 5)** needs `--center-on-bed` (tray_batch places the 243.5 x 248.5 mm layout at the bed centre and slices with arrange off; arrange alone left it in the corner, over the purge line). Trays 53-67 sliced that way: 10 h 25 m, 419 g, X 6.5-249.5, Y 4.0-252.0, so 4 mm from the purge line and from the back edge. First layer (2026-12-08): the purge strip did not touch the front-right tray; the finished plate is not yet judged. Per tray it is no faster than 12 (41.7 against 41.6 min); it saves plate swaps.
 
 **Placement guard (since 2026-12-08).** `tray_batch.py` measures the printed area in the G-code and refuses a plate (renamed `PURGE_LINE_CLASH_*`) that comes within 3 mm of the purge line (X 216-256, Y 0); it prints the tray extents and the clearance for every plate.
 

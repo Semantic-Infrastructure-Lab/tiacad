@@ -39,6 +39,13 @@ a component (`place(bolt, bolt.base, to=bracket.hole_top)`), with contracts, rel
 assembly checks in the file. Section 20 is the phased implementation plan. Read before any work on
 the language or the converter.
 
+**[LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md)** (phase 5, in progress)
+
+Moving the 149 YAML models to the language: which can be converted mechanically and which are
+retired or rewritten by hand, the converter's mapping (`tiacad convert`), acceptance by zero
+symmetric-difference volume (`scripts/compare_models.py`), coverage (`scripts/convert_corpus.py`)
+and the decisions still open.
+
 **[TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md)** (accepted, implemented)
 
 Why the language's vocabulary is the way it is: six side words (front is -Y), labelled sizes

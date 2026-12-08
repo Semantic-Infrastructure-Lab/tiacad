@@ -95,7 +95,8 @@ checked against the actual current file layout.*
 | [CLEAN_ARCHITECTURE_PROPOSAL](architecture/CLEAN_ARCHITECTURE_PROPOSAL.md) | v3.0 architecture principles and patterns (✅ implemented; kept as design record) | Advanced |
 | [MENTAL_MODELS_AND_LANGUAGE](architecture/MENTAL_MODELS_AND_LANGUAGE.md) | Language design philosophy | Intermediate |
 | [TIACAD_LANGUAGE_GOALS](architecture/TIACAD_LANGUAGE_GOALS.md) | What the language is for, its users (agents write, humans review), ranked goals, how features are judged | Advanced |
-| [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | Spec of the text language that replaces YAML (partly implemented: build, check, verify) | Advanced |
+| [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | Spec of the text language that replaces YAML (implemented through phase 3: the production sticker tray is written in it; migration is phase 5) | Advanced |
+| [LANGUAGE_MIGRATION](architecture/LANGUAGE_MIGRATION.md) | Moving the YAML models to the language: census, converter mapping (`tiacad convert`), acceptance by `scripts/compare_models.py`, order and open decisions | Advanced |
 | [TIACAD_LANGUAGE_V2](architecture/TIACAD_LANGUAGE_V2.md) | Why the vocabulary is as it is (side words, labelled sizes, tilt/turn, drill): rules, measurements, the writer's view and the decisions, all accepted and implemented | Advanced |
 | [LANGUAGE_SIMPLIFICATION_2026-12-07](architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md) | Language review: measured problems, syntax experiment, prototype results | Advanced |
 | [ARCHITECTURE_NEXT_STEPS](architecture/ARCHITECTURE_NEXT_STEPS.md) | Near-term architecture plan | Intermediate |

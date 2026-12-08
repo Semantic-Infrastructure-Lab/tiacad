@@ -11,7 +11,7 @@ beth_topics:
 
 # Sticker drawer: status and next steps
 
-Status as of 2026-12-07. Single-sticker trays for a 15 in x 19.5 in drawer, printed on a Flashforge Creator 5 Pro (setup, slice commands and print results: [PRINTERS.md](../../docs/developer/PRINTERS.md)). Open work: TCAD-17 (`tt show TCAD-17`).
+Status as of 2026-12-08 (trays 1-52 made; 53-67 printing as one 15-tray plate). Single-sticker trays for a 15 in x 19.5 in drawer, printed on a Flashforge Creator 5 Pro (setup, slice commands and print results: [PRINTERS.md](../../docs/developer/PRINTERS.md)). Open work: TCAD-17 (`tt show TCAD-17`).
 
 **Current design:** [sticker_tray_numbered.tiacad](sticker_tray_numbered.tiacad), written in the TiaCAD language (docs/architecture/TIACAD_LANGUAGE_SPEC.md): 78.5 x 46.5 x 50.8 mm outside, 6 x 8 = 48 trays per drawer, 1.0 mm walls with a 2 mm rim around the top and ribs down the finger-notch edges, 35 degree ramp, and a flat shelf at the front left on a 45 degree wedge carrying the tray number as a flush inlay in a second colour. About 28 g a tray. `scripts/tray_batch.py` builds it by default (`-p sticker_tray`, `-p number_inlay`, `--set number=N`). Tray 49 onward use it; tray 49 confirmed the 1.0 mm walls.
 
