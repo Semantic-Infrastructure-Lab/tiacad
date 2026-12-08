@@ -29,8 +29,10 @@ def _print_file_errors(file: Path, errors) -> None:
 def _get_default_part_name(doc):
     """Pick the default/final part for single-part inspection commands.
 
-    Unlike doc.default_part_name() this ignores export's default_part. Kept as-is in the loading-seam
-    change (no behaviour change); the language front end (phase 2) needs it to honour export()."""
+    For YAML this ignores export's default_part (its long-standing behaviour); a TiaCAD language
+    document answers with its first export(), as build does."""
+    if doc.metadata.get('format') == 'tiacad':
+        return doc.default_part_name()
     if doc.operations:
         return list(doc.operations.keys())[-1]
     parts = doc.parts.list_parts()

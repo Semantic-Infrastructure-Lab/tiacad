@@ -112,7 +112,10 @@ def get_manifold_stats(part: Part) -> Dict[str, Any]:
 
 def resolve_contract_part(doc, expect: Dict[str, Any]) -> Tuple[Part, str]:
     """Resolve the part an expect: block refers to (its `final` key, or the doc's default)."""
-    part_name = expect.get('final')
+    if isinstance(expect, list):          # language: the first piece an expect(...) names
+        part_name = next((e['final'] for e in expect if 'final' in e), None)
+    else:
+        part_name = expect.get('final')
     if part_name is None:
         part_name = doc.default_part_name()
     return doc.parts.get(part_name), part_name
@@ -436,8 +439,11 @@ def assert_contract(doc) -> None:
 
 
 def discover_models_with_expect(*roots: str) -> List[str]:
-    """Find every .yaml/.tiacad file under the given roots that declares a top-level expect: block."""
+    """Find every model under the given roots that states a contract: a top-level expect: block
+    (YAML) or an expect(...) statement (the TiaCAD language)."""
+    import re
     import yaml as _yaml
+    from ..loader import LANGUAGE, detect_format
 
     found = []
     for root in roots:
@@ -447,8 +453,12 @@ def discover_models_with_expect(*roots: str) -> List[str]:
         for pattern in ('*.yaml', '*.yml', '*.tiacad'):
             for path in sorted(root_path.rglob(pattern)):
                 try:
-                    with open(path, 'r', encoding='utf-8') as f:
-                        data = _yaml.safe_load(f)
+                    text = path.read_text(encoding='utf-8')
+                    if detect_format(text) == LANGUAGE:
+                        if re.search(r'^expect\(', text, re.M):
+                            found.append(str(path))
+                        continue
+                    data = _yaml.safe_load(text)
                 except Exception:
                     continue
                 if isinstance(data, dict) and data.get('expect'):
