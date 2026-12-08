@@ -162,6 +162,11 @@ class FileWatcher:
                 if not event.is_directory:
                     self._queue_matching_file(event.src_path)
 
+            def on_attrib(self, event):
+                # watchdog 7+ reports a timestamp-only change (`touch`) here
+                # instead of as a modification; older versions never call this.
+                self.on_modified(event)
+
             def on_created(self, event):
                 # Atomic saves: editor writes a new file, renames over old one
                 if not event.is_directory:
