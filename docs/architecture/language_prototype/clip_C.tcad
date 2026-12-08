@@ -1,0 +1,16 @@
+# Saddle clip: an inverted U that drops over two touching bin walls, legs inside.
+wall = 1.6        # must match the bin
+gap = 0.3         # total clearance between the legs and the two walls
+leg_t = 1.2
+leg_h = 8.0
+plate_t = 2.0
+clip_l = 14.0
+span = 2 * wall + gap
+
+leg_a = box(min=[0, 0, 0], max=[leg_t, clip_l, leg_h])
+leg_b = move(leg_a, x=leg_t + span)
+plate = box(min=[0, 0, leg_h], max=[leg_b.x1, clip_l, leg_h + plate_t])
+clip = mark(plate + leg_a + leg_b, seat=[plate.cx, plate.cy, plate.z0])   # rests on the rim here
+
+expect(clip, volume=434.0, bbox=[5.9, 14.0, 10.0], solids=1)
+export(clip)

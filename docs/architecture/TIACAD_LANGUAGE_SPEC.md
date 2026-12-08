@@ -437,7 +437,7 @@ The commands stay: `build`, `check`, `verify`, `section`, `render`, `audit`, `wa
 
 ## 18. Evidence
 
-Sixteen models were written in this language and built by the prototype, against today's builds:
+Twenty models were written in this language and built by the prototype, against today's builds:
 
 | Model | Today -> new (tokens) | Result |
 |---|---|---|
@@ -452,6 +452,7 @@ Sixteen models were written in this language and built by the prototype, against
 | Text on three faces | | volume exact; labels on their faces (today's hang off the cube, TCAD-37) |
 | Bent pipe (sweep) | | valid 565.487 mm³ pipe; today's builds an empty solid |
 | Bolted bracket (component, marks, relations), tilted 30° | | bracket 6,973.805 exact; bolt seated by mark; 4 relation checks pass, and the 3 broken variants fail |
+| Sticker drawer fit check (`fit_check` + `fit_check_clearance`: 3 marked components, 4 instances) | 136 lines -> 20 | assembly 167,338.608 exact; 4 `no_overlap` and 3 designed clearances (0.2, 0.15, 0.15) pass. The divider is seated with `to=bin_a.slot1` instead of `wall - slot_d + (bin_w - 2*wall + 2*slot_d - div_w) / 2` |
 | Constraints, units, M3 standoff and screw | | as specified |
 
 ## 19. Open decisions
@@ -476,6 +477,11 @@ Each has a recommended answer; Scott confirms or overrides before phase 1 starts
    the right side's. The alternative is to merge both and make a name clash an error.
    *Recommend: left only (as prototyped).* It matches reading `a - b + c` as "a, changed", and
    re-marking is one line.
+6. **`place(p, p.foot, to=...)` names the piece twice.** The fit check needed an intermediate name
+   (`new_divider = use(...).divider`) to avoid building a component twice in one line. A shorter
+   form such as `place(p, mark="foot", to=...)` is possible.
+   *Recommend: keep the explicit form in version 1;* it is ordinary values with no special rule,
+   and the intermediate name reads well.
 
 ## 20. Implementation plan
 

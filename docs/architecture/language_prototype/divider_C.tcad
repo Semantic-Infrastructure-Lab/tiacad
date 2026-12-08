@@ -1,0 +1,13 @@
+# Sticker bin divider: a 2 mm plate with a centred finger tab. Rides in the bin's slots.
+div_w = 72.0      # bin interior 70.8 + 2 x 0.8 slot depth - 0.4 clearance
+div_t = 2.0
+div_h = 44.45     # 1.75 in
+tab_w = 24.0
+tab_h = 6.0
+
+body = box(min=[0, 0, 0], max=[div_w, div_t, div_h])
+tab = place(box(size=[tab_w, div_t, tab_h]), cx=body.cx, y0=0, z0=body.z1)
+divider = mark(body + tab, foot=[body.cx, body.cy, 0])      # bottom centre
+
+expect(divider, volume=6688.8, bbox=[72.0, 2.0, 50.45], solids=1)
+export(divider)

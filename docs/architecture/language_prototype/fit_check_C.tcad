@@ -1,0 +1,22 @@
+# fit_check.yaml + fit_check_clearance.yaml: two bins sharing a wall, a divider in bin A's first
+# slot, a clip over the shared wall. Every placement is by a mark or a bound; no slot arithmetic.
+bins = use("bin_C.tcad")
+bin_a = bins.bin
+bin_b = place(bin_a, x0=bin_a.x1)                                  # side by side, sharing a wall
+new_divider = use("divider_C.tcad").divider
+new_clip = use("clip_C.tcad").clip
+divider = place(new_divider, new_divider.foot, to=bin_a.slot1)             # seated in slot 1
+clip = place(new_clip, new_clip.seat, to=[bin_a.x1, 27, bin_a.z1])         # on the seam, at y 27
+
+assembly = bin_a + bin_b + divider + clip
+
+expect(assembly, volume=167338.608, bbox=[148.0, 236.0, 52.8], solids=1)
+expect(no_overlap(bin_a, bin_b))
+expect(no_overlap(divider, bin_a))
+expect(no_overlap(clip, bin_a))
+expect(no_overlap(clip, bin_b))
+# Designed clearances, measured with each part lifted 1 mm off what it rests on:
+expect(clearance(move(divider, z=1), bin_a), min=0.2, max=0.2)     # slot: 0.2 mm per side
+expect(clearance(move(clip, z=1), bin_a), min=0.15, max=0.15)      # clip legs: 0.15 mm each
+expect(clearance(move(clip, z=1), bin_b), min=0.15, max=0.15)
+export(assembly)
