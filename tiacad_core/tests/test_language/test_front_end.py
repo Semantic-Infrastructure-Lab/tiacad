@@ -95,3 +95,34 @@ def test_every_named_piece_is_a_part_and_references_are_not_inputs(tmp_path):
     assert doc.dependencies == {"base": [], "pin": [], "both": ["base", "pin"]}   # pin only reads base.z1
     assert doc.consumed_part_names() == {"base", "pin"}
     assert doc.get_part("pin").metadata["source_line"] == 2
+
+
+def test_contracts_pass_on_the_fit_check():
+    from tiacad_core.testing.contracts import check_contract
+    result = check_contract(load_model(MODELS / "fit_check_C.tcad"))
+    assert result.ok, result.summary()
+
+
+def test_relation_contract_fails_with_line_and_amount(tmp_path):
+    from tiacad_core.testing.contracts import check_contract
+    p = write(tmp_path, "pin = cylinder(d=4, length=10)\nhole = cylinder(d=6, length=12, center=[0.5, 0, 0])\n"
+                        "expect(coaxial(pin, hole))\nexpect(clearance(pin, hole), min=0.9)\n"
+                        "expect(pin, volume=125.664, solids=1)\nexport(pin)\n")
+    result = check_contract(load_model(p))
+    assert not result.ok
+    messages = [f"[{v.check}] {v.message}" for v in result.violations]
+    assert any(m.startswith("[coaxial] line 3 coaxial(pin, hole): off by 0.5") for m in messages), messages
+    # the pin lies inside the solid 6 mm cylinder, so their true distance is 0, below min 0.9
+    assert any(m.startswith("[clearance] line 4 clearance(pin, hole): 0.0000 < min 0.9") for m in messages), messages
+    assert len(result.violations) == 2     # the volume check on line 5 passes
+
+
+@pytest.mark.parametrize("text, message", [
+    ("a = box(size=10)\nexpect(a, components=1)\n", r"has no \['components'\]; did you mean 'solids'"),
+    ("a = box(size=10)\nb = box(size=5)\nexpect(clearance(a, b))\n", r"needs min= and/or max="),
+    ("a = box(size=10)\nexpect(coaxial(a, a), min=1)\n", r"has no \['min'\]"),
+    ("a = box(size=10)\nexpect(move(a, x=1), volume=1)\n", r"checks a named piece or a relation"),
+])
+def test_expect_errors(tmp_path, text, message):
+    with pytest.raises(TiaCADParserError, match=message):
+        load_model(write(tmp_path, text))

@@ -16,7 +16,7 @@ import cadquery as cq
 from ..document import TiaCADDocument
 from ..geometry import get_default_backend
 from ..part import Part, PartRegistry
-from .evaluator import ModelError, Piece, run
+from .evaluator import ModelError, Piece, Relation, run
 
 __all__ = ["build_document", "ModelError"]
 
@@ -39,6 +39,45 @@ def _appearance(opts: Dict[str, Any], where: str) -> Dict[str, Any]:
         except ColorParseError as e:
             raise ModelError(f"{where}: {e}")
     return meta
+
+
+PIECE_CHECKS = {"volume", "bbox", "solids", "watertight", "thickness_min", "tol"}
+RELATION_CHECKS = {"clearance": {"min", "max", "tol"}, "coaxial": {"tol"}, "no_overlap": {"tol"}, "flush": {"tol"}}
+
+
+def _contract_entries(path, checks, registry):
+    """expect(...) statements -> the entries testing/contracts.py checks (spec section 13)."""
+    entries = []
+    for line, label, value, kw in checks:
+        where = f"{path}:{line}"
+        if isinstance(value, Relation):
+            allowed = RELATION_CHECKS[value.kind]
+            bad = set(kw) - allowed
+            if bad:
+                raise ModelError(f"{where}: expect({value.kind}(...)) has no {sorted(bad)}; it takes {sorted(allowed)}")
+            if value.kind == "clearance" and not ({"min", "max"} & set(kw)):
+                raise ModelError(f"{where}: expect(clearance(...)) needs min= and/or max=")
+            entries.append({"relation": value.kind, "measure": value.measure, "line": line, "label": label, **kw})
+            continue
+        if not isinstance(value, Piece) or label not in registry:
+            raise ModelError(f"{where}: expect() checks a named piece or a relation such as clearance(a, b)")
+        bad = set(kw) - PIECE_CHECKS
+        if bad:
+            near = {"components": "solids", "thickness": "thickness_min"}
+            hint = "".join(f"; did you mean '{near[b]}'?" for b in bad if b in near)
+            raise ModelError(f"{where}: expect() has no {sorted(bad)}{hint}; it takes {sorted(PIECE_CHECKS)}")
+        entry = {"final": label, "line": line}
+        for key in ("volume", "bbox", "watertight"):
+            if key in kw:
+                entry[key] = kw[key]
+        if "solids" in kw:
+            entry["components"] = kw["solids"]
+        if "thickness_min" in kw:
+            entry["thickness"] = {"min": kw["thickness_min"]}
+        if "tol" in kw:
+            entry["tol"] = {"length": kw["tol"]}
+        entries.append(entry)
+    return entries
 
 
 EXPORT_OPTIONS = {"color", "material", "may_overlap"}
@@ -82,6 +121,7 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
         parameters=parameters,
         parts=registry,
         export_config={"default_part": exported[0], "exports": exported} if exported else {},
+        expect=_contract_entries(path, env["__checks__"], registry),
         file_path=path,
         dependencies=dependencies,
     )

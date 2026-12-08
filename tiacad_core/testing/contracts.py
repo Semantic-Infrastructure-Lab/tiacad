@@ -295,20 +295,8 @@ def _check_no_overlap(doc, pair: List[str], tol_volume: float) -> Optional[Contr
     return None
 
 
-def check_contract(doc) -> ContractResult:
-    """
-    Check a parsed TiaCADDocument's embedded expect: block against its built
-    geometry.
-
-    Raises:
-        ContractError: If the document has no expect: block, or the named
-            final part / relation references can't be resolved.
-    """
-    expect = getattr(doc, 'expect', {}) or {}
-    if not expect:
-        raise ContractError("document has no expect: block")
-
-    part, part_name = resolve_contract_part(doc, expect)
+def _check_part(part, expect: Dict[str, Any]) -> List[ContractViolation]:
+    """volume, bbox, thickness, watertight and components of one part."""
     tol = expect.get('tol', {})
     tol_length = tol.get('length', DEFAULT_LENGTH_TOL)
 
@@ -362,6 +350,64 @@ def check_contract(doc) -> ContractResult:
                 violations.append(ContractViolation(
                     'components', f"actual={stats['components']} expected={expect['components']}"
                 ))
+    return violations
+
+
+def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResult:
+    """Check the expect(...) statements of a TiaCAD language document.
+
+    A piece entry is {'final': name, 'line': n, volume/bbox/components/watertight/thickness/tol},
+    checked like a YAML expect: block. A relation entry is {'relation': kind, 'measure': callable,
+    'line': n, 'label': text, min/max/tol}: the evaluator measures it (it can involve marks and
+    unnamed expressions such as move(divider, z=1)), and the result is compared here."""
+    violations: List[ContractViolation] = []
+    for entry in entries:
+        where = f"line {entry['line']}"
+        if 'relation' in entry:
+            kind = entry['relation']
+            try:
+                got = entry['measure']()
+            except Exception as e:
+                violations.append(ContractViolation(kind, f"{where} {entry['label']}: could not measure: {e}"))
+                continue
+            if kind == 'clearance':
+                tol = entry.get('tol', DEFAULT_LENGTH_TOL)
+                if 'min' in entry and got < entry['min'] - tol:
+                    violations.append(ContractViolation(kind, f"{where} {entry['label']}: {got:.4f} < min {entry['min']}"))
+                if 'max' in entry and got > entry['max'] + tol:
+                    violations.append(ContractViolation(kind, f"{where} {entry['label']}: {got:.4f} > max {entry['max']}"))
+            else:
+                tol = entry.get('tol', DEFAULT_VOLUME_TOL if kind == 'no_overlap' else DEFAULT_LENGTH_TOL)
+                if got > tol:
+                    violations.append(ContractViolation(kind, f"{where} {entry['label']}: off by {got:.4f} (tol {tol})"))
+        else:
+            part = doc.parts.get(entry['final'])
+            for v in _check_part(part, entry):
+                violations.append(ContractViolation(v.check, f"{where} ({entry['final']}): {v.message}"))
+    names = sorted({e['final'] for e in entries if 'final' in e})
+    label = ", ".join(names) if names else doc.default_part_name()
+    return ContractResult(ok=not violations, part_name=label, violations=violations)
+
+
+def check_contract(doc) -> ContractResult:
+    """
+    Check a parsed TiaCADDocument's embedded expect: block against its built
+    geometry.
+
+    Raises:
+        ContractError: If the document has no expect: block, or the named
+            final part / relation references can't be resolved.
+    """
+    expect = getattr(doc, 'expect', {}) or {}
+    if not expect:
+        raise ContractError("document has no expect: block")
+    if isinstance(expect, list):          # the TiaCAD language: one entry per expect(...) statement
+        return _check_language_contract(doc, expect)
+
+    part, part_name = resolve_contract_part(doc, expect)
+    tol = expect.get('tol', {})
+    tol_length = tol.get('length', DEFAULT_LENGTH_TOL)
+    violations: List[ContractViolation] = _check_part(part, expect)
 
     if expect.get('relations'):
         resolver = SpatialResolver(doc.parts, doc.references)
