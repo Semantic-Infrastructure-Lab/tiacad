@@ -39,7 +39,7 @@ Filament: SUNLU PLA, 1 kg reels. One spare nozzle: the 0.4 taken off tool 3.
 
 On `theta`, OrcaSlicer 2.5.3 is installed as a user flatpak (`com.orcaslicer.OrcaSlicer`). `scripts/tray_batch.py` builds the trays and calls `scripts/slice_orca.py`, which fetches that release's official profiles into `~/.cache/tiacad/` and applies overrides. Output goes to `examples/sticker_drawer/printing/out/<name>/sliced/plate_1.gcode` (gitignored). Nothing is sent to the printer: copy the G-code to a FAT32 USB stick under a name that says color, slot and nozzle.
 
-**Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers). These are `slice_orca.py`'s 0.4 defaults (2 wall loops of 0.52 mm, 4 top/bottom, 5% gyroid, no prime tower), so no `--process` flags are needed:
+**Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers). These are `slice_orca.py`'s 0.4 defaults (Arachne, 2 wall loops of 0.52 mm, 4 top/bottom, 5% gyroid, no prime tower), so no `--process` flags are needed:
 
 ```bash
 env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticker_drawer/sticker_tray_rim.yaml \
@@ -57,7 +57,9 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticke
   --tag rim465_08black_arachne
 ```
 
-Check any new thin-wall slice before printing: plot a mid-height layer's extrusion moves and confirm the side walls are there. The slicer's time and weight do not show missing walls, and the back corner, where the ramp thickens the section, prints walls either way. The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
+**Wall check (since 2026-12-07).** `slice_orca.py` now defaults to `wall_generator=arachne` (plates 1-48 were classic; pass `--process wall_generator=classic` to reproduce one), and `tray_batch.py` runs `scripts/gcode_wall_check.py` after slicing. The check slices the body mesh at 25/50/75% height and requires an extrusion within 1 mm of every point of the outline; if any wall is missing it renames the output `WALLS_MISSING_*` and exits non-zero. Run it by hand on any other G-code: `.venv/bin/python scripts/gcode_wall_check.py plate_1.gcode body.stl`. The slicer's time and weight do not reveal missing walls.
+
+The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
 
 **Last proven plate settings: mixed 0.8 body / 0.4 numbers, 1.6 mm walls** (trays 19-36; needs the 0.8 on the body slot's head, here slot 3):
 

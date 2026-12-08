@@ -26,6 +26,10 @@ SLOT_COLORS = {1: ("red", "#E02020"), 2: ("white", "#FFFFFF"),
 # Match wall_loops to the wall (2 for 1.0 mm, 3 for 1.2-1.4 mm): extra loops lay a band of
 # plastic inside the ramp. Thicker trays pass --process overrides (docs/developer/PRINTERS.md).
 PROCESS_OVERRIDES = {
+    # Arachne centres variable-width lines in thin walls. Classic drops a wall exactly one line
+    # wide (tray 49, 2026-12-07: a 1.0 mm wall asked for as one 1.0 mm line printed no walls).
+    # Plates 1-48 were sliced with classic; pass --process wall_generator=classic to reproduce them.
+    "wall_generator": "arachne",
     "wall_loops": "2",
     "outer_wall_line_width": "0.52",
     "inner_wall_line_width": "0.52",

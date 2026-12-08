@@ -3,7 +3,8 @@
 
 Builds each tray with TiaCAD, lays the trays out in a grid (numbers run left to right,
 front to back), merges the bodies and the number inlays into one STL each, and slices
-them with slice_orca.py. Nothing is sent to a printer.
+them with slice_orca.py, then checks the G-code still prints every wall (gcode_wall_check.py)
+and refuses the plate if not. Nothing is sent to a printer.
 
     .venv/bin/python scripts/tray_batch.py --first 1 --count 6
 """
@@ -77,6 +78,17 @@ def main():
     extra = [arg for item in args.process for arg in ("--process", item)]
     subprocess.run([sys.executable, str(REPO / "scripts/slice_orca.py"), str(body_stl), str(inlay_stl), *extra,
                     "--body-slot", str(args.body_slot), "--inlay-slot", "2", "--body-nozzle", args.body_nozzle, "-o", str(work / "sliced")], check=True)
+
+    # The slicer can silently drop walls (see gcode_wall_check.py); refuse a plate that lost any.
+    gcode = work / "sliced" / "plate_1.gcode"
+    print(f"wall check: {gcode}")
+    check = subprocess.run([sys.executable, str(REPO / "scripts/gcode_wall_check.py"), str(gcode), str(body_stl)])
+    if check.returncode:
+        bad = gcode.with_name("WALLS_MISSING_plate_1.gcode")
+        gcode.rename(bad)
+        for project in gcode.parent.glob("*.gcode.3mf"):   # the sliced project holds the same G-code
+            project.rename(project.with_name("WALLS_MISSING_" + project.name))
+        sys.exit(f"walls missing from the sliced plate; renamed to {bad.name}. Do not print it.")
 
 
 if __name__ == "__main__":
