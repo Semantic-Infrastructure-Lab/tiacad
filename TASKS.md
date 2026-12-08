@@ -2018,13 +2018,14 @@ priority: low
 effort: 30m
 tags: [cli, text]
 created: '2026-12-07T20:29:03Z'
-updated: '2026-12-07T20:29:03Z'
+updated: '2026-12-08T04:02:54Z'
 session: gelisisu-1204
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T04:02:54Z session:wecurosa-1207] The TiaCAD language front end (tiacad_core/language/) takes --set number=50 as text without quoting; fixing the YAML path is moot if TCAD-38 migration completes. tray_batch.py still quotes for YAML.
 
 
 ## TASK-TCAD-20 · Unknown or misspelled YAML keys are silently ignored, even with --validate-schema
@@ -2398,7 +2399,7 @@ status: backlog
 priority: low
 tags: [sticker-drawer, imports, examples]
 created: '2026-12-07T22:26:19Z'
-updated: '2026-12-08T02:27:15Z'
+updated: '2026-12-08T04:02:54Z'
 session: collapsing-cargo-1207
 notes_next: 2
 ```
@@ -2407,7 +2408,7 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models rep
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-- [#1 2026-12-08T02:27:15Z session:wecurosa-1207] TCAD-38 phase 3 converts both tray models into one, which closes this if the language goes ahead.
+- [#1 2026-12-08T02:27:15Z session:wecurosa-1207] Superseded 2026-12-07 (Scott): no shared body or rim toggle is needed. Trays 1-48 are printed; one tray design goes forward (rim or plain, chosen from the tray 49 print), and the other stays in git history. Close this when TCAD-17 picks the design.
 
 
 ## TASK-TCAD-37 · Two examples are geometrically wrong but pass their contracts: pcb_standoff_assembly (plate/PCB upright) and guitar_hanger_named_points (beam inside plate, arms float)
@@ -2436,9 +2437,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T03:39:48Z'
+updated: '2026-12-08T04:02:54Z'
 session: immortal-gargoyle-1207
-notes_next: 6
+notes_next: 7
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2448,3 +2449,4 @@ notes_next: 6
 - [#3 2026-12-08T02:44:08Z session:wecurosa-1207] 2026-12-07 validation (wecurosa-1207): prototype rebuilt the sticker drawer fit check from 3 marked components, 136 YAML lines -> 20, volume exact, all 7 relation checks pass. Recommended path: phase 0, then phases 1-3 (seam, front end, tray model), then a decision gate before migrating the remaining models and deleting YAML (spec section 20.2).
 - [#4 2026-12-08T02:54:45Z session:wecurosa-1207] Phase 0 done 2026-12-07 (wecurosa-1207): cone, torus, ellipse, ngon, slot, path (line/arc), shell (open/closed), offset (OCCT offset shape) prototyped and checked against hand-computed volumes; fit_check and lego brick goldens; section 19 accepted by Scott. Finding: adding built-ins broke models naming pieces shell/slot, so the built-in set is fixed before v1 (spec section 4). Phases 1-3 await Scott's go.
 - [#5 2026-12-08T03:39:48Z session:wecurosa-1207] Phases 1-2 done 2026-12-07 (wecurosa-1207): loader.py seam (all callers), document.py, tiacad_core/language/ front end with export/colours/dependencies and expect() contracts incl. relations; 2499 tests pass. Open phase-2 tail: multi-export 3MF, assembly report in check, generated reference, debug bundle/differential for language. Next: phase 3 (tray model) in a fresh session.
+- [#6 2026-12-08T04:02:54Z session:wecurosa-1207] 2026-12-07 later (wecurosa-1207): docs/architecture/TIACAD_LANGUAGE_GOALS.md written (agents write, humans review; ranked goals; non-goals incl. YAML compatibility; feature test). Scott: back-compat is not a goal. Proposed version-2 vocabulary before phase 3: named sides (top/front...), placement by relationship (on=, bottom=base.top), feature words (hole/pocket/cut), edges in words, row/grid/ring, conditional composition (nothing + if/else) once a real model needs it, declared component interfaces and pieces passed into components. Open for Scott: front = -Y?, functions or chaining?, interfaces + piece params in v2? Plan: one session prototyping v2 on the 23 models, side by side.
