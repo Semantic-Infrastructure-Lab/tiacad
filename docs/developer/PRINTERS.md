@@ -20,7 +20,7 @@ Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with
 - Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
 - Tray numbering continues at 49, with a goal of about 150. Blue (slot 4, 0.4 nozzle) was used for the first tray 49 attempts; on 2026-12-07 Scott switched tray 49 to black on slot 3 (0.8 nozzle).
 - To save filament: the rimmed design's 1.0 mm walls (`sticker_tray_rim.yaml`) are confirmed fine by a print; with no prime tower the white number is acceptable.
-- Decided 2026-12-07: no prime tower, and 12 trays per plate (3 x 4). Being tried: 3 bottom layers instead of 4 (ramp top stays at 4); tray 50 is the test, result pending.
+- Decided 2026-12-07: no prime tower, and 12 trays per plate (3 x 4). 3 bottom layers instead of 4 (ramp top stays at 4), after tray 50 printed fine. The current command is "Same rimmed tray in black" below plus `--process bottom_shell_layers=3`.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
 ### Installed setup
@@ -58,7 +58,7 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticke
   --tag rim465_08black_arachne
 ```
 
-**Lighter bottom (being tried):** add `--process bottom_shell_layers=3` to the command above. One tray: 43 min, 28.0 g against 29.2 g. For a plate use `--count 12`.
+**Lighter bottom (current, since tray 50 printed fine):** add `--process bottom_shell_layers=3` to the command above, with `--tag rim465_08black_bot3`. One tray: 43 min, 28.0 g against 29.2 g; trays 51-52 together 1 h 24 m, 55.9 g. For a plate use `--count 12`. A 2-tray layout sits at X 48-208, Y 105-151, clear of the purge line; a 12-tray rim plate has not been sliced yet, so check its front edge before printing.
 
 **15 per plate** (`--count 15`, 3 x 5) slices without a tower but is **not safe to print**: the slicer leaves the layout at the bed corner and a front tray covers the start purge line (X 216-256, Y 0). It would need the layout centered first.
 
@@ -114,6 +114,7 @@ See the [filament usage guide](https://wiki.flashforge.com/en/creator-series/cre
 | 2026-12-07 | Tray 49, blue, 1.4 mm, 0.4 nozzle, 5 wall loops | Canceled partway: showed the extra loop band inside the ramp |
 | 2026-12-07 | Tray 49, rim, black, 0.8 nozzle, one 1.0 mm line, classic wall generator | "Looks completely insane": the G-code had no side or front walls (classic drops them). Re-sliced with Arachne |
 | 2026-12-07 | Tray 49, rim, black, 0.8 nozzle, one 1.0 mm line, Arachne, no tower | Wall thickness is fine. Some stringing, mostly across the front/back openings (older filament). White number "good enough", maybe slightly worse than with the tower; none so far looks great |
+| 2026-12-07 | Tray 50, as tray 49 but 3 bottom layers (ramp top 4) | "Seemed fine": 3 bottom layers adopted. Trays 51-52 sliced the same way (1 h 24 m, 55.9 g for both) |
 
 ### Filament per tray
 
