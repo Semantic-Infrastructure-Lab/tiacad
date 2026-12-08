@@ -1961,7 +1961,7 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T02:33:18Z'
+updated: '2026-12-08T02:40:07Z'
 session: micepebi-1204
 notes_next: 17
 ```
@@ -1985,7 +1985,7 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#13 2026-12-07T21:50:07Z session:collapsing-cargo-1207] Rim tray 49 is 45.3 mm outside front to back against 46.5 for trays 19-48 (1.2 mm shorter). It still fits the drawer; see TCAD-21 if it should match.
 - [#14 2026-12-07T22:10:44Z session:collapsing-cargo-1207] Tray 49 rim file to print is now printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode (46.5 mm, matches 19-48; 51 min, 27.9 g, no tower). Older 45.3 mm files renamed SUPERSEDED_45mm_*.
 - [#15 2026-12-07T22:56:52Z session:immortal-gargoyle-1207] Scott switched tray 49 to black on slot 3 (0.8 nozzle). Resliced: --body-slot 3 --body-nozzle 0.8 --set inlay=0.56 --process wall_loops=1 --process outer_wall_line_width=125% --process inner_wall_line_width=125% --tag rim465_08black. 35 min, 23.2 g, no tower; wall is one 1.0 mm line. On the stick as tray_049_RIM_1mm_BLACK_slot3_08_notower.gcode (cmp OK); blue file removed from the stick. Result pending.
-- [#16 2026-12-08T02:33:18Z session:wecurosa-1207] Tray 49 black 0.8 print (2026-12-07) looked wrong: the G-code had no side/front walls. Cause: classic wall generator + detect_thin_wall=0 drops a 1.0 mm wall asked for as one 1.0 mm line. The model is correct (rendered). Re-sliced with --process wall_generator=arachne: walls at every height, 44 min, 29.2 g, printing/out/trays_049-049_rim465_08black_arachne/sliced/plate_1.gcode. Old file renamed BROKEN_no_walls_*. Not yet on the USB stick or printed.
+- [#16 2026-12-08T02:33:18Z session:wecurosa-1207] Tray 49 black 0.8 print (2026-12-07) looked wrong: the G-code had no side/front walls. Cause: classic wall generator + detect_thin_wall=0 drops a 1.0 mm wall asked for as one 1.0 mm line. The model is correct (rendered). Re-sliced with --process wall_generator=arachne: walls at every height, 44 min, 29.2 g, printing/out/trays_049-049_rim465_08black_arachne/sliced/plate_1.gcode. Old file renamed BROKEN_no_walls_*. On the stick as tray_049_RIM_1mm_BLACK_slot3_08_ARACHNE.gcode (cmp OK; broken file removed from the stick). Result pending.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
