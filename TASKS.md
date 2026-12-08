@@ -1964,9 +1964,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T22:27:14Z'
+updated: '2026-12-08T22:36:59Z'
 session: micepebi-1204
-notes_next: 32
+notes_next: 33
 ```
 
 Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine walls. Next: (1) print tray 50 (3 bottom layers, ramp top 4; on the USB stick) and judge the bottom. (2) If good, slice 51-62 as a 12-tray plate with bottom_shell_layers=3; if not, keep 4. No prime tower, no custom purge line. Commands and results: docs/developer/PRINTERS.md.
@@ -2004,6 +2004,7 @@ Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine w
 - [#29 2026-12-08T21:43:57Z session:spectral-fate-1207] 15 per plate is now possible: --center-on-bed (2026-12-08). Trays 53-67 sliced centred: 10h25m, 419 g, 4 mm from the purge line and the back edge, walls OK; unprinted, edges untested. Same minutes per tray as 12 (41.7 vs 41.6). tray_batch now refuses any plate within 3 mm of the purge line.
 - [#30 2026-12-08T21:46:01Z session:spectral-fate-1207] 2026-12-08: Scott chose 15. trays_053-067_15PLATE_RIM_BLACK_slot3_08_bot3.gcode on the stick (cmp OK; from printing/out/trays_053-067_rim465_08black_bot3_15c/), stick unmounted. 10h25m, 419 g black. Watch: first layer of the front-right tray beside the purge line (about 2.5 mm of plastic gap) and adhesion 4 mm from the front and back edges. The 12-tray slice (trays_053-064_rim465_08black_bot3) stays as the fallback. Result pending.
 - [#31 2026-12-08T22:27:14Z session:spectral-fate-1207] 2026-12-08: 53-67 first layer OK, the purge strip did not touch the front-right tray (Scott). Finished-plate result pending; also still unreported: how 51-52 look. Next after a good result: 68-82 the same way (--first 68 --count 15 --center-on-bed).
+- [#32 2026-12-08T22:36:59Z session:rainy-isobar-1208] 2026-12-08: 51-52 look fine (Scott). 53-67 (15 per plate) printing without issues so far; finished-plate result still pending.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
