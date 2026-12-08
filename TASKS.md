@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 43
+next_id: 44
 archival: inline
 areas:
   VAL: 19
@@ -2544,18 +2544,20 @@ After Scott decides V2 section 10. proto_v2.py is the reference: side words, lab
 ## TASK-TCAD-41 · tiacad describe FILE -p NAME: a piece's sides, sizes, marks, touches/overlaps and cut locations as text
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [dsl, language, agent-tools, cli]
 created: '2026-12-08T05:00:58Z'
-updated: '2026-12-08T05:19:48Z'
+updated: '2026-12-08T06:52:23Z'
 session: wecurosa-1207
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_V2.md
-notes_next: 2
+  commits:
+  - 9d93587bf2a08cdfddb4861374e295e9f98f2b7f
+notes_next: 3
 ```
 
 V2 section 8 item 1: the tool most missed while writing the v2 models (bounding boxes were printed with throwaway scripts). Agents cannot judge renders, so spatial answers must be text. Include --json.
@@ -2563,6 +2565,7 @@ V2 section 8 item 1: the tool most missed while writing the v2 models (bounding 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T05:19:48Z session:spectral-fate-1207] Needed again by a second writer: checking the guitar hanger's arm direction took a throwaway bbox script (V2 section 7).
+- [#2 2026-12-08T06:52:23Z session:spectral-fate-1207] tiacad describe implemented (text and --json). First find: TCAD-43 (pcb screws inside the PCB).
 
 
 ## TASK-TCAD-42 · Default checks on every exported language piece: valid solid, volume > 0, one solid unless solids= says otherwise, no membrane thinner than 0.05 mm
@@ -2589,3 +2592,24 @@ V2 section 8 item 2 and R10. Evidence: pipe_sweep.yaml shipped a 0-volume solid 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T06:47:58Z session:spectral-fate-1207] Default checks implemented: valid, volume > 0, membrane/slit < 0.05 mm, one solid unless solids= (count or [lo, hi], B-rep count). Empty joins are an error at their line.
+
+
+## TASK-TCAD-43 · pcb golden: the screws end 0.5 mm inside a PCB that has no holes (screws overlap pcb by 14.137 mm^3)
+
+```yaml
+status: backlog
+priority: low
+effort: 30m
+tags: [language, examples, correctness]
+created: '2026-12-08T06:52:10Z'
+updated: '2026-12-08T06:52:17Z'
+session: spectral-fate-1207
+links:
+  relates_to:
+  - TCAD-37
+notes_next: 2
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-08T06:52:17Z session:spectral-fate-1207] Found by tiacad describe -p screws (TCAD-41). screws = 16 mm shafts from the plate bottom (top z 13.5); the pcb is a plain box on the standoffs, so the tips sit 0.5 mm inside it (4 x pi 1.5^2 x 0.5 = 14.137). No contract checks screws against pcb. Fix: shorten the screws to end under the pcb, or drill the pcb; then add expect(no_overlap(screws, pcb)). Same class as TCAD-37 (geometrically wrong, contracts pass).
