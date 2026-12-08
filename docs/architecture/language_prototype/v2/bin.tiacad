@@ -11,7 +11,7 @@ tab_w = 40.0
 tab_floor = 14.0
 
 outer  = box(width=W, depth=L, height=H, left=0, front=0, bottom=0)
-cavity = inset(outer, wall, bottom=floor, top=outer.top)
+cavity = inset(outer, wall=wall, floor=floor, open=[top])
 comp_l = (cavity.depth - 2 * div_t) / 3
 groove = box(left=cavity.left - slot_d, right=cavity.right + slot_d,
              front=cavity.front + comp_l - slot_clear / 2, depth=div_t + slot_clear,

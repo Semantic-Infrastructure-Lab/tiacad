@@ -17,7 +17,7 @@ num_size = 9.0
 inlay = 0.6
 
 outer  = box(width=W, depth=L, height=H, left=0, front=0, bottom=0)
-cavity = inset(outer, wall, bottom=floor, top=outer.top)              # open at the top
+cavity = inset(outer, wall=wall, floor=floor, open=[top])
 back_sill = floor + cavity.depth * tan(ramp_deg)
 
 # The finger notches come first: the ribs and the shelf are placed beside them.
@@ -31,8 +31,9 @@ ramp  = extrude(polygon(YZ, [cavity.front, floor / 2], [cavity.front, floor],
 shelf = extrude(polygon(YZ, [wall / 2, H], [wall + shelf_d, H], [wall + shelf_d, H - shelf_lip],
                         [wall / 2, H - shelf_lip - shelf_d - wall / 2]), notch_f.left)
 
-rim_band  = inset(outer, wall, bottom=H - rim_flat - rim_lip, top=outer.top)
-rim_top   = inset(outer, wall + rim_lip, bottom=H - rim_flat, top=outer.top)
+rim_band  = place(box(width=cavity.width, depth=cavity.depth, height=rim_flat + rim_lip),
+                  cx=cavity.cx, cy=cavity.cy, top=outer.top)        # the top of the cavity
+rim_top   = inset(rim_band, wall=rim_lip, floor=rim_lip, open=[top])   # the opening, a lip in
 rim_slope = extrude(rect(XY, left=cavity.left, right=cavity.right, front=cavity.front, back=cavity.back,
                          at=rim_band.bottom), rim_lip, taper=45)
 rim = rim_band - rim_top - rim_slope
@@ -42,7 +43,7 @@ rib_b = box(right=notch_b.left, width=rib_w, back=cavity.back, depth=rim_lip, bo
 ribs = rib_f + rib_b + mirror(rib_f + rib_b, x=outer.cx)
 
 number_inlay = extrude(text(shelf.top, number, size=num_size, font="Liberation Sans", style="bold",
-                            center=[shelf.cx, (wall + shelf_d) / 2, 0]), -inlay)   # into the shelf
+                            center=[shelf.cx, (wall + shelf_d) / 2, shelf.top]), -inlay)   # into the shelf
 
 tray = outer - cavity + ramp + shelf + rim + ribs - notch_f - notch_b - number_inlay
 

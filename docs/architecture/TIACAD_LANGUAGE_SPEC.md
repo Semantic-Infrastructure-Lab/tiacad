@@ -557,7 +557,7 @@ Each phase ends with the full test suite green and the sticker-tray production p
    the generated reference from the function table, and the debug bundle and differential tester for
    language files. The prototype's `.tcad` files are the goldens until phase 5 moves them.
 3. **Production first.** *Waits for the version 2 decisions ([TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md)
-   section 9), so the tray is written once; [v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad)
+   section 10), so the tray is written once; [v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad)
    already builds to today's volume.* Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
    becomes one tray model, closing TCAD-36). `tray_batch.py` builds `-p sticker_tray` and
    `-p number_inlay` with `--set number=N`, so those names and that parameter are its interface and

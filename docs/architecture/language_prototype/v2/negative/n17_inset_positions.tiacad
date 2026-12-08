@@ -1,0 +1,2 @@
+outer = box(width=40, depth=30, height=20, left=0, front=0, bottom=0)
+cavity = inset(outer, 1, bottom=2)

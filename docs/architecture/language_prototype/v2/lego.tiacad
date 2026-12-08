@@ -11,7 +11,7 @@ tube_od = 6.5
 tube_id = 4.9
 
 body = box(width=studs * unit, depth=unit, height=H, left=0, front=0, bottom=0)
-cavity = inset(body, wall, bottom=body.bottom, top=body.top - top_t)              # open underneath
+cavity = inset(body, wall=wall, roof=top_t, open=[bottom])
 post = cylinder(d=stud_d, length=stud_h - chamfer_h, start=[unit / 2, body.cy, body.top])
 stud = post + cone(d1=stud_d, d2=stud_d - 0.4, length=chamfer_h, start=post.end)
 tube_body = cylinder(d=tube_od, length=cavity.height, start=[unit / 2, body.cy, body.bottom])

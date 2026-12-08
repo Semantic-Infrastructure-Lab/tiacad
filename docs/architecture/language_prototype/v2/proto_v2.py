@@ -102,15 +102,24 @@ def box(width=None, depth=None, height=None, left=None, right=None, front=None, 
     return Piece(cq.Solid.makeBox(x1 - x0, y1 - y0, z1 - z0, cq.Vector(x0, y0, z0)))
 
 
-def inset(piece, by, left=None, right=None, front=None, back=None, bottom=None, top=None):
-    """A box inside the piece's bounding box, `by` in from every side, except the sides given,
-    which are positions like everywhere else: inset(outer, wall, bottom=floor, top=outer.top)."""
+def inset(piece, wall, floor=None, roof=None, open=()):
+    """The space inside a piece's bounding box: `wall` thick on every side, `floor` thick at the
+    bottom and `roof` thick at the top (both default to `wall`), and nothing on the `open` sides,
+    which reach the outside. inset(outer, wall=1, floor=2, open=[top]) is a tray's cavity.
+    Every argument is a thickness, never a position."""
+    sides = {}
+    for o in open:
+        _dir(o, 'open')
+        sides[o.word] = 0
+    if floor is not None and 'bottom' in sides: raise ModelError("inset(): bottom is open, so it has no floor")
+    if roof is not None and 'top' in sides: raise ModelError("inset(): top is open, so it has no roof")
+    t = {k: wall for k in DIRS}
+    if floor is not None: t['bottom'] = floor
+    if roof is not None: t['top'] = roof
+    t.update(sides)
     b = piece.bb()
-    pos = dict(left=b.xmin + by, right=b.xmax - by, front=b.ymin + by, back=b.ymax - by,
-               bottom=b.zmin + by, top=b.zmax - by)
-    for k, v in dict(left=left, right=right, front=front, back=back, bottom=bottom, top=top).items():
-        if v is not None: pos[k] = float(v)
-    return box(**pos)
+    return box(left=b.xmin + t['left'], right=b.xmax - t['right'], front=b.ymin + t['front'],
+               back=b.ymax - t['back'], bottom=b.zmin + t['bottom'], top=b.zmax - t['top'])
 
 
 def _start(length, along, start, center):
@@ -273,8 +282,15 @@ def drill(side, d, at=None, depth=THROUGH):
 def _side_frame(s, origin=None):
     _side(s, 'a profile on a side')
     f = E.face(s.piece, E.Axis(s.dir.name, s.dir.sign))
+    axis = 'XYZ'.index(s.dir.name)
+    if origin is not None:
+        if len(origin) != 3: raise ModelError(f"a position on a side is a point [x, y, z]; got {list(origin)}")
+        if abs(float(origin[axis]) - float(s)) > 1e-6:
+            raise ModelError(f"the point {[round(float(v), 4) for v in origin]} is not on this {s.dir.word} side "
+                             f"({s.dir.name.lower()} = {float(s):g}); use the side itself as the "
+                             f"{s.dir.name.lower()} coordinate (piece.{s.dir.word})")
     o = f.plane.origin if origin is None else cq.Vector(*origin)
-    lvl = list(o.toTuple()); lvl['XYZ'.index(s.dir.name)] = float(s)
+    lvl = list(o.toTuple()); lvl[axis] = float(s)
     return Frame(tuple(lvl), f.plane.xDir.toTuple(), f.plane.zDir.toTuple(), f.out.toTuple())
 
 
@@ -298,15 +314,15 @@ def rect(plane, width=None, depth=None, height=None, left=None, right=None, fron
 
 
 def circle(plane, d=None, r=None, center=None, at=0):
-    """On a side: center is a world point (default the face centre). On XY/YZ/XZ: a 2D point."""
+    """On a side: center is a world point on that side (default the face centre). On XY/YZ/XZ: 2D."""
     if not isinstance(plane, Side): return E.circle(plane, d=d, r=r, center=center or (0, 0), at=at)
     f = _side_frame(plane, center); r = r if r is not None else d / 2
     return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.plane.origin, f.plane.zDir)))
 
 
 def text(plane, s, size, center=None, at=0, font="Liberation Sans", style="regular"):
-    """On a side: reads left to right seen from outside; center is a world point (default the face
-    centre). On XY/YZ/XZ: a 2D point, as in version 1."""
+    """On a side: reads left to right seen from outside; center is a world point on that side
+    (default the face centre). On XY/YZ/XZ: a 2D point, as in version 1."""
     if not isinstance(plane, Side): return E.text(plane, s, size, center=center or (0, 0), at=at, font=font, style=style)
     return Profile(_side_frame(plane, center), text=dict(s=str(s), size=size, center=(0, 0), font=font, style=style))
 
@@ -376,6 +392,8 @@ HINTS = {
     'min': 'the side words: left=, front=, bottom= (two per axis)', 'max': 'right=, back=, top=',
     'axis': 'along= with a side word (along=right)', 'base': 'start=', 'step': 'row(p, count=, spacing=, toward=)',
     'at': 'offsets= (copies() moves a copy by each point)', 'around': 'ring(p, count=)',
+    **{f'inset.{k}': 'thicknesses: wall=, floor= (bottom), roof= (top), open=[top] for a side with none'
+       for k in ('by', 'left', 'right', 'front', 'back', 'bottom', 'top')},
 }
 ATTR_HINTS = {
     'x0': '.left', 'x1': '.right', 'y0': '.front', 'y1': '.back', 'z0': '.bottom', 'z1': '.top',
@@ -412,6 +430,7 @@ def run(path, overrides=None):
         if fn.__code__.co_flags & 0x08: return
         for k in kw:
             if k not in E.signature(fn):
+                if f"{name}.{k}" in HINTS: fail(n, f"{name}() has no '{k}'" + hint(f"{name}.{k}"))
                 if k in HINTS: fail(n, f"{name}() has no '{k}'" + hint(k))
                 near = difflib.get_close_matches(k, E.signature(fn), 1)
                 fail(n, f"{name}() has no '{k}'" + (f"; did you mean '{near[0]}'?" if near else ""))

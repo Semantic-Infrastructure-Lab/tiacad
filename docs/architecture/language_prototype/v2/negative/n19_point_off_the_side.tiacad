@@ -1,0 +1,2 @@
+cube = box(width=30, depth=30, height=30)
+label = extrude(text(cube.top, "TOP", size=6, center=[0, 0, 0]), 1)
