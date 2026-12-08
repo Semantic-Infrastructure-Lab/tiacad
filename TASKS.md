@@ -2417,15 +2417,16 @@ status: backlog
 priority: medium
 tags: [examples, bug, contracts]
 created: '2026-12-07T23:02:13Z'
-updated: '2026-12-08T00:00:20Z'
+updated: '2026-12-08T02:54:45Z'
 session: immortal-gargoyle-1207
-notes_next: 3
+notes_next: 4
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-07T23:02:13Z session:immortal-gargoyle-1207] Confirmed by building 2026-12-07. examples/pcb_standoff_assembly.yaml: size [100, 5, 80] stands the plate up (y -2.5..2.5, z -40..40), same for the PCB; standoffs at z 2.5..12.5 float beside it. The July fix b2c616a went into examples/trust/pcb_standoff_assembly.yaml only; the examples/ copy kept the bug and DSL-6's migration preserved it. guitar_hanger_named_points.yaml: beam centred inside the plate, arms off the beam float; only the plate is exported and checked. Contracts check one standoff / the plate, so both pass. Fix: correct the geometry (or rebuild in the new language), and make the contracts cover the assembly. Corrected PCB in docs/architecture/language_prototype/pcb_C.tcad. Also: decide whether the examples/ and examples/trust/ duplicates should exist.
 - [#2 2026-12-08T00:00:20Z session:immortal-gargoyle-1207] Third case (2026-12-07): text_operation_multi_face.yaml. Each label is placed on the bounding-box face of the previous label's result, not the cube, so FRONT rises above the cube top (z to 17.21) and RIGHT hangs 9 mm off the cube edge (y to 24.19). Volume is right, so nothing flags it. Also pipe_sweep.yaml builds a 0-volume solid (titled KNOWN ISSUE); the prototype sweeps the same ring and path to a valid 565.487 mm3 pipe (language_prototype/sweep_C.tcad).
+- [#3 2026-12-08T02:54:45Z session:wecurosa-1207] A third wrong example, found 2026-12-07 (wecurosa-1207): lego_brick_2x1.yaml builds the brick on its side (box size [L, height, width]: 16 x 9.6 x 8), cavity open toward +Y, studs on a side face, tubes poking through it; one solid, so nothing flags it. lego_brick_3x1.yaml builds the same way (24 x 9.6 x 9.6). Upright translation: docs/architecture/language_prototype/lego_C.tcad.
 
 
 ## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
@@ -2435,9 +2436,9 @@ status: held
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T02:44:08Z'
+updated: '2026-12-08T02:54:45Z'
 session: immortal-gargoyle-1207
-notes_next: 4
+notes_next: 5
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2445,3 +2446,4 @@ notes_next: 4
 - [#1 2026-12-08T00:02:56Z session:immortal-gargoyle-1207] Spec drafted 2026-12-07 (immortal-gargoyle-1207); 16 prototype models build and match today's volumes. Waiting on Scott's go, plus the spec's open decisions (section 19). Supersedes the YAML-additions route in TCAD-DSL-3, TCAD-11 (cheap half), TCAD-33 and TCAD-34; TCAD-35 is resolved by the spec's extrude rule.
 - [#2 2026-12-08T02:27:15Z session:wecurosa-1207] Plan reviewed and extended 2026-12-07 (wecurosa-1207). Spec adds marks (named points that move with a piece; place(p, point, to=)), relation contracts in expect (coaxial, clearance, no_overlap, flush; 11 models use relations today), slot/offset, and a phased plan (section 20): 0 finish prototype, 1 load_model() seam so YAML and the new language coexist (about 37 modules read TiaCADDocument), 2 front end producing TiaCADDocument, 3 tray model first (tray_batch.py interface: -p sticker_tray/number_inlay, --set number), 4 incremental build on the AST graph, 5 converter + migration, 6 delete YAML, 7 docs. Prototyped: bolted_C.tcad (bracket tilted 30 deg, bolt seated by mark, 4 relation checks pass, 3 broken variants fail). Section 19 now has a recommended answer for each of 5 decisions.
 - [#3 2026-12-08T02:44:08Z session:wecurosa-1207] 2026-12-07 validation (wecurosa-1207): prototype rebuilt the sticker drawer fit check from 3 marked components, 136 YAML lines -> 20, volume exact, all 7 relation checks pass. Recommended path: phase 0, then phases 1-3 (seam, front end, tray model), then a decision gate before migrating the remaining models and deleting YAML (spec section 20.2).
+- [#4 2026-12-08T02:54:45Z session:wecurosa-1207] Phase 0 done 2026-12-07 (wecurosa-1207): cone, torus, ellipse, ngon, slot, path (line/arc), shell (open/closed), offset (OCCT offset shape) prototyped and checked against hand-computed volumes; fit_check and lego brick goldens; section 19 accepted by Scott. Finding: adding built-ins broke models naming pieces shell/slot, so the built-in set is fixed before v1 (spec section 4). Phases 1-3 await Scott's go.
