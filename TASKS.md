@@ -1964,9 +1964,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T05:02:51Z'
+updated: '2026-12-08T05:25:27Z'
 session: micepebi-1204
-notes_next: 27
+notes_next: 28
 ```
 
 Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine walls. Next: (1) print tray 50 (3 bottom layers, ramp top 4; on the USB stick) and judge the bottom. (2) If good, slice 51-62 as a 12-tray plate with bottom_shell_layers=3; if not, keep 4. No prime tower, no custom purge line. Commands and results: docs/developer/PRINTERS.md.
@@ -1999,6 +1999,7 @@ Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine w
 - [#24 2026-12-08T04:58:25Z session:xoyoripu-1207] 15 per plate (3x5, 243.5 x 248.5 mm) slices without the tower and passes the wall check: 10h24m, 419 g. NOT printable yet: the plate was left at the corner (Y 0.27), so the front-right tray covers the stock purge line (X216-256, Y0); files renamed DO_NOT_PRINT. Fix: center the layout (about 3.75 mm front margin) and check it clears the line. 12 (3x4) is the proven plate.
 - [#25 2026-12-08T05:01:25Z session:wecurosa-1207] Recommendation 2026-12-07 (wecurosa-1207): the rim tray is the design going forward (walls confirmed by tray 49, white number acceptable without a tower per ebca845; about 28 g vs 37 g, about 35 trays/kg vs 27). Still to judge on 49: ramp surface and sticker fit. If tray 50 (3 bottom layers) is sturdy, make bottom_shell_layers=3 the default and slice 51-62 as one 3x4 plate. Stringing across the openings: dry the older filament first (about 45-50 C, 4-6 h); if it persists, --process reduce_crossing_wall=1 (travel around the openings, not across) and -5 C. Leave the 2 mm retraction alone: it is the setting that cured the earlier heat creep.
 - [#26 2026-12-08T05:02:51Z session:xoyoripu-1207] Decision (Scott): stay with 12 per plate. The study and DO_NOT_PRINT 15-plate output directories named in earlier notes were deleted; both can be re-sliced.
+- [#27 2026-12-08T05:25:27Z session:spectral-fate-1207] Tray 50 (3 bottom layers) seemed fine (Scott): 3 bottom layers adopted. Trays 51-52 sliced with tray 50's settings (count 2, tag rim465_08black_bot3): 1h24m, 55.9 g, wall check OK, layout X 48-208 Y 105-151 (clear of purge line). On the stick as trays_051-052_RIM_BLACK_slot3_08_bot3.gcode (cmp OK), stick unmounted. Print result pending.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
