@@ -1961,9 +1961,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T02:50:56Z'
+updated: '2026-12-08T04:24:19Z'
 session: micepebi-1204
-notes_next: 18
+notes_next: 19
 ```
 
 Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray_rim.yaml and no prime tower; check wall stiffness, ramp surface, that stickers fit the 2 mm shallower opening, and that the white digits start cleanly with no blobs. (2) If good, make it the production design and slice a plate of 12 from the next unused number; if too floppy try 1.2 mm walls (3 loops); if the white is messy turn a small tower back on (prime_volume=15 prime_tower_width=20). (3) Restock black or stay blue. Commands, setup and results: docs/developer/PRINTERS.md.
@@ -1987,6 +1987,7 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#15 2026-12-07T22:56:52Z session:immortal-gargoyle-1207] Scott switched tray 49 to black on slot 3 (0.8 nozzle). Resliced: --body-slot 3 --body-nozzle 0.8 --set inlay=0.56 --process wall_loops=1 --process outer_wall_line_width=125% --process inner_wall_line_width=125% --tag rim465_08black. 35 min, 23.2 g, no tower; wall is one 1.0 mm line. On the stick as tray_049_RIM_1mm_BLACK_slot3_08_notower.gcode (cmp OK); blue file removed from the stick. Result pending.
 - [#16 2026-12-08T02:33:18Z session:wecurosa-1207] Tray 49 black 0.8 print (2026-12-07) looked wrong: the G-code had no side/front walls. Cause: classic wall generator + detect_thin_wall=0 drops a 1.0 mm wall asked for as one 1.0 mm line. The model is correct (rendered). Re-sliced with --process wall_generator=arachne: walls at every height, 44 min, 29.2 g, printing/out/trays_049-049_rim465_08black_arachne/sliced/plate_1.gcode. Old file renamed BROKEN_no_walls_*. On the stick as tray_049_RIM_1mm_BLACK_slot3_08_ARACHNE.gcode (cmp OK; broken file removed from the stick). Result pending.
 - [#17 2026-12-08T02:50:56Z session:wecurosa-1207] Guard added 2026-12-07: slice_orca.py defaults to Arachne; tray_batch.py runs scripts/gcode_wall_check.py and renames a plate WALLS_MISSING_* if any outline stretch lacks an extrusion within 1 mm. Verified: the broken tray 49 file fails (22-54% covered), the Arachne tray 49, blue rim465 and proven 37-48 plates pass (100%); a forced-classic tray 50 is refused end to end.
+- [#18 2026-12-08T04:24:19Z session:xoyoripu-1207] Tray 49 Arachne black printed: wall thickness fine (Scott); some stringing, mostly across the front/back openings, older filament. Digits, ramp surface and sticker fit not reported. Asked whether the bottom is sturdier than needed. Slice study (49, same settings; base 29.17 g / 44m): floor=1.4 29.00; floor=1.0 28.84; bottom_shell_layers=3 27.96; floor=1.4 + 3 bottom / 3 top (top_shell_thickness=0.8) 26.63 g / 42m. Last one is unprinted, in printing/out/trays_049-049_study_floor14_skin3/.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
