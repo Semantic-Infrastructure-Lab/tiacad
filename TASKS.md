@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 44
+next_id: 46
 archival: inline
 areas:
   VAL: 19
@@ -2619,3 +2619,40 @@ notes_next: 3
 ### Notes
 - [#1 2026-12-08T06:52:17Z session:spectral-fate-1207] Found by tiacad describe -p screws (TCAD-41). screws = 16 mm shafts from the plate bottom (top z 13.5); the pcb is a plain box on the standoffs, so the tips sit 0.5 mm inside it (4 x pi 1.5^2 x 0.5 = 14.137). No contract checks screws against pcb. Fix: shorten the screws to end under the pcb, or drill the pcb; then add expect(no_overlap(screws, pcb)). Same class as TCAD-37 (geometrically wrong, contracts pass).
 - [#2 2026-12-08T06:53:55Z session:spectral-fate-1207] Screws 12 mm; no_overlap(screws, pcb) and top=9.5 added; the 16 mm version fails them.
+
+
+## TASK-TCAD-44 · tiacad convert: YAML to language converter for the mechanical bucket (114 files), accepted by scripts/compare_models.py
+
+```yaml
+status: backlog
+priority: medium
+effort: 2d
+tags: [language, migration, converter]
+created: '2026-12-08T20:34:27Z'
+updated: '2026-12-08T20:34:32Z'
+session: spectral-fate-1207
+links:
+  references:
+  - docs/architecture/LANGUAGE_MIGRATION.md
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
+
+```yaml
+status: backlog
+priority: medium
+effort: 1h
+tags: [language, migration]
+created: '2026-12-08T20:34:33Z'
+updated: '2026-12-08T20:34:33Z'
+session: spectral-fate-1207
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
