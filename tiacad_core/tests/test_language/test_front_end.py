@@ -207,3 +207,70 @@ def test_side_words_check_positions(tmp_path):
 def test_expect_errors(tmp_path, text, message):
     with pytest.raises(TiaCADParserError, match=message):
         load_model(write(tmp_path, text))
+
+
+# Default checks on every exported piece (TCAD-42; TIACAD_LANGUAGE_V2.md section 8 item 2, R10).
+
+def _failures(doc):
+    return [(v.check, v.message) for v in check_contract(doc).violations]
+
+
+def test_exported_piece_without_expect_gets_default_checks(tmp_path):
+    p = write(tmp_path, f"a = {CUBE}\nexport(a)\n")
+    doc = load_model(p)
+    assert [e["final"] for e in doc.expect if e.get("defaults")] == ["a"]
+    assert check_contract(doc).ok
+
+
+def test_cutter_short_of_a_face_leaves_a_membrane(tmp_path):
+    """1 um short of the top: still one valid solid, so only the membrane check catches it."""
+    p = write(tmp_path, "outer = box(width=20, depth=20, height=10, left=0, front=0, bottom=0)\n"
+                        "cut = box(left=2, right=18, front=2, back=18, bottom=2, top=9.999)\n"
+                        "cup = outer - cut\nexport(cup)\n")
+    (check, message), = _failures(load_model(p))
+    assert check == "membrane" and "0.0010 mm thick" in message and "(cup, exported)" in message
+
+
+def test_flush_cutter_and_slit(tmp_path):
+    flush = write(tmp_path, "outer = box(width=20, depth=20, height=10, left=0, front=0, bottom=0)\n"
+                            "cup = outer - box(left=2, right=18, front=2, back=18, bottom=2, top=10)\n"
+                            "export(cup)\n", name="flush.tiacad")
+    assert check_contract(load_model(flush)).ok
+    slit = write(tmp_path, "outer = box(width=20, depth=20, height=10, left=0, front=0, bottom=0)\n"
+                           "slotted = outer - box(left=5, right=15, front=-1, back=21, bottom=4, top=4.03)\n"
+                           "export(slotted)\n", name="slit.tiacad")
+    assert [c for c, _ in _failures(load_model(slit))] == ["slit"]
+
+
+def test_several_solids_must_be_declared(tmp_path):
+    two = "a = box(width=5, depth=5, height=5, left=0)\nb = box(width=5, depth=5, height=5, left=10)\nab = a + b\n"
+    (check, message), = _failures(load_model(write(tmp_path, two + "export(ab)\n", name="two.tiacad")))
+    assert check == "solids" and "actual=2 expected=1" in message and "solids=N" in message
+    assert check_contract(load_model(write(tmp_path, two + "expect(ab, solids=2)\nexport(ab)\n",
+                                           name="two_ok.tiacad"))).ok
+
+
+def test_solids_range(tmp_path):
+    base = 'n = "49"\nlabel = extrude(text(XY, n, size=5), 1)\n'
+    ok = write(tmp_path, base + "expect(label, solids=[1, 3])\nexport(label)\n")
+    assert check_contract(load_model(ok)).ok
+    assert check_contract(load_model(ok, param_overrides={"n": "8"})).ok
+    (check, message), = _failures(load_model(ok, param_overrides={"n": "1234"}))
+    assert check == "solids" and "expected=1 to 3" in message
+
+
+@pytest.mark.parametrize("value", ["0", "[3, 1]", "[1, 2, 3]", "2.5", '"two"'])
+def test_solids_must_be_a_count_or_a_range(tmp_path, value):
+    p = write(tmp_path, f"a = {CUBE}\nexpect(a, solids={value})\nexport(a)\n")
+    with pytest.raises(TiaCADParserError, match=r"solids= takes a count such as 1, or a range"):
+        load_model(p)
+
+
+@pytest.mark.parametrize("join, why", [("a & b", "share no volume"), ("a - box(width=30, depth=30, height=30)",
+                                                                       "removes all of the left piece")])
+def test_empty_join_is_an_error_at_its_line(tmp_path, join, why):
+    """An empty piece has no sides or size; it used to crash in the kernel ('Bnd_Box is void')."""
+    p = write(tmp_path, "a = box(width=5, depth=5, height=5, left=0)\nb = box(width=5, depth=5, height=5, left=10)\n"
+                        f"nothing = {join}\n")
+    with pytest.raises(TiaCADParserError, match=f"m.tiacad:3: the result .*{why}"):
+        load_model(p)

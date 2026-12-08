@@ -19,7 +19,8 @@ standoffs = copies(place(standoff, on=plate), offsets=corners)                  
 pcb = place(box(width=pcb_w, depth=pcb_l, height=pcb_t), on=standoffs)           # on the standoffs
 screws = copies(place(shaft, cx=plate.cx, cy=plate.cy, bottom=plate.bottom), offsets=corners)
 
-expect(standoffs, volume=809.274, bbox=[82, 66, 10])
+expect(standoffs, volume=809.274, bbox=[82, 66, 10], solids=4)
+expect(screws, solids=4)
 expect(pcb, volume=9600)
 expect(touching(standoffs, drilled))
 expect(touching(pcb, standoffs))

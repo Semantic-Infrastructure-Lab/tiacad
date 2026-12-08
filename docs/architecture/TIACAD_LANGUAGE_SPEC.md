@@ -410,6 +410,13 @@ it checks passes whatever those formulas do (TCAD-12). **An unknown key is an er
 version 2 word for version 1 keys (`z1` answers "did you mean 'top'?"), because an unchecked key
 would pass by checking nothing. *(implemented)*
 
+**Every exported piece is checked with no `expect` needed:** it is a valid solid with volume above
+zero, it has no membrane or slit thinner than 0.05 mm (opposite-facing flat faces that overlap; a
+cutter 1 µm short of a face leaves one), and it is one solid unless an `expect` gives `solids=`.
+`solids=` takes a count or a range, `solids=[1, 3]`, for a piece whose count follows a parameter (a
+number's digits). A join whose result is empty (`a & b` with no shared volume, or a cut that removes
+everything) is an error at its line. *(implemented, TCAD-42)*
+
 **Side words catch what sizes cannot.** A part turned the wrong way keeps its bounding-box size, its
 volume and its relations: an arm tilted down instead of up passed every other check, and was hidden
 inside the assembly's overall box by the plate. `expect(arm_up, top=54.58)` fails it.

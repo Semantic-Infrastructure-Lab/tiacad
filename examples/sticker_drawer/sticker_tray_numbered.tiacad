@@ -58,7 +58,7 @@ expect(body, volume=72748.888, bbox=[78.5, 46.5, 50.8], solids=1)
 expect(cavity, bbox=[76.5, 44.5, 48.8])         # the walls and floor, to 0.1 mm (volume allows 1%)
 expect(notch_b, bottom=33.159)                  # flush with the 35 degree ramp's top
 expect(sticker_tray, bbox=[78.5, 46.5, 50.8], solids=1, watertight=True)
-expect(number_inlay, top=50.8)                  # flush with the shelf
+expect(number_inlay, top=50.8, solids=[1, 3])   # flush with the shelf; one solid per digit
 expect(no_overlap(sticker_tray, number_inlay))
 export(sticker_tray, color="black")
 export(number_inlay, color="white")

@@ -369,11 +369,50 @@ def _check_sides(part, expect: Dict[str, Any]) -> List[ContractViolation]:
             for k, v in sides.items() if abs(at[k] - v) > tol_length]
 
 
+def _solids_violation(part, expected) -> Optional[ContractViolation]:
+    """solids=N or solids=[lo, hi], counted on the solid model (count_solids), not on the mesh."""
+    actual = count_solids(part)
+    lo, hi = (expected, expected) if isinstance(expected, int) else expected
+    if lo <= actual <= hi:
+        return None
+    want = expected if isinstance(expected, int) else f"{lo} to {hi}"
+    return ContractViolation('solids', f"actual={actual} expected={want}")
+
+
+def _check_defaults(part, one_solid: bool) -> List[ContractViolation]:
+    """What every exported language piece must be, with no expect() needed (TIACAD_LANGUAGE_V2.md
+    section 8 item 2): a valid solid with volume above zero, one solid unless an expect() says how
+    many, and no membrane or slit thinner than 0.05 mm (R10)."""
+    from ..validation.membranes import MEMBRANE_LIMIT, find_thin_features
+    require_cadquery_part(part, "Default checks")
+    shapes = part.geometry.vals()
+    violations = []
+    if not all(s.isValid() for s in shapes):
+        violations.append(ContractViolation('valid', "not a valid solid (OCCT shape check failed)"))
+    try:
+        volume = get_volume(part)
+    except DimensionError as e:
+        violations.append(ContractViolation('volume', str(e)))
+    else:
+        if volume <= 1e-9:
+            violations.append(ContractViolation('volume', f"volume is {volume:.6f}: the piece is empty"))
+    if one_solid:
+        v = _solids_violation(part, 1)
+        if v is not None:
+            violations.append(ContractViolation(
+                'solids', v.message + "; if that is meant, say so with expect(piece, solids=N)"))
+    for thin in (t for s in shapes for t in find_thin_features(s)):
+        violations.append(ContractViolation(
+            thin.kind, f"{thin.describe()}: thinner than {MEMBRANE_LIMIT} mm (a cutter short of a face?)"))
+    return violations
+
+
 def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResult:
     """Check the expect(...) statements of a TiaCAD language document.
 
-    A piece entry is {'final': name, 'line': n, volume/bbox/components/watertight/thickness/tol},
-    checked like a YAML expect: block. A relation entry is {'relation': kind, 'measure': callable,
+    A piece entry is {'final': name, 'line': n, volume/bbox/solids/watertight/thickness/tol/sides},
+    checked like a YAML expect: block. A default entry {'final': name, 'defaults': True,
+    'one_solid': bool} is added for every exported piece (_check_defaults). A relation entry is {'relation': kind, 'measure': callable,
     'line': n, 'label': text, min/max/tol}: the evaluator measures it (it can involve marks and
     unnamed expressions such as move(divider, z=1)), and the result is compared here."""
     violations: List[ContractViolation] = []
@@ -396,9 +435,15 @@ def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResu
                 tol = entry.get('tol', DEFAULT_VOLUME_TOL if kind == 'no_overlap' else DEFAULT_LENGTH_TOL)
                 if got > tol:
                     violations.append(ContractViolation(kind, f"{where} {entry['label']}: off by {got:.4f} (tol {tol})"))
+        elif entry.get('defaults'):
+            for v in _check_defaults(doc.parts.get(entry['final']), entry['one_solid']):
+                violations.append(ContractViolation(v.check, f"{where} ({entry['final']}, exported): {v.message}"))
         else:
             part = doc.parts.get(entry['final'])
-            for v in _check_part(part, entry) + _check_sides(part, entry):
+            found = _check_part(part, entry) + _check_sides(part, entry)
+            if 'solids' in entry:
+                found += [v for v in [_solids_violation(part, entry['solids'])] if v is not None]
+            for v in found:
                 violations.append(ContractViolation(v.check, f"{where} ({entry['final']}): {v.message}"))
     names = sorted({e['final'] for e in entries if 'final' in e})
     label = ", ".join(names) if names else doc.default_part_name()

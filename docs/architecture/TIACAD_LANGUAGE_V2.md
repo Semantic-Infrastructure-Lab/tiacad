@@ -364,7 +364,8 @@ around the language and are part of version 2's scope, in order of value to a wr
    to print bounding boxes; this is the missing tool.
 2. **Default checks on every exported piece**, with no `expect` needed: a valid solid, volume above
    zero (would have caught `pipe_sweep.yaml`), one solid unless `solids=` says otherwise, and no
-   membrane or sliver thinner than 0.05 mm (R10).
+   membrane or sliver thinner than 0.05 mm (R10). *Implemented 2026-12-07 (TCAD-42): slits too, and
+   `solids=[lo, hi]` for a count that follows a parameter.*
 3. **The assembly report in `check`** (spec section 12, prototyped in version 1): pieces that touch
    nothing, and pairs that overlap. It found the guitar hanger's layout bug with no extra code.
 4. **Relations before numbers in contracts.** `expect(touching(pcb, standoffs))` states what was

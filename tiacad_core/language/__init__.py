@@ -49,6 +49,24 @@ RELATION_CHECKS = {"clearance": {"min", "max", "tol"}, "coaxial": {"tol"}, "no_o
                    "touching": {"tol"}}
 
 
+def _solids_spec(value, where):
+    """solids=N, or solids=[lo, hi] for a piece whose count varies with a parameter (a number's digits)."""
+    ok_int = lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= 1
+    if ok_int(value):
+        return value
+    if isinstance(value, list) and len(value) == 2 and all(ok_int(v) for v in value) and value[0] <= value[1]:
+        return list(value)
+    raise ModelError(f"{where}: solids= takes a count such as 1, or a range such as [1, 3]; got {value!r}")
+
+
+def _default_entries(exported, explicit, lines):
+    """Checks every exported piece gets with no expect(): a valid solid, volume above zero, no
+    membrane or slit thinner than 0.05 mm, and one solid unless an expect() gives solids= (V2 R10)."""
+    with_solids = {e["final"] for e in explicit if "solids" in e}
+    return [{"final": name, "line": lines.get(name), "defaults": True, "one_solid": name not in with_solids}
+            for name in exported]
+
+
 def _contract_entries(path, checks, registry):
     """expect(...) statements -> the entries testing/contracts.py checks (spec section 13)."""
     entries = []
@@ -75,7 +93,7 @@ def _contract_entries(path, checks, registry):
             if key in kw:
                 entry[key] = kw[key]
         if "solids" in kw:
-            entry["components"] = kw["solids"]
+            entry["solids"] = _solids_spec(kw["solids"], where)
         if "thickness_min" in kw:
             entry["thickness"] = {"min": kw["thickness_min"]}
         if "tol" in kw:
@@ -115,6 +133,7 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
     if not exported and registry.list_parts():
         exported = [registry.list_parts()[-1]]     # no export(): the last piece, as a sketch file would
 
+    entries = _contract_entries(path, env["__checks__"], registry)
     parameters = {k: v for k, v in env.items()
                   if not k.startswith("__") and isinstance(v, (int, float, str)) and not isinstance(v, bool)}
     dependencies = {name: [d for d in deps if isinstance(env.get(d), Piece)]
@@ -128,7 +147,7 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
         parameters=parameters,
         parts=registry,
         export_config={"default_part": exported[0], "exports": exported} if exported else {},
-        expect=_contract_entries(path, env["__checks__"], registry),
+        expect=entries + _default_entries(exported, entries, lines),
         file_path=path,
         dependencies=dependencies,
     )

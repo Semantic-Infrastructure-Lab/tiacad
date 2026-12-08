@@ -112,8 +112,9 @@ class Piece:
     def bb(self): return self.shape.BoundingBox()
     def wp(self): return cq.Workplane().add(self.shape)
     def __add__(self, o): return Piece(self.wp().union(o.wp()), self.marks)
-    def __sub__(self, o): return Piece(self.wp().cut(o.wp()), self.marks)
-    def __and__(self, o): return Piece(self.wp().intersect(o.wp()), self.marks)
+    def __sub__(self, o): return _not_empty(Piece(self.wp().cut(o.wp()), self.marks), "removes all of the left piece")
+    def __and__(self, o): return _not_empty(Piece(self.wp().intersect(o.wp()), self.marks),
+                                            "is empty: the two pieces share no volume")
     def moved(self, v):
         t = Point(v).vec()
         return Piece(self.shape.translate(t), {k: m.translate(t) for k, m in self.marks.items()})
@@ -123,6 +124,13 @@ class Piece:
     def mark(self, name):
         v = self.marks[name].Center()
         return Point((v.x, v.y, v.z))
+
+
+def _not_empty(piece, why):
+    """An empty piece has no sides or size, so every later use of it would fail far from the cause."""
+    if not piece.shape.Solids():
+        raise ModelError(f"the result {why}")
+    return piece
 
 
 class Side(float):
