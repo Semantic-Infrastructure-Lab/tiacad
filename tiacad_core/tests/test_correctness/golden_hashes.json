@@ -318,27 +318,16 @@
     "part": "sticker_tray",
     "volume": 79192.73093723148
   },
-  "examples/sticker_drawer/sticker_tray_numbered.yaml": {
+  "examples/sticker_drawer/sticker_tray_numbered.tiacad": {
     "bbox": [
-      78.5000001,
-      47.3000002,
-      50.8000001
+      78.5,
+      46.5,
+      50.8
     ],
-    "canonical_mesh_hash": "6b09a8c749bdec7b33e8f1ea9f55745e54e5fa5532f83421400c23517768ace6",
-    "mesh_hash": "338e040c93751912e1730d3ecff9452a56c17308dde014c588c80d93127b6636",
-    "part": "sticker_tray",
-    "volume": 77589.88765216267
-  },
-  "examples/sticker_drawer/sticker_tray_rim.yaml": {
-    "bbox": [
-      78.5000001,
-      46.5000002,
-      50.8000001
-    ],
-    "canonical_mesh_hash": "8b549565031a8dd5cef4faa62d848d4bd2fd2f679477ad864e22afd18bc3cd90",
-    "mesh_hash": "cdbe98656747cec1051fc43db2a2ae1a5238ca2c2dea3a71c4dd7c8ad7ea52d1",
-    "part": "sticker_tray",
-    "volume": 72730.3177109334
+    "canonical_mesh_hash": "e4a5420da19b6afb969ad69a5f87b78e9e503fad792d064c12a121bcebda61bf",
+    "mesh_hash": "3b073e9ba4cd674e97e16379557150f559fe76becf6d122b1c9f58c9c23dca23",
+    "part": "body",
+    "volume": 72748.88778377509
   },
   "examples/text_engraved.yaml": {
     "bbox": [

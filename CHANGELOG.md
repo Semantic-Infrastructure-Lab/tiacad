@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed - 2026-12-07 (the sticker tray is written in the TiaCAD language, TCAD-38 phase 3)
+
+`examples/sticker_drawer/sticker_tray_numbered.tiacad` replaces `sticker_tray_rim.yaml` and
+`sticker_tray_numbered.yaml` and is what `scripts/tray_batch.py` builds: the first production model in
+the language. Same solids as the rim YAML (zero symmetric-difference volume, numbers 1-150). `--set` on
+a piece name is now an error.
+
 ### Changed (BREAKING for language files) - 2026-12-07 (language vocabulary version 2, TCAD-40)
 
 The TiaCAD language now uses six side words with front = −Y (`plate.top`, `place(p, bottom=base.top)`,

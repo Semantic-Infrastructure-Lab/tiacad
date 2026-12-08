@@ -860,7 +860,13 @@ def run(path, overrides=None):
             if name in env: fail(st, f"'{name}' is already defined (line {lines[name]})")
             if name in FIXED: fail(st, f"'{name}' is a fixed built-in name")
             deps[name] = sorted(n for n in _input_names(st.value) if isinstance(env.get(n), (Piece, Namespace)))
-            env[name] = overrides.pop(name) if name in overrides else ev(st.value)
+            value = ev(st.value)
+            if name in overrides:
+                if not isinstance(value, (int, float, str)):
+                    fail(st, f"'{name}' is {'a piece' if isinstance(value, Piece) else type(value).__name__}, "
+                             f"not a parameter (a number or text), so --set cannot replace it")
+                value = overrides.pop(name)
+            env[name] = value
             if isinstance(env[name], Relation): fail(st, f"{env[name].kind}() is a check; use it inside expect(...)")
             lines[name] = st.lineno
         elif call is not None and getattr(call.func, 'id', '') == 'export':

@@ -1,0 +1,64 @@
+"""Numbered sticker tray: 1.0 mm walls with a stiffening rim, a 35 degree floor ramp and the tray
+number as a flush inlay in a second colour. Six columns of eight fill the 15 x 19.5 in drawer; the
+outside is 78.5 x 46.5 x 50.8 mm, the same as trays 19-48. scripts/tray_batch.py builds
+-p sticker_tray and -p number_inlay with --set number=N, so those three names are its interface.
+Slice commands and print results: docs/developer/PRINTERS.md. Units mm."""
+W = 78.5            # outside, left to right; 6 columns
+L = 46.5            # outside, front to back; 8 per 381 mm drawer
+H = 50.8            # 2.00 in
+wall = 1.0          # two 0.52 mm lines on the 0.4 nozzle, one 1.0 mm line on the 0.8
+floor = 2.0         # 10 layers at 0.2 mm
+rim_lip = 1.0       # how far the rim and the ribs reach in from the walls
+rim_flat = 2.0      # full-thickness height of the rim; 45 degrees below it
+rib_w = 2.0         # ribs down the edges of the finger notches
+tab_w = 40.0        # finger notch width, front and back
+tab_floor = 14.0    # the front notch starts this far above the outside bottom
+ramp_deg = 35       # floor ramp, rising front to back
+shelf_d = 14.0      # the number shelf reaches this far in from the front
+shelf_lip = 1.0     # shelf thickness at its free edge
+number = "49"       # the text on the shelf
+num_size = 9.0      # font size; 3 digits fit the shelf (11 fits 2)
+inlay = 0.6         # number depth: 3 layers at 0.2 mm (0.56 on the 0.8 nozzle)
+
+outer  = box(width=W, depth=L, height=H, left=0, front=0, bottom=0)
+cavity = inset(outer, wall=wall, floor=floor, open=[top])
+back_sill = floor + cavity.depth * tan(ramp_deg)       # height of the ramp at the back wall
+
+# The finger notches come first: the ribs and the shelf are placed beside them.
+notch_f = box(cx=outer.cx, width=tab_w, front=outer.front, back=cavity.front + rim_lip + 1,
+              bottom=tab_floor, top=outer.top)
+notch_b = box(cx=outer.cx, width=tab_w, front=cavity.back - rim_lip - 1, back=outer.back,
+              bottom=back_sill, top=outer.top)
+
+# Side views (YZ: front-to-back, then height), extruded left to right.
+ramp  = extrude(polygon(YZ, [cavity.front, floor / 2], [cavity.front, floor],
+                        [cavity.back, back_sill], [cavity.back, floor / 2]), W)
+shelf = extrude(polygon(YZ, [wall / 2, H], [wall + shelf_d, H], [wall + shelf_d, H - shelf_lip],
+                        [wall / 2, H - shelf_lip - shelf_d - wall / 2]), notch_f.left)
+
+rim_band  = place(box(width=cavity.width, depth=cavity.depth, height=rim_flat + rim_lip),
+                  cx=cavity.cx, cy=cavity.cy, top=outer.top)            # the top of the cavity
+rim_top   = inset(rim_band, wall=rim_lip, floor=rim_lip, open=[top])   # the opening, a lip in
+rim_slope = extrude(rect(XY, left=cavity.left, right=cavity.right, front=cavity.front, back=cavity.back,
+                         at=rim_band.bottom), rim_lip, taper=45)        # 45 degree underside
+rim = rim_band - rim_top - rim_slope
+
+rib_f = box(right=notch_f.left, width=rib_w, front=cavity.front, depth=rim_lip, bottom=floor, top=H)
+rib_b = box(right=notch_b.left, width=rib_w, back=cavity.back, depth=rim_lip, bottom=back_sill - 1, top=H)
+ribs = rib_f + rib_b + mirror(rib_f + rib_b, x=outer.cx)
+
+body = outer - cavity + ramp + shelf + rim + ribs - notch_f - notch_b
+
+number_inlay = extrude(text(shelf.top, number, size=num_size, font="Liberation Sans", style="bold",
+                            center=[shelf.cx, (wall + shelf_d) / 2, shelf.top]), -inlay)   # into the shelf
+sticker_tray = body - number_inlay
+
+# Fixed numbers from the accepted build; body leaves out the number, so it holds for every tray.
+expect(body, volume=72748.888, bbox=[78.5, 46.5, 50.8], solids=1)
+expect(cavity, bbox=[76.5, 44.5, 48.8])         # the walls and floor, to 0.1 mm (volume allows 1%)
+expect(notch_b, bottom=33.159)                  # flush with the 35 degree ramp's top
+expect(sticker_tray, bbox=[78.5, 46.5, 50.8], solids=1, watertight=True)
+expect(number_inlay, top=50.8)                  # flush with the shelf
+expect(no_overlap(sticker_tray, number_inlay))
+export(sticker_tray, color="black")
+export(number_inlay, color="white")

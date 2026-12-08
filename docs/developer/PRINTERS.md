@@ -19,7 +19,7 @@ Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with
 
 - Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
 - Tray numbering continues at 49, with a goal of about 150. Blue (slot 4, 0.4 nozzle) was used for the first tray 49 attempts; on 2026-12-07 Scott switched tray 49 to black on slot 3 (0.8 nozzle).
-- To save filament: the rimmed design's 1.0 mm walls (`sticker_tray_rim.yaml`) are confirmed fine by a print; with no prime tower the white number is acceptable.
+- The rimmed design's 1.0 mm walls are confirmed fine by a print; with no prime tower the white number is acceptable. It is the tray going forward: `examples/sticker_drawer/sticker_tray_numbered.tiacad` (TiaCAD language), which `tray_batch.py` builds by default, so the commands below need no `--model`. It builds the same solid as the retired `sticker_tray_rim.yaml`; a re-run of trays 51-52 from it gave identical STL volumes and bounding boxes and 55.85 g, with the slicer's time estimate 41 s longer (1 h 24 m 43 s against 1 h 24 m 2 s) because the digit pockets' walls are triangulated from the other end.
 - Decided 2026-12-07: no prime tower, and 12 trays per plate (3 x 4). 3 bottom layers instead of 4 (ramp top stays at 4), after tray 50 printed fine. The current command is "Same rimmed tray in black" below plus `--process bottom_shell_layers=3`.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
@@ -43,7 +43,7 @@ On `theta`, OrcaSlicer 2.5.3 is installed as a user flatpak (`com.orcaslicer.Orc
 **Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers). These are `slice_orca.py`'s 0.4 defaults (Arachne, 2 wall loops of 0.52 mm, 4 top/bottom, 5% gyroid, no prime tower), so no `--process` flags are needed:
 
 ```bash
-env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticker_drawer/sticker_tray_rim.yaml \
+env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py \
   --first 49 --count 1 --body-slot 4 --tag rim465
 ```
 
@@ -52,7 +52,7 @@ One tray: estimated 51 min, 27.9 g.
 **Same rimmed tray in black on the 0.8 nozzle (slot 3)**, one 1.0 mm wall line and 0.28 mm layers; the number depth becomes 0.56 (two layers). **It needs `wall_generator=arachne`.** With the default classic generator and thin-wall detection off, OrcaSlicer drops a 1.0 mm wall that is asked for as one 1.0 mm line, and the G-code has no side or front walls above the floor. The first tray 49 file (2026-12-07, 35 min, 23.2 g) printed that way; it is renamed `BROKEN_no_walls_*`. Fixed slice: 44 min, 29.2 g, no tower, `printing/out/trays_049-049_rim465_08black_arachne/sliced/plate_1.gcode`:
 
 ```bash
-env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticker_drawer/sticker_tray_rim.yaml \
+env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py \
   --first 49 --count 1 --body-slot 3 --body-nozzle 0.8 --set inlay=0.56 --process wall_loops=1 \
   --process outer_wall_line_width=125% --process inner_wall_line_width=125% --process wall_generator=arachne \
   --tag rim465_08black_arachne
@@ -70,6 +70,8 @@ The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its
 
 **Last proven plate settings: mixed 0.8 body / 0.4 numbers, 1.6 mm walls** (trays 19-36; needs the 0.8 on the body slot's head, here slot 3):
 
+These trays were the plain design, now in git history. To reproduce one, first restore it (`git show 18c93f2:examples/sticker_drawer/sticker_tray_numbered.yaml > /tmp/plain_tray.yaml`) and add `--model /tmp/plain_tray.yaml`; without it the command builds today's rim tray with 1.6 mm walls.
+
 ```bash
 env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --first 25 --count 12 --body-nozzle 0.8 --tag n08_thin \
   --set wall=1.6 --set inlay=0.56 --process outer_wall_line_width=105% --process inner_wall_line_width=105% \
@@ -82,7 +84,7 @@ A plate of 12: estimated 9 h 27 m, 448 g.
 
 - Match wall loops to the wall: 2 for 1.0 mm, 3 for 1.2-1.4 mm on the 0.4 nozzle. Extra loops add a band of plastic inside the ramp. The script's 0.4 default is 2, for the 1.0 mm rim tray; pass `wall_loops` for anything thicker.
 - The prime tower is off by default. Turn it on with `--process enable_prime_tower=1`; the plates up to tray 48 were sliced with it on.
-- `sticker_tray_numbered.yaml` holds the inside length (43.3), so its outside length follows the wall: 46.9 mm at 1.8, 46.5 at 1.6. The rim model holds the outside length instead.
+- The plain tray of trays 1-48 (`sticker_tray_numbered.yaml`, now in git history) held the inside length (43.3), so its outside length followed the wall: 46.9 mm at 1.8, 46.5 at 1.6. Today's rim model holds the outside length instead, so `--set wall=` changes the inside.
 - G-code sliced for one nozzle setup must not be run on another.
 - With the 0.4 nozzle on all heads, 12 per plate (3 x 4) fits; with the prime tower, 14 and 15 failed to slice.
 - The mixed-nozzle profile is hand-built; the official ones assume matching nozzles. The 0.8 needs 2.0 mm retraction, which only took effect as a filament-level override (the script does this).

@@ -22,7 +22,7 @@ PROCESS = "0.20mm Standard @FF C5"
 FILAMENT = "Generic PLA @FF C5P"
 SLOT_COLORS = {1: ("red", "#E02020"), 2: ("white", "#FFFFFF"),
                3: ("black", "#101010"), 4: ("blue", "#1F5FD0")}
-# 0.4 nozzle defaults: the rimmed 1.0 mm tray (sticker_tray_rim.yaml), two 0.52 mm wall lines.
+# 0.4 nozzle defaults: the rimmed 1.0 mm tray (sticker_tray_numbered.tiacad), two 0.52 mm wall lines.
 # Match wall_loops to the wall (2 for 1.0 mm, 3 for 1.2-1.4 mm): extra loops lay a band of
 # plastic inside the ramp. Thicker trays pass --process overrides (docs/developer/PRINTERS.md).
 PROCESS_OVERRIDES = {

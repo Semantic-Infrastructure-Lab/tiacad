@@ -957,8 +957,9 @@ operations:
     merge: true             # optional: the input and its reflection as one solid
 ```
 
-Without `merge` the result is only the reflected copy. `examples/sticker_drawer/sticker_tray_rim.yaml`
-mirrors its cutout ribs this way.
+Without `merge` the result is only the reflected copy. The rimmed sticker tray mirrored its cutout ribs
+this way before it moved to the TiaCAD language (`examples/sticker_drawer/sticker_tray_numbered.tiacad`,
+`ribs + mirror(ribs, x=outer.cx)`).
 
 ## 4. Replication Operations (Patterns)
 

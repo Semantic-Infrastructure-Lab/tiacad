@@ -78,9 +78,9 @@ def test_build_matches_golden(path):
             f"'python scripts/update_determinism_goldens.py --model {rel}' and review the diff."
         )
 
-    from tiacad_core.parser.tiacad_parser import TiaCADParser
+    from tiacad_core.loader import load_model
 
-    doc = TiaCADParser.parse_file(path)
+    doc = load_model(path)
     expect = getattr(doc, 'expect', {}) or {}
     _, part_name = resolve_contract_part(doc, expect)
 

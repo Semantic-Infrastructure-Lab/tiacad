@@ -20,7 +20,7 @@ from cadquery.occ_impl.shapes import Solid
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
 from OCP.TopoDS import TopoDS
 
-from tiacad_core.parser import TiaCADParser
+from tiacad_core.loader import load_model
 from tiacad_core.part import Part
 from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.testing.contracts import (
@@ -40,7 +40,7 @@ def _discovered_paths():
 
 @pytest.mark.parametrize("path", _discovered_paths(), ids=lambda p: Path(p).name)
 def test_embedded_contract(path):
-    doc = TiaCADParser.parse_file(path)
+    doc = load_model(path)
     try:
         result = check_contract(doc)
     except ContractError as e:

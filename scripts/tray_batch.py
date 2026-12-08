@@ -18,7 +18,7 @@ import sys
 import trimesh
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-MODEL = REPO / "examples/sticker_drawer/sticker_tray_numbered.yaml"
+MODEL = REPO / "examples/sticker_drawer/sticker_tray_numbered.tiacad"
 OUT = REPO / "examples/sticker_drawer/printing/out"
 BED = 256.0
 

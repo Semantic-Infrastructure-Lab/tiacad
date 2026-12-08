@@ -23,8 +23,6 @@ def volume(doc, name):
 
 
 @pytest.mark.parametrize("model, part, expected", [
-    ("rim_tray.tiacad", "tray", 72730.318),          # sticker_tray_rim.yaml
-    ("rim_tray.tiacad", "number_inlay", 18.57007),
     ("bin.tiacad", "bin", 80107.904),                # sticker_bin.yaml
     ("plate.tiacad", "final", 168354.116),           # mounting_plate_with_bolt_circle.yaml
     ("duck.tiacad", "insert", 7471.65),              # duck_call_insert.yaml (revolve, fillet, chamfer)
@@ -130,6 +128,13 @@ def test_parameter_override_and_unknown_override(tmp_path):
     assert doc.get_part("plate").geometry.val().BoundingBox().xlen == pytest.approx(30)
     with pytest.raises(TiaCADParserError, match="no parameter named"):
         load_model(p, param_overrides={"width": 30})
+
+
+def test_override_must_name_a_parameter(tmp_path):
+    """--set replaces a number or text; replacing a piece would fail later, far from the cause."""
+    p = write(tmp_path, "w = 10\nplate = box(left=0, width=w, depth=5, height=2)\nexport(plate)\n")
+    with pytest.raises(TiaCADParserError, match="'plate' is a piece, not a parameter"):
+        load_model(p, param_overrides={"plate": 3})
 
 
 def test_number_override_used_as_text(tmp_path):

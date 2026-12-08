@@ -53,7 +53,7 @@ numbers in brackets). A feature that breaks one needs a strong reason.
 
 ## 2. A complete model
 
-[v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad), shortened:
+The production sticker tray, [sticker_tray_numbered.tiacad](../../examples/sticker_drawer/sticker_tray_numbered.tiacad), shortened:
 
 ```python
 """Sticker tray, numbered, 1.0 mm walls with a stiffening rim."""   # description
@@ -623,11 +623,20 @@ Each phase ends with the full test suite green and the sticker-tray production p
    (volumes against version 1 or by hand, every contract) and its 21 negative models the error
    tests, until phase 5 moves them. Side-word `expect` keys are checked in `testing/contracts.py`.
    The version 1 `.tcad` prototypes and `proto_c.py` stay as the frozen record of version 1.
-3. **Production first.** *Unblocked: the version 2 decisions are taken, so the tray is written once;
-   [v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad) already builds to today's volume.* Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
+3. **Production first.** Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
    becomes one tray model, closing TCAD-36). `tray_batch.py` builds `-p sticker_tray` and
    `-p number_inlay` with `--set number=N`, so those names and that parameter are its interface and
    must not change. Accept when a batch of trays matches today's STLs by volume and bbox.
+   *Done 2026-12-07:* [sticker_tray_numbered.tiacad](../../examples/sticker_drawer/sticker_tray_numbered.tiacad)
+   is the one tray model (the rim design; Scott chose it from the tray 49 print, so the plain design
+   went to git history rather than into a shared body). It builds the same solids as
+   `sticker_tray_rim.yaml`: zero symmetric-difference volume for the tray and the inlay at numbers 1
+   to 150 and with `inlay=`/`wall=` overrides. `tray_batch.py` builds it by default; trays 51-52
+   re-run from it gave STLs with the same volume and bbox as the plate on the USB stick, and pass the
+   wall check. Its contracts check the cavity to 0.1 mm (a wall change the 1% volume tolerance
+   misses) and the number flush with the shelf. Both YAML trays and the prototype `v2/rim_tray.tiacad`
+   are deleted; `tests/test_language/test_sticker_tray.py` holds the volumes and the CLI command.
+   Also: `--set` on a piece name is now an error, and the determinism gate loads language files.
    **Decision gate.** After phase 3 the language is real and in production use for the trays, and
    new models can be written in it. Most of the 151 existing files are demos and tests nobody edits.
    Phases 4 to 7 are judged then, on how the language holds up in use: if it does, finish the

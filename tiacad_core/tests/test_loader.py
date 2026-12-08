@@ -34,12 +34,17 @@ def test_language_is_detected_as_language(text):
     assert detect_format(text) == LANGUAGE
 
 
-def test_every_shipped_model_is_yaml():
-    """Today's examples/validation/*.tiacad files are YAML: the extension must not decide."""
-    models = [p for pattern in ("examples/**/*.yaml", "examples/**/*.tiacad", "tiacad_core/stdlib/**/*.yaml")
-              for p in REPO.glob(pattern)]
-    assert len(models) > 100
-    assert [str(p) for p in models if detect_format(p.read_text()) != YAML] == []
+def test_format_comes_from_content_not_extension():
+    """examples/validation/*.tiacad files are YAML and .yaml files are YAML; the language models
+    that have migrated are .tiacad files found by their content, not their extension."""
+    def detected(pattern):
+        return {p: detect_format(p.read_text()) for p in REPO.glob(pattern)}
+    validation = detected("examples/validation/**/*.tiacad")
+    assert validation and set(validation.values()) == {YAML}
+    yaml_files = {**detected("examples/**/*.yaml"), **detected("tiacad_core/stdlib/**/*.yaml")}
+    assert len(yaml_files) > 100 and set(yaml_files.values()) == {YAML}
+    assert detected("examples/sticker_drawer/*.tiacad")[
+        REPO / "examples/sticker_drawer/sticker_tray_numbered.tiacad"] == LANGUAGE
 
 
 def test_load_model_builds_yaml_like_the_parser():

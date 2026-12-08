@@ -212,8 +212,8 @@ passed by checking nothing.
 
 ## 4. What the production tray looks like
 
-[v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad), which builds to version 1's volume
-exactly:
+[sticker_tray_numbered.tiacad](../../examples/sticker_drawer/sticker_tray_numbered.tiacad) (the
+prototype `v2/rim_tray.tiacad`, now in production), which builds to version 1's volume exactly:
 
 ```python
 outer  = box(width=W, depth=L, height=H, left=0, front=0, bottom=0)

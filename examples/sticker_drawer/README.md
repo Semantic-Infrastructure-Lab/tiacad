@@ -13,9 +13,9 @@ beth_topics:
 
 Status as of 2026-12-07. Single-sticker trays for a 15 in x 19.5 in drawer, printed on a Flashforge Creator 5 Pro (setup, slice commands and print results: [PRINTERS.md](../../docs/developer/PRINTERS.md)). Open work: TCAD-17 (`tt show TCAD-17`).
 
-**Current design, numbered 8-deep:** [sticker_tray_numbered.yaml](sticker_tray_numbered.yaml): 6 x 8 = 48 trays per drawer, `slot_l` 43.3, 35 degree ramp, a flat shelf at the front left on a 45 degree wedge with a two-color number inlay. Trays 1-48 are made (black, white numbers); numbering continues at 49 toward about 150. The file's default is `wall=2.0`; the plates used `--set wall=1.8` then `wall=1.6`.
+**Current design:** [sticker_tray_numbered.tiacad](sticker_tray_numbered.tiacad), written in the TiaCAD language (docs/architecture/TIACAD_LANGUAGE_SPEC.md): 78.5 x 46.5 x 50.8 mm outside, 6 x 8 = 48 trays per drawer, 1.0 mm walls with a 2 mm rim around the top and ribs down the finger-notch edges, 35 degree ramp, and a flat shelf at the front left on a 45 degree wedge carrying the tray number as a flush inlay in a second colour. About 28 g a tray. `scripts/tray_batch.py` builds it by default (`-p sticker_tray`, `-p number_inlay`, `--set number=N`). Tray 49 onward use it; tray 49 confirmed the 1.0 mm walls.
 
-**Candidate to save filament:** [sticker_tray_rim.yaml](sticker_tray_rim.yaml): 1.0 mm walls with a 2 mm rim around the top and ribs on the cutout edges, about 29 g against 37 g. Its outside length is fixed at 46.5 mm to match trays 19-48 (the numbered model holds the inside length, so its trays came out 46.9 mm at wall 1.8 and 46.5 at 1.6). Tray 49 printed (black, 0.8 nozzle): walls are fine; some stringing and a rougher number. Details in PRINTERS.md.
+**Trays 1-48** were the plain numbered design (`sticker_tray_numbered.yaml`, no rim, walls 2.0 by default, printed at `--set wall=1.8` then `1.6`; it held the inside length, 43.3 mm, so trays came out 46.9 mm long at wall 1.8 and 46.5 at 1.6). It and `sticker_tray_rim.yaml`, the YAML form of today's design, are in git history; the language model builds the same solid as the rim YAML (zero symmetric-difference volume for numbers 1 to 150).
 
 **Earlier design:** `sticker_tray.yaml`, the 6 x 6 grid without numbers. Everything below this line describes it and the Creality CR-6 SE prints, and is kept as history.
 
