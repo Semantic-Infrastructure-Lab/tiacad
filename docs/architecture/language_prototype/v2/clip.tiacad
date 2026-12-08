@@ -1,0 +1,15 @@
+"""Saddle clip: an inverted U that drops over two touching bin walls (sticker_clip.yaml)."""
+wall = 1.6        # the bin's wall; fit_check passes it in
+gap = 0.3         # total clearance between the legs and the two walls
+leg_t = 1.2
+leg_h = 8.0
+plate_t = 2.0
+clip_l = 14.0
+
+leg_a = box(width=leg_t, depth=clip_l, height=leg_h, left=0, front=0, bottom=0)
+leg_b = place(leg_a, left=leg_a.right + 2 * wall + gap)
+plate = box(left=leg_a.left, right=leg_b.right, front=leg_a.front, depth=clip_l, bottom=leg_a.top, height=plate_t)
+clip = mark(plate + leg_a + leg_b, seat=plate.bottom.center)   # rests on the rim here
+
+expect(clip, volume=434.0, bbox=[5.9, 14.0, 10.0], solids=1)
+export(clip)

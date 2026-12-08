@@ -1,0 +1,11 @@
+"""A mounting bracket with one through-hole, marked so a user can attach to it after moving it."""
+bracket_w = 30
+bracket_t = 8
+hole_d = 6
+
+body = box(width=bracket_w, depth=bracket_w, height=bracket_t)
+hole = drill(body.top, d=hole_d)                                  # centred, through
+bracket = mark(body - hole, hole_top=body.top.center, hole_bottom=body.bottom.center)
+
+expect(bracket, volume=6973.805, solids=1)
+export(bracket)

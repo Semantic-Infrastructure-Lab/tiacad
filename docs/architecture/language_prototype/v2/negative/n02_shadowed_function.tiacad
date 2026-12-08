@@ -1,0 +1,2 @@
+tilt = 30
+arm = tilt(box(width=2, depth=2, height=20), toward=back, by=tilt)

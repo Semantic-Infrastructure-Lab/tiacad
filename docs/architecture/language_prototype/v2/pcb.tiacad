@@ -1,0 +1,28 @@
+"""A PCB on four M3 standoffs above a flat base plate, screws up through drilled holes."""
+plate_w = 100
+plate_l = 80
+plate_t = 5
+pcb_w = 80
+pcb_l = 60
+pcb_t = 2
+corner_x = 38
+corner_y = 30
+screw_clear_d = 3.4
+
+standoff = use("m3_standoff.tiacad", height=10).standoff
+shaft = use("m3_screw.tiacad", length=16).shaft
+corners = [[corner_x, corner_y, 0], [-corner_x, corner_y, 0], [corner_x, -corner_y, 0], [-corner_x, -corner_y, 0]]
+
+plate = box(width=plate_w, depth=plate_l, height=plate_t)
+drilled = plate - drill(plate.top, d=screw_clear_d, at=corners)
+standoffs = copies(place(standoff, on=plate), offsets=corners)                    # on the plate
+pcb = place(box(width=pcb_w, depth=pcb_l, height=pcb_t), on=standoffs)           # on the standoffs
+screws = copies(place(shaft, cx=plate.cx, cy=plate.cy, bottom=plate.bottom), offsets=corners)
+
+expect(standoffs, volume=809.274, bbox=[82, 66, 10])
+expect(pcb, volume=9600)
+expect(touching(standoffs, drilled))
+expect(touching(pcb, standoffs))
+expect(no_overlap(screws, drilled))
+expect(clearance(screws, drilled), min=0.2, max=0.2)      # 0.2 mm all round in the 3.4 mm holes
+export(drilled, standoffs, pcb, screws)

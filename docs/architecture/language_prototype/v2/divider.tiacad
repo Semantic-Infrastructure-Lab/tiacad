@@ -1,0 +1,14 @@
+"""Sticker bin divider: a 2 mm plate with a centred finger tab (sticker_divider.yaml)."""
+div_w = 72.0      # bin interior 70.8 + 2 x 0.8 groove depth - 0.4 clearance
+div_t = 2.0
+div_h = 44.45     # 1.75 in
+tab_w = 24.0
+tab_h = 6.0
+
+body = box(width=div_w, depth=div_t, height=div_h, left=0, front=0, bottom=0)
+tab = place(box(width=tab_w, depth=div_t, height=tab_h), on=body)
+divider = mark(body + tab, foot=body.bottom.center)
+
+expect(divider, volume=6688.8, bbox=[72.0, 2.0, 50.45], solids=1)
+expect(touching(tab, body))
+export(divider)

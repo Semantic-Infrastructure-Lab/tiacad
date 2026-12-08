@@ -39,6 +39,14 @@ a component (`place(bolt, bolt.base, to=bracket.hole_top)`), with contracts, rel
 assembly checks in the file. Section 20 is the phased implementation plan. Read before any work on
 the language or the converter.
 
+**[TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md)** (proposed, prototyped)
+
+The second vocabulary for the language: six side words (front is -Y), labelled sizes
+(`box(width=, depth=, height=)`), placement by sides and marks (`place(pcb, on=standoffs)`,
+`place(divider, foot=bin.slot1)`), rotation by what moves (`tilt(p, toward=back, by=10)`), `drill`,
+and errors that name the fix. Built on the evaluator in `language_prototype/v2/`; 14 models match
+version 1's volumes. Read with the spec before any language work; section 9 lists the open decisions.
+
 **[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md)**
 
 Language review with usage counts from the examples: why models are long and error-prone

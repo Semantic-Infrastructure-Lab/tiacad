@@ -1,0 +1,1 @@
+arm = rotate(box(width=2, depth=2, height=20), x=10)

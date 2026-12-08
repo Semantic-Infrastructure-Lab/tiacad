@@ -1,0 +1,8 @@
+"""M3 standoff, body approximated as a cylinder. Stands on z = 0."""
+height = 10
+outer_d = 6.0
+bore_d = 3.2
+
+body = cylinder(d=outer_d, length=height, start=[0, 0, 0])
+standoff = body - drill(body.top, d=bore_d)
+export(standoff)

@@ -17,7 +17,9 @@ beth_weight: 2.0
 `tiacad_core/language/` (phases 1-2 of section 20); YAML still works, and
 [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes it. **What the language is for, who it
 serves and how features are judged: [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md); read it
-first.** The measurements behind this design are in
+first.** **A second vocabulary (side words, labelled sizes, `tilt`/`turn`, `drill`) is proposed and
+prototyped in [TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md); once its decisions are taken it
+replaces sections 6 to 10 here, and phase 3 waits for it.** The measurements behind this design are in
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md). Every feature
 marked *(prototyped)* runs in [language_prototype/proto_c.py](language_prototype/proto_c.py) and
 was checked against today's YAML builds.
@@ -470,6 +472,8 @@ Twenty-three models were written in this language and built by the prototype, ag
 1. **Profile `center=` on a face plane.** Coordinates are relative to the face centre. That reads
    well for labels but differs from named planes, whose origin is the world origin.
    *Recommend: keep the face centre.* Labels are the main use, and the rule is one sentence.
+   *Reopened by [version 2](TIACAD_LANGUAGE_V2.md) (R7, decision 3): world points on every side,
+   so nothing mirrors on the back or bottom face.*
 2. **`shell(open=...)` with separate wall and floor thickness** (TCAD-31). OCCT supports one
    thickness; per-face thickness needs checking, or a container stays two boxes.
    *Recommend: one thickness in version 1.* `box - box` already says wall and floor plainly, as the
@@ -490,6 +494,8 @@ Twenty-three models were written in this language and built by the prototype, ag
    form such as `place(p, mark="foot", to=...)` is possible.
    *Recommend: keep the explicit form in version 1;* it is ordinary values with no special rule,
    and the intermediate name reads well.
+   *Answered in [version 2](TIACAD_LANGUAGE_V2.md) section 3.3: `place(p, foot=bin.slot1)`, the
+   keyword checked against the piece's marks.*
 
 ## 20. Implementation plan
 
@@ -550,7 +556,9 @@ Each phase ends with the full test suite green and the sticker-tray production p
    **Still open:** one 3MF holding several `export()`s, the assembly touch/overlap report in `check`,
    the generated reference from the function table, and the debug bundle and differential tester for
    language files. The prototype's `.tcad` files are the goldens until phase 5 moves them.
-3. **Production first.** Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
+3. **Production first.** *Waits for the version 2 decisions ([TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md)
+   section 9), so the tray is written once; [v2/rim_tray.tiacad](language_prototype/v2/rim_tray.tiacad)
+   already builds to today's volume.* Convert `sticker_tray_numbered.yaml` and `sticker_tray_rim.yaml` (which
    becomes one tray model, closing TCAD-36). `tray_batch.py` builds `-p sticker_tray` and
    `-p number_inlay` with `--set number=N`, so those names and that parameter are its interface and
    must not change. Accept when a batch of trays matches today's STLs by volume and bbox.

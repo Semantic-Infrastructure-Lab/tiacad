@@ -1,0 +1,11 @@
+"""Text raised on three faces of a cube, and engraved on one (text_operation_multi_face.yaml)."""
+cube = box(width=30, depth=30, height=30)
+labels = (extrude(text(cube.top, "TOP", size=6), 1)
+          + extrude(text(cube.front, "FRONT", size=6), 1)
+          + extrude(text(cube.right, "RIGHT", size=6), 1))
+labelled = cube + labels
+engraved = cube - extrude(text(cube.top, "TOP", size=6), -1)        # negative: into the face
+
+expect(labelled, bbox=[31, 31, 31])      # each label stands 1 mm proud of its own face
+expect(engraved, bbox=[30, 30, 30])
+export(labelled)

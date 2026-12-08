@@ -1,0 +1,52 @@
+"""Sticker tray, numbered, 1.0 mm walls with a stiffening rim (sticker_tray_rim.yaml, rim_C.tcad)."""
+W = 78.5            # outside, left to right
+L = 46.5            # outside, front to back
+H = 50.8
+wall = 1.0
+floor = 2.0
+rim_lip = 1.0
+rim_flat = 2.0
+rib_w = 2.0
+tab_w = 40.0
+tab_floor = 14.0
+ramp_deg = 35
+shelf_d = 14.0
+shelf_lip = 1.0
+number = "49"
+num_size = 9.0
+inlay = 0.6
+
+outer  = box(width=W, depth=L, height=H, left=0, front=0, bottom=0)
+cavity = inset(outer, wall, bottom=floor, top=outer.top)              # open at the top
+back_sill = floor + cavity.depth * tan(ramp_deg)
+
+# The finger notches come first: the ribs and the shelf are placed beside them.
+notch_f = box(cx=outer.cx, width=tab_w, front=outer.front, back=cavity.front + rim_lip + 1,
+              bottom=tab_floor, top=outer.top)
+notch_b = box(cx=outer.cx, width=tab_w, front=cavity.back - rim_lip - 1, back=outer.back,
+              bottom=back_sill, top=outer.top)
+
+ramp  = extrude(polygon(YZ, [cavity.front, floor / 2], [cavity.front, floor],
+                        [cavity.back, back_sill], [cavity.back, floor / 2]), W)
+shelf = extrude(polygon(YZ, [wall / 2, H], [wall + shelf_d, H], [wall + shelf_d, H - shelf_lip],
+                        [wall / 2, H - shelf_lip - shelf_d - wall / 2]), notch_f.left)
+
+rim_band  = inset(outer, wall, bottom=H - rim_flat - rim_lip, top=outer.top)
+rim_top   = inset(outer, wall + rim_lip, bottom=H - rim_flat, top=outer.top)
+rim_slope = extrude(rect(XY, left=cavity.left, right=cavity.right, front=cavity.front, back=cavity.back,
+                         at=rim_band.bottom), rim_lip, taper=45)
+rim = rim_band - rim_top - rim_slope
+
+rib_f = box(right=notch_f.left, width=rib_w, front=cavity.front, depth=rim_lip, bottom=floor, top=H)
+rib_b = box(right=notch_b.left, width=rib_w, back=cavity.back, depth=rim_lip, bottom=back_sill - 1, top=H)
+ribs = rib_f + rib_b + mirror(rib_f + rib_b, x=outer.cx)
+
+number_inlay = extrude(text(shelf.top, number, size=num_size, font="Liberation Sans", style="bold",
+                            center=[shelf.cx, (wall + shelf_d) / 2, 0]), -inlay)   # into the shelf
+
+tray = outer - cavity + ramp + shelf + rim + ribs - notch_f - notch_b - number_inlay
+
+expect(tray, volume=72730.318, bbox=[78.5, 46.5, 50.8], solids=1)
+expect(number_inlay, volume=18.570)
+export(tray, color="blue")
+export(number_inlay, color="white")

@@ -1,0 +1,2 @@
+plate = box(width=40, depth=40, height=5)
+holed = plate - drill(plate.top, d=3, at=[10, 10])

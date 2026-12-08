@@ -1,0 +1,3 @@
+parts = use("../bracket_part.tiacad")
+bracket = tilt(parts.bracket, toward=front, by=30)
+second = bracket - drill(bracket.top, d=3)

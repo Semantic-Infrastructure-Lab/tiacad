@@ -96,6 +96,7 @@ checked against the actual current file layout.*
 | [MENTAL_MODELS_AND_LANGUAGE](architecture/MENTAL_MODELS_AND_LANGUAGE.md) | Language design philosophy | Intermediate |
 | [TIACAD_LANGUAGE_GOALS](architecture/TIACAD_LANGUAGE_GOALS.md) | What the language is for, its users (agents write, humans review), ranked goals, how features are judged | Advanced |
 | [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | Spec of the text language that replaces YAML (partly implemented: build, check, verify) | Advanced |
+| [TIACAD_LANGUAGE_V2](architecture/TIACAD_LANGUAGE_V2.md) | Proposed second vocabulary (side words, labelled sizes, tilt/turn, drill), prototyped with evidence and open decisions | Advanced |
 | [LANGUAGE_SIMPLIFICATION_2026-12-07](architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md) | Language review: measured problems, syntax experiment, prototype results | Advanced |
 | [ARCHITECTURE_NEXT_STEPS](architecture/ARCHITECTURE_NEXT_STEPS.md) | Near-term architecture plan | Intermediate |
 | [CGA_V5_FUTURE_VISION](architecture/CGA_V5_FUTURE_VISION.md) | 🔮 Future v5.0+ vision (aspirational, 2027+) | Research |

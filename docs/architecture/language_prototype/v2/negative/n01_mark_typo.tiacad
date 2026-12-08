@@ -1,0 +1,2 @@
+divider = mark(box(width=72, depth=2, height=44), foot=[0, 0, -22])
+seated = place(divider, fot=[0, 0, 0])

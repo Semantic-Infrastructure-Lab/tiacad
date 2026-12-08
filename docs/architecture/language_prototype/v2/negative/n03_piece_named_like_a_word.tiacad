@@ -1,0 +1,2 @@
+top = box(width=10, depth=10, height=2)
+lid = fillet(top, r=1, edges=top)

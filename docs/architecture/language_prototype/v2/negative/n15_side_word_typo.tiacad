@@ -1,0 +1,2 @@
+plate = box(width=40, depth=40, height=5)
+cup = shell(plate, t=1, open=[tops])

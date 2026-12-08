@@ -1,0 +1,27 @@
+"""Sticker bin: an open box in thirds, with grooves for two dividers (sticker_bin.yaml, bin_C.tcad)."""
+W = 74.0          # 5 across the 381 mm drawer
+L = 236.0         # 2 deep in the 489 mm drawer
+H = 50.8
+wall = 1.6
+floor = 2.0
+div_t = 2.0       # divider thickness
+slot_clear = 0.4
+slot_d = 0.8      # groove depth into each side wall
+tab_w = 40.0
+tab_floor = 14.0
+
+outer  = box(width=W, depth=L, height=H, left=0, front=0, bottom=0)
+cavity = inset(outer, wall, bottom=floor, top=outer.top)
+comp_l = (cavity.depth - 2 * div_t) / 3
+groove = box(left=cavity.left - slot_d, right=cavity.right + slot_d,
+             front=cavity.front + comp_l - slot_clear / 2, depth=div_t + slot_clear,
+             bottom=cavity.bottom, top=outer.top)
+grooves = row(groove, count=2, spacing=comp_l + div_t, toward=back)
+finger = box(cx=outer.cx, width=tab_w, front=outer.front, back=cavity.front + 1, bottom=tab_floor, top=outer.top)
+slot_y = cavity.front + comp_l + div_t / 2                  # centre of the first groove
+bin = mark(outer - cavity - grooves - finger,
+           slot1=[outer.cx, slot_y, cavity.bottom],          # where a divider's foot sits
+           slot2=[outer.cx, slot_y + comp_l + div_t, cavity.bottom])
+
+expect(bin, volume=80107.904, bbox=[74, 236, 50.8], solids=1)
+export(bin)

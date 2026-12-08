@@ -1,0 +1,10 @@
+"""The constraint demos with place(): flush, offset and coaxial."""
+base = box(width=40, depth=40, height=10)
+shelf = place(box(width=30, depth=30, height=4), on=base)                        # flush, centred
+raised = move(place(box(width=30, depth=30, height=4), on=base), toward=top, by=5)   # 5 mm above
+pin = place(cylinder(d=6, length=20), cx=base.cx, cy=base.cy)                    # on the base's axis
+
+expect(shelf, bbox=[30, 30, 4])
+expect(touching(shelf, base))
+expect(clearance(raised, base), min=5, max=5)
+export(base, shelf)

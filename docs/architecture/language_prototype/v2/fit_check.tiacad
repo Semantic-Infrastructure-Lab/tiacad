@@ -1,0 +1,20 @@
+"""Two bins sharing a wall, a divider in bin A's first slot, a clip over the shared wall
+(fit_check.yaml + fit_check_clearance.yaml). Every placement is by a mark or a side."""
+bins = use("bin.tiacad")
+bin_a = bins.bin
+bin_b = place(bin_a, left=bin_a.right)                                 # side by side, sharing a wall
+divider = place(use("divider.tiacad").divider, foot=bin_a.slot1)       # seated in slot 1
+clip = place(use("clip.tiacad", wall=bins.wall).clip, seat=[bin_a.right, 27, bin_a.top])   # on the seam, 27 from the front
+
+assembly = bin_a + bin_b + divider + clip
+
+expect(assembly, volume=167338.608, bbox=[148.0, 236.0, 52.8], solids=1)
+expect(no_overlap(bin_a, bin_b))
+expect(no_overlap(divider, bin_a))
+expect(no_overlap(clip, bin_a))
+expect(no_overlap(clip, bin_b))
+# Designed clearances, measured with each part lifted 1 mm off what it rests on:
+expect(clearance(move(divider, toward=top, by=1), bin_a), min=0.2, max=0.2)   # 0.2 mm per side
+expect(clearance(move(clip, toward=top, by=1), bin_a), min=0.15, max=0.15)    # 0.15 mm per leg
+expect(clearance(move(clip, toward=top, by=1), bin_b), min=0.15, max=0.15)
+export(assembly)

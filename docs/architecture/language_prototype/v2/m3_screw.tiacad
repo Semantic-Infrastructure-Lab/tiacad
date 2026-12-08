@@ -1,0 +1,4 @@
+"""M3 screw shaft. Starts at z = 0 and points up."""
+length = 16
+shaft = cylinder(d=3, length=length, start=[0, 0, 0])
+export(shaft)
