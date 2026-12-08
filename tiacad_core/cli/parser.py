@@ -7,6 +7,7 @@ from .audit import cmd_audit
 from .build import cmd_build
 from .check import cmd_check
 from .debug import cmd_debug
+from .describe import cmd_describe
 from .info import cmd_info
 from .measure import cmd_measure
 from .render import cmd_render
@@ -108,6 +109,19 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
     measure_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
     measure_parser.add_argument('--json', action='store_true', help='Print machine-readable result JSON to stdout')
     measure_parser.set_defaults(func=cmd_measure)
+
+    # Describe command
+    describe_parser = subparsers.add_parser(
+        'describe',
+        help="Describe a piece of a TiaCAD language model in words: sides, size, marks, what each join step "
+             "removed or added, and what it touches or overlaps"
+    )
+    describe_parser.add_argument('input', help='Input TiaCAD language file')
+    describe_parser.add_argument('-p', '--part', help='Piece to describe (default: the first export)')
+    describe_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
+    describe_parser.add_argument('--json', action='store_true', help='Print machine-readable JSON to stdout')
+    describe_parser.add_argument('--set', action='append', metavar='NAME=VALUE', help='Override a parameter (repeatable)')
+    describe_parser.set_defaults(func=cmd_describe)
 
     # Verify command
     verify_parser = subparsers.add_parser(

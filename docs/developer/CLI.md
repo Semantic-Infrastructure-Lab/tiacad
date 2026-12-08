@@ -435,6 +435,24 @@ base.face_top  <->  middle.face_bottom
 
 ---
 
+### `tiacad describe` - A Language Piece in Words
+
+For TiaCAD language files (docs/architecture/TIACAD_LANGUAGE_SPEC.md). Answers as text the spatial
+questions a writer would otherwise answer with a render or a throwaway script:
+
+```bash
+tiacad describe examples/sticker_drawer/sticker_tray_numbered.tiacad -p body
+tiacad describe model.tiacad -p screws --json         # machine-readable
+tiacad describe model.tiacad --set number=118         # default piece: the first export
+```
+
+Prints the piece's sides (`left right front back bottom top`, front = -Y), size, centre, volume,
+solid count and marks. For a piece written as a join (`a - b + c`) it lists each step: what a cutter
+removed, where, and which sides of the part it reached; what an addition added. It flags a cutter that
+removes nothing, an addition that lies inside the part, and an addition that floats clear of it.
+Last, it says whether the piece touches, overlaps or clears each other exported piece (pieces it is
+built from, or that are built from it, are left out). A YAML file is refused; use `tiacad info`.
+
 ### `tiacad verify` - Evaluate a Model's Contract (CI-Friendly)
 
 Evaluate a model's embedded `expect:` contract and report the result — the

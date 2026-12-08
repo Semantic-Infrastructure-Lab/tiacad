@@ -1,0 +1,200 @@
+"""`tiacad describe`: a piece in words, for a writer who cannot judge a render (TCAD-41).
+
+Answers as text what writing a model otherwise takes throwaway scripts for: where a piece's sides
+are, its size, marks and volume; how each step of its join changed it (what a cutter removed and
+which sides of the part it reached, what an addition added and whether it touches the rest); and
+whether it touches, overlaps or clears the model's other exported pieces.
+
+The join steps catch mistakes no contract was written for: a cutter that removes nothing, an
+addition that lies inside what is already there, a piece that floats clear of the rest.
+TIACAD_LANGUAGE_V2.md section 8 item 1.
+"""
+
+import ast
+from typing import Any, Dict, List, Optional
+
+import cadquery as cq
+
+from .evaluator import BB, ModelError, Piece, run
+
+SIDES = ("left", "right", "front", "back", "bottom", "top")
+_EPS = 1e-6
+
+
+def _r(v: float) -> float:
+    return round(v, 3) + 0.0                  # +0.0 turns -0.0 into 0.0
+
+
+def _box(shape) -> Dict[str, float]:
+    b = shape.BoundingBox()
+    return {k: _r(getattr(b, BB[k])) for k in (*SIDES, "width", "depth", "height")}
+
+
+def _solids(shape) -> List[cq.Solid]:
+    return list(shape.Solids())
+
+
+def _volume(shape) -> float:
+    return sum(s.Volume() for s in _solids(shape))
+
+
+def _bool(a, b, op):
+    """A boolean on raw shapes that returns None for an empty result instead of raising."""
+    wa, wb = cq.Workplane().add(a), cq.Workplane().add(b)
+    out = {"-": wa.cut, "+": wa.union, "&": wa.intersect}[op](wb).vals()
+    shape = out[0] if len(out) == 1 else cq.Compound.makeCompound(out)
+    return shape if _solids(shape) else None
+
+
+def _reached(region, of) -> List[str]:
+    """The sides of `of`'s bounding box that `region` reaches."""
+    r, o = region.BoundingBox(), of.BoundingBox()
+    return [side for side in SIDES if abs(getattr(r, BB[side]) - getattr(o, BB[side])) < 1e-4]
+
+
+def _chain(node):
+    """`a - b + c` as [(None, a), ('-', b), ('+', c)]; any other expression is one term."""
+    ops = {ast.Sub: "-", ast.Add: "+", ast.BitAnd: "&"}
+    steps = []
+    while isinstance(node, ast.BinOp) and type(node.op) in ops:
+        steps.append((ops[type(node.op)], node.right))
+        node = node.left
+    steps.append((None, node))
+    return steps[::-1]
+
+
+def _step(op, acc, term, label) -> Dict[str, Any]:
+    entry: Dict[str, Any] = {"op": op, "term": label}
+    if op == "-":
+        removed = _bool(acc, term, "&")
+        if removed is None:
+            gap = acc.distance(term)
+            entry.update(volume=0.0, note=f"removes nothing: {label} does not reach the part"
+                                          + (f" ({_r(gap)} mm away)" if gap > _EPS else " (it only touches)"))
+        else:
+            entry.update(volume=_r(_volume(removed)), region=_box(removed), reaches=_reached(removed, acc))
+    elif op == "+":
+        added = _bool(term, acc, "-")
+        gap = acc.distance(term)
+        entry.update(volume=_r(_volume(added)) if added is not None else 0.0)
+        if added is None:
+            entry["note"] = f"adds nothing: {label} lies inside the part already"
+        else:
+            entry["region"] = _box(added)
+            if gap > _EPS:
+                entry["note"] = f"floats: {label} is {_r(gap)} mm from the rest, so the result is in pieces"
+    else:
+        kept = _bool(acc, term, "&")
+        entry.update(volume=_r(_volume(kept)) if kept is not None else 0.0)
+    return entry
+
+
+def _lineage(deps: Dict[str, List[str]], name: str) -> set:
+    """Every piece `name` is built from, and every piece built from it."""
+    def closure(start, edges):
+        seen, todo = set(), [start]
+        while todo:
+            for nxt in edges.get(todo.pop(), ()):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    todo.append(nxt)
+        return seen
+    users: Dict[str, List[str]] = {}
+    for piece, inputs in deps.items():
+        for i in inputs:
+            users.setdefault(i, []).append(piece)
+    return closure(name, deps) | closure(name, users)
+
+
+def describe(path, name: str, overrides: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """A dict describing piece `name` of the language model at `path` (see format_description)."""
+    env, exports = run(str(path), overrides)
+    piece = env.get(name)
+    if not isinstance(piece, Piece):
+        pieces = sorted(k for k, v in env.items() if isinstance(v, Piece) and not k.startswith("__"))
+        what = "no name" if piece is None else "not a piece"
+        raise ModelError(f"{path}: '{name}' is {what}; pieces are {', '.join(pieces)}")
+    shape, ev, node = piece.shape, env["__eval__"], env["__nodes__"][name]
+    box = _box(shape)
+    centre = shape.BoundingBox().center
+    out: Dict[str, Any] = {
+        "name": name,
+        "line": env["__lines__"][name],
+        "source": ast.unparse(node),
+        "sides": {k: box[k] for k in SIDES},
+        "size": {k: box[k] for k in ("width", "depth", "height")},
+        "center": [_r(centre.x), _r(centre.y), _r(centre.z)],
+        "volume": _r(_volume(shape)),
+        "solids": len(_solids(shape)),
+        "valid": shape.isValid(),
+        "marks": {k: [_r(c) for c in piece.mark(k)] for k in sorted(piece.marks)},
+        "steps": [],
+        "neighbours": [],
+    }
+
+    chain = _chain(node)
+    if len(chain) > 1:
+        acc = ev(chain[0][1]).shape
+        out["steps"].append({"op": None, "term": ast.unparse(chain[0][1]), "volume": _r(_volume(acc))})
+        for op, term_node in chain[1:]:
+            term = ev(term_node).shape
+            out["steps"].append(_step(op, acc, term, ast.unparse(term_node)))
+            acc = _bool(acc, term, op) or acc
+
+    related = _lineage(env["__deps__"], name)
+    for other_name, other, _opts in exports:
+        if other_name == name or other_name in related or not isinstance(other, Piece):
+            continue                # a piece built from this one (or this from it) overlaps it by definition
+        common = _bool(shape, other.shape, "&")
+        if common is not None:
+            out["neighbours"].append({"piece": other_name, "relation": "overlaps", "volume": _r(_volume(common))})
+        else:
+            gap = shape.distance(other.shape)
+            out["neighbours"].append({"piece": other_name, "relation": "touches" if gap < _EPS else "clear",
+                                      "distance": _r(gap)})
+    return out
+
+
+def _span(region, axis_lo, axis_hi):
+    lo, hi = region[axis_lo], region[axis_hi]
+    return f"{lo:g}" if abs(hi - lo) < _EPS else f"{lo:g} to {hi:g}"
+
+
+def format_description(d: Dict[str, Any]) -> str:
+    s, z = d["sides"], d["size"]
+    lines = [
+        f"{d['name']}  (line {d['line']}: {d['name']} = {d['source']})",
+        f"  size     width {z['width']:g}  depth {z['depth']:g}  height {z['height']:g}",
+        "  sides    " + "  ".join(f"{k} {s[k]:g}" for k in SIDES),
+        f"  centre   [{', '.join(f'{c:g}' for c in d['center'])}]",
+        f"  volume   {d['volume']:,.3f} mm^3   solids {d['solids']}   " + ("valid" if d["valid"] else "NOT VALID"),
+    ]
+    if d["marks"]:
+        lines.append("  marks    " + "  ".join(f"{k} [{', '.join(f'{c:g}' for c in p)}]" for k, p in d["marks"].items()))
+    if d["steps"]:
+        lines.append("  built from:")
+        for st in d["steps"]:
+            if st["op"] is None:
+                lines.append(f"    {st['term']}  ({st['volume']:,.3f} mm^3)")
+                continue
+            verb = {"-": "removes", "+": "adds", "&": "keeps"}[st["op"]]
+            text = f"    {st['op']} {st['term']}: {verb} {st['volume']:,.3f} mm^3"
+            if "region" in st:
+                r = st["region"]
+                text += (f" at x {_span(r, 'left', 'right')}, y {_span(r, 'front', 'back')},"
+                         f" z {_span(r, 'bottom', 'top')}")
+            if st.get("reaches"):
+                text += f", reaching the part's {', '.join(st['reaches'])}"
+            elif st["op"] == "-" and "region" in st:
+                text += ", inside the part (reaches no side)"
+            lines.append(text)
+            if "note" in st:
+                lines.append(f"      ! {st['note']}")
+    for n in d["neighbours"]:
+        if n["relation"] == "overlaps":
+            lines.append(f"  overlaps {n['piece']} by {n['volume']:,.3f} mm^3")
+        elif n["relation"] == "touches":
+            lines.append(f"  touches  {n['piece']}")
+        else:
+            lines.append(f"  clear of {n['piece']} by {n['distance']:g} mm")
+    return "\n".join(lines)

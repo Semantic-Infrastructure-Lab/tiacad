@@ -361,7 +361,7 @@ around the language and are part of version 2's scope, in order of value to a wr
 1. **`tiacad describe FILE -p NAME`**: a piece in words. Its sides and sizes, its marks, what it
    touches or overlaps, and for a cut, where the cutter met the part ("notch_f removes 40 x 2 x
    36.8 from tray's front wall at z 14 to 50.8"). Writing these 14 models needed throwaway scripts
-   to print bounding boxes; this is the missing tool.
+   to print bounding boxes; this is the missing tool. *Implemented 2026-12-07 (TCAD-41).*
 2. **Default checks on every exported piece**, with no `expect` needed: a valid solid, volume above
    zero (would have caught `pipe_sweep.yaml`), one solid unless `solids=` says otherwise, and no
    membrane or sliver thinner than 0.05 mm (R10). *Implemented 2026-12-07 (TCAD-42): slits too, and

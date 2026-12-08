@@ -774,7 +774,7 @@ def run(path, overrides=None):
         tree = ast.parse(src, path)
     except SyntaxError as e:
         raise ModelError(f"{path}:{e.lineno}: not valid TiaCAD syntax: {e.msg}")
-    env, lines, exports, checks, deps = {}, {}, [], [], {}
+    env, lines, exports, checks, deps, nodes = {}, {}, [], [], {}, {}
 
     def fail(node, msg):
         raise ModelError(f"{path}:{node.lineno}: {msg}")
@@ -877,6 +877,7 @@ def run(path, overrides=None):
             env[name] = value
             if isinstance(env[name], Relation): fail(st, f"{env[name].kind}() is a check; use it inside expect(...)")
             lines[name] = st.lineno
+            nodes[name] = st.value
         elif call is not None and getattr(call.func, 'id', '') == 'export':
             opts = {k.arg: ev(k.value) for k in call.keywords}
             exports.extend((a.id if isinstance(a, ast.Name) else '?', ev(a), opts) for a in call.args)
@@ -891,4 +892,6 @@ def run(path, overrides=None):
     env['__checks__'] = checks
     env['__deps__'] = deps
     env['__lines__'] = lines
+    env['__nodes__'] = nodes        # name -> its expression, for describe (language/describe.py)
+    env['__eval__'] = ev            # evaluates an expression node against the finished names
     return env, exports

@@ -513,6 +513,12 @@ The commands stay: `build`, `check`, `verify`, `section`, `render`, `audit`, `wa
 - `--set NAME=VALUE` overrides a parameter (section 4).
 - `measure` takes two piece names or points instead of named references.
 - `validate` checks syntax and names without building.
+- `describe FILE -p NAME [--json]` describes a piece in words: sides, size, centre, volume, solids,
+  marks; for a join, what each step removed or added and which sides of the part a cutter reached
+  (a cutter that removes nothing, an addition inside the part and one that floats are flagged); and
+  whether it touches, overlaps or clears the other exported pieces outside its own lineage.
+  *(implemented, TCAD-41; on the pcb golden it showed the screws ending 0.5 mm inside a PCB with no
+  holes, which none of its six contracts checks)*
 
 ## 18. Evidence
 
