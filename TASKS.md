@@ -2438,9 +2438,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T04:02:54Z'
+updated: '2026-12-08T04:27:46Z'
 session: immortal-gargoyle-1207
-notes_next: 7
+notes_next: 8
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2451,3 +2451,4 @@ notes_next: 7
 - [#4 2026-12-08T02:54:45Z session:wecurosa-1207] Phase 0 done 2026-12-07 (wecurosa-1207): cone, torus, ellipse, ngon, slot, path (line/arc), shell (open/closed), offset (OCCT offset shape) prototyped and checked against hand-computed volumes; fit_check and lego brick goldens; section 19 accepted by Scott. Finding: adding built-ins broke models naming pieces shell/slot, so the built-in set is fixed before v1 (spec section 4). Phases 1-3 await Scott's go.
 - [#5 2026-12-08T03:39:48Z session:wecurosa-1207] Phases 1-2 done 2026-12-07 (wecurosa-1207): loader.py seam (all callers), document.py, tiacad_core/language/ front end with export/colours/dependencies and expect() contracts incl. relations; 2499 tests pass. Open phase-2 tail: multi-export 3MF, assembly report in check, generated reference, debug bundle/differential for language. Next: phase 3 (tray model) in a fresh session.
 - [#6 2026-12-08T04:02:54Z session:wecurosa-1207] 2026-12-07 later (wecurosa-1207): docs/architecture/TIACAD_LANGUAGE_GOALS.md written (agents write, humans review; ranked goals; non-goals incl. YAML compatibility; feature test). Scott: back-compat is not a goal. Proposed version-2 vocabulary before phase 3: named sides (top/front...), placement by relationship (on=, bottom=base.top), feature words (hole/pocket/cut), edges in words, row/grid/ring, conditional composition (nothing + if/else) once a real model needs it, declared component interfaces and pieces passed into components. Open for Scott: front = -Y?, functions or chaining?, interfaces + piece params in v2? Plan: one session prototyping v2 on the 23 models, side by side.
+- [#7 2026-12-08T04:27:46Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207, after /clear): v2 vocabulary written up in docs/architecture/TIACAD_LANGUAGE_V2.md and prototyped in docs/architecture/language_prototype/v2/ (proto_v2.py over the real evaluator; 14 models incl. rim_tray, fit_check, bolted, pcb, lego; 50/50 contracts, volumes exact vs v1; 16 negative models each name the fix). Rules: six side words (front = -Y), labelled sizes (3 of 6 TCAD-37 bugs were [x,y,z] order), same word reads/places/builds, tilt/turn instead of signed rotate (rotate x=+10 leans top to -Y), drill on a real flat face only, world points on sides (reverses spec 19.1), built-in words may be shadowed (plate 23, base 14, hole 9 model names), hint table for v1/OpenSCAD words, flush cutters (1 um short leaves a valid-solid membrane). Decisions for Scott in V2 section 9; phase 3 waits on them.
