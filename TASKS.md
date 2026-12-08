@@ -2597,19 +2597,22 @@ V2 section 8 item 2 and R10. Evidence: pipe_sweep.yaml shipped a 0-volume solid 
 ## TASK-TCAD-43 · pcb golden: the screws end 0.5 mm inside a PCB that has no holes (screws overlap pcb by 14.137 mm^3)
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 30m
 tags: [language, examples, correctness]
 created: '2026-12-08T06:52:10Z'
-updated: '2026-12-08T06:52:17Z'
+updated: '2026-12-08T06:53:55Z'
 session: spectral-fate-1207
 links:
   relates_to:
   - TCAD-37
-notes_next: 2
+  commits:
+  - ca534558f34ce2cb2721b93befc85044071d5ccf
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T06:52:17Z session:spectral-fate-1207] Found by tiacad describe -p screws (TCAD-41). screws = 16 mm shafts from the plate bottom (top z 13.5); the pcb is a plain box on the standoffs, so the tips sit 0.5 mm inside it (4 x pi 1.5^2 x 0.5 = 14.137). No contract checks screws against pcb. Fix: shorten the screws to end under the pcb, or drill the pcb; then add expect(no_overlap(screws, pcb)). Same class as TCAD-37 (geometrically wrong, contracts pass).
+- [#2 2026-12-08T06:53:55Z session:spectral-fate-1207] Screws 12 mm; no_overlap(screws, pcb) and top=9.5 added; the 16 mm version fails them.
