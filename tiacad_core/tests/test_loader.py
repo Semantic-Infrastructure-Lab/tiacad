@@ -15,6 +15,8 @@ REPO = Path(__file__).resolve().parents[2]
     "parts:\n  a:\n    primitive: box\n    size: [1, 2, 3]\n",
     "schema_version: '3.0'\nparameters:\n  w: 10\n",
     "{parts: {a: {primitive: box}}}\n",          # flow mapping: valid Python, but no assignment
+    "parts: {}\n",                                # flat key: value is a Python annotation
+    "schema_version: 3\nparts: {}\n",
     "# only a comment\n",
     "",
 ])
@@ -56,10 +58,19 @@ def test_load_model_passes_parameter_overrides(tmp_path):
     assert doc.get_part("plate").geometry.val().BoundingBox().xlen == pytest.approx(30)
 
 
-def test_language_file_reports_front_end_not_built(tmp_path):
+def test_language_file_loads_through_the_language_front_end(tmp_path):
     model = tmp_path / "plate.tiacad"
     model.write_text("plate = box(size=[10, 10, 2])\nexport(plate)\n")
-    with pytest.raises(TiaCADParserError, match="front end is not built yet"):
+    doc = load_model(model)
+    assert isinstance(doc, TiaCADDocument)
+    assert doc.metadata["format"] == "tiacad"
+    assert doc.default_part_name() == "plate"
+
+
+def test_a_loop_is_routed_to_the_language_so_it_gets_the_language_error(tmp_path):
+    model = tmp_path / "loop.tiacad"
+    model.write_text("for i in [1]:\n    a = i\n")
+    with pytest.raises(TiaCADParserError, match="For is not part of the language"):
         load_model(model)
 
 

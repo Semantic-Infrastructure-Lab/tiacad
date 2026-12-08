@@ -1,0 +1,87 @@
+"""The TiaCAD language front end: a model file in, a TiaCADDocument out.
+
+    from tiacad_core.language import build_document
+    doc = build_document("tray.tiacad", param_overrides={"number": 50})
+
+Every named piece becomes a Part, so `-p NAME`, `measure` and renders work on any name. The
+first `export(...)` names the default part; colours and materials go into Part metadata, where
+the 3MF exporter reads them. Spec: docs/architecture/TIACAD_LANGUAGE_SPEC.md.
+"""
+
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+import cadquery as cq
+
+from ..document import TiaCADDocument
+from ..geometry import get_default_backend
+from ..part import Part, PartRegistry
+from .evaluator import ModelError, Piece, run
+
+__all__ = ["build_document", "ModelError"]
+
+
+def _appearance(opts: Dict[str, Any], where: str) -> Dict[str, Any]:
+    """export(..., color=, material=) -> the Part metadata keys the 3MF exporter reads."""
+    from ..parser.color_parser import ColorParser, ColorParseError   # moves out of parser/ in phase 6
+    meta: Dict[str, Any] = {}
+    parser = ColorParser()
+    if "material" in opts:
+        try:
+            material = parser.material_library.get(opts["material"])
+        except Exception as e:
+            raise ModelError(f"{where}: unknown material {opts['material']!r} ({e})")
+        meta["material"] = opts["material"]
+        meta["color"] = (*material.color, 1.0)
+    if "color" in opts:
+        try:
+            meta["color"] = parser.parse(opts["color"]).to_rgba()
+        except ColorParseError as e:
+            raise ModelError(f"{where}: {e}")
+    return meta
+
+
+EXPORT_OPTIONS = {"color", "material", "may_overlap"}
+
+
+def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> TiaCADDocument:
+    path = str(path)
+    env, exports = run(path, param_overrides)
+    backend = get_default_backend()
+    lines = env["__lines__"]
+
+    registry = PartRegistry()
+    for name, value in env.items():
+        if isinstance(value, Piece) and not name.startswith("__"):
+            registry.add(Part(name, cq.Workplane().add(value.shape), backend=backend,
+                              metadata={"source_line": lines.get(name)}))
+
+    exported = []
+    for name, _piece, opts in exports:
+        where = f"{path}: export({name})"
+        unknown = set(opts) - EXPORT_OPTIONS
+        if unknown:
+            raise ModelError(f"{where} has no option {sorted(unknown)}; options are {sorted(EXPORT_OPTIONS)}")
+        if name == "?" or name not in registry:
+            raise ModelError(f"{where}: export() takes piece names, so each exported piece has a name")
+        registry.get(name).metadata.update(_appearance(opts, where))
+        exported.append(name)
+    if not exported and registry.list_parts():
+        exported = [registry.list_parts()[-1]]     # no export(): the last piece, as a sketch file would
+
+    parameters = {k: v for k, v in env.items()
+                  if not k.startswith("__") and isinstance(v, (int, float, str)) and not isinstance(v, bool)}
+    dependencies = {name: [d for d in deps if isinstance(env.get(d), Piece)]
+                    for name, deps in env["__deps__"].items() if isinstance(env.get(name), Piece)}
+    metadata = {"name": Path(path).stem, "format": "tiacad"}
+    if env.get("__description__"):
+        metadata["description"] = env["__description__"]
+
+    return TiaCADDocument(
+        metadata=metadata,
+        parameters=parameters,
+        parts=registry,
+        export_config={"default_part": exported[0], "exports": exported} if exported else {},
+        file_path=path,
+        dependencies=dependencies,
+    )

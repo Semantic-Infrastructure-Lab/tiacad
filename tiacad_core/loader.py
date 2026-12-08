@@ -23,18 +23,18 @@ _UNIT = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)(mm|cm|in|ft)\b')   # 9.5in is a n
 def detect_format(text: str) -> str:
     """'tiacad' if the text is the TiaCAD language, else 'yaml'.
 
-    The language is a subset of Python's expression grammar whose statements are assignments and
-    export()/expect() calls. YAML block mappings (`parts:`) are not valid Python, and a YAML flow
-    mapping that happens to parse as Python has no assignment, so neither is mistaken for it."""
+    YAML block mappings (`parts:` with indented children) are not valid Python. YAML that does
+    parse as Python is a bare value (a flow mapping, a plain word) or flat `key: value` lines, which
+    Python reads as annotations; the language uses neither. Any other statement (an assignment, a
+    call, or a loop or import the language then rejects with its own message) marks the language."""
     try:
         tree = ast.parse(_UNIT.sub(r'(\1)', text))
     except SyntaxError:
         return YAML
     for node in tree.body:
-        if isinstance(node, ast.Assign):
-            return LANGUAGE
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) \
-                and getattr(node.value.func, "id", None) in ("export", "expect"):
+        if isinstance(node, ast.AnnAssign):
+            continue
+        if not isinstance(node, ast.Expr) or isinstance(node.value, ast.Call):
             return LANGUAGE
     return YAML
 
@@ -60,9 +60,8 @@ def load_model(
     except FileNotFoundError:
         raise TiaCADParserError(f"File not found: {path}", file_path=path)
     if fmt == LANGUAGE:
-        raise TiaCADParserError(
-            f"{path} is written in the TiaCAD language, whose front end is not built yet "
-            "(TIACAD_LANGUAGE_SPEC.md section 20.2, phase 2)", file_path=path)
+        from .language import build_document
+        return build_document(path, param_overrides=param_overrides)
     from .parser.tiacad_parser import TiaCADParser
     return TiaCADParser.parse_file(path, validate_schema=validate_schema, build_graph=build_graph,
                                    backend=backend, param_overrides=param_overrides)
