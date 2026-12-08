@@ -1,0 +1,29 @@
+"""LEGO-style 1x2 brick: hollow underneath, chamfered studs on top, tubes inside.
+lego_brick_2x1.yaml's intent, built upright. The YAML builds the brick on its side (TCAD-37)."""
+unit = 8.0
+studs = 2
+L = studs * unit              # X
+W = unit                      # Y
+H = 9.6                       # Z
+wall = 1.5
+top_t = 1.0                   # thickness of the top plate
+stud_d = 4.8
+stud_h = 1.7
+chamfer_h = 0.3
+chamfer_d = stud_d - 0.4
+tube_od = 6.5
+tube_id = 4.9
+
+body = box(min=[0, 0, 0], max=[L, W, H])
+cavity = box(min=[wall, wall, -1], max=[L - wall, W - wall, H - top_t])        # open underneath
+stud = (cylinder(d=stud_d, length=stud_h - chamfer_h, base=[unit / 2, W / 2, H])
+        + cone(d1=stud_d, d2=chamfer_d, length=chamfer_h, base=[unit / 2, W / 2, H + stud_h - chamfer_h]))
+stud_row = copies(stud, count=studs, step=[unit, 0, 0])
+tube = (cylinder(d=tube_od, length=H - top_t, base=[unit / 2, W / 2, 0])
+        - cylinder(d=tube_id, length=H, base=[unit / 2, W / 2, -1]))
+tubes = copies(tube, count=studs, step=[unit, 0, 0]) & body    # trimmed to the brick's outline
+
+brick = body - cavity + stud_row + tubes
+
+expect(brick, bbox=[16, 8, 11.3], solids=1)
+export(brick)

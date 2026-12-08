@@ -10,14 +10,14 @@ comp_l = (L - 2 * wall - 2 * div_t) / 3
 tab_w = 40.0
 tab_floor = 14.0
 
-shell  = box(min=[0, 0, 0], max=[W, L, H])
+outer  = box(min=[0, 0, 0], max=[W, L, H])
 cavity = box(min=[wall, wall, floor], max=[W - wall, L - wall, H])
-slot   = box(min=[wall - slot_d, cavity.y0 + comp_l - slot_clear / 2, floor],
+groove   = box(min=[wall - slot_d, cavity.y0 + comp_l - slot_clear / 2, floor],
              max=[W - wall + slot_d, cavity.y0 + comp_l + div_t + slot_clear / 2, H])
-slots  = copies(slot, count=2, step=[0, comp_l + div_t, 0])
+grooves  = copies(groove, count=2, step=[0, comp_l + div_t, 0])
 finger = box(min=[(W - tab_w) / 2, -1, tab_floor], max=[(W + tab_w) / 2, wall + 1, H + 1])
 slot_y = cavity.y0 + comp_l + div_t / 2          # centre of the first slot
-bin = mark(shell - cavity - slots - finger,
+bin = mark(outer - cavity - grooves - finger,
            slot1=[W / 2, slot_y, floor],                     # where a divider's foot sits
            slot2=[W / 2, slot_y + comp_l + div_t, floor])
 

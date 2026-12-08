@@ -18,7 +18,7 @@ shelf_lip = 1.0
 num_size = 9.0
 inlay = 0.6
 
-shell  = box(min=[0, 0, 0], max=[W, L, H])
+outer  = box(min=[0, 0, 0], max=[W, L, H])
 cavity = box(min=[wall, wall, floor], max=[W - wall, L - wall, H])
 
 ramp  = extrude(polygon(YZ, [wall, floor / 2], [wall, floor], [L - wall, back_sill], [L - wall, floor / 2]), W)
@@ -40,7 +40,7 @@ notch_b = box(min=[cut_x0, cavity.y1 - rim_lip - 1, back_sill], max=[cut_x0 + ta
 number_inlay = extrude(text(XY, number, size=num_size, font="Liberation Sans", style="bold",
                             center=[cut_x0 / 2, (wall + shelf_d) / 2], at=H - inlay), inlay)
 
-tray = (shell - cavity + ramp + shelf + rim + ribs
+tray = (outer - cavity + ramp + shelf + rim + ribs
         - notch_f - notch_b - number_inlay)
 
 export(tray, color="blue")

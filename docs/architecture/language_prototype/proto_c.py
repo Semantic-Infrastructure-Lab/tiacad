@@ -203,6 +203,21 @@ def mark(piece, **points):
     return Piece(piece.shape, {**piece.marks, **new})
 
 
+def cone(length, d1=None, d2=None, r1=None, r2=None, axis=Z, base=None, center=None):
+    """d2=0 (or r2=0) gives a point. Marked base and top like a cylinder."""
+    r1 = r1 if r1 is not None else d1 / 2
+    r2 = r2 if r2 is not None else d2 / 2
+    ax = axis.vec()
+    start = Point(base).vec() if base is not None else Point(center or (0, 0, 0)).vec() - ax * (length / 2)
+    return Piece(cq.Solid.makeCone(r1, r2, length, start, ax), _axis_marks(start, start + ax * length))
+
+
+def torus(major, minor, center=(0, 0, 0)):
+    """A ring lying in XY: `major` is the radius to the tube's centre, `minor` the tube's radius."""
+    if minor >= major: raise ModelError(f"torus minor {minor} must be smaller than major {major}")
+    return Piece(cq.Solid.makeTorus(major, minor, Point(center).vec(), cq.Vector(0, 0, 1)))
+
+
 def sphere(d=None, r=None, center=(0, 0, 0)):
     r = r if r is not None else d / 2
     return Piece(cq.Solid.makeSphere(r, Point(center).vec(), angleDegrees1=-90))
@@ -262,6 +277,31 @@ def _edges(piece, edges):
     wp = piece.wp().edges(sel) if sel else piece.wp().edges()
     if not wp.vals(): raise ModelError(f"no edges match {sel}")
     return wp
+
+
+def shell(piece, t, open=()):
+    """Hollow to wall t, inward from the outside, leaving the listed sides open (+Z, -Y, ...)."""
+    if open:
+        sel = " or ".join(_sel(a).expr for a in open)
+        result = piece.wp().faces(sel).shell(-t)
+    else:
+        result = piece.wp().shell(-t)
+    return Piece(result, piece.marks)
+
+
+def offset(piece, d):
+    """Grow every surface by d (negative shrinks); convex edges round off, as a true offset does."""
+    from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeOffsetShape
+    from OCP.BRepOffset import BRepOffset_Skin
+    from OCP.GeomAbs import GeomAbs_Arc
+    mk = BRepOffsetAPI_MakeOffsetShape()
+    mk.PerformByJoin(piece.shape.wrapped, d, 1e-4, BRepOffset_Skin, False, False, GeomAbs_Arc)
+    if not mk.IsDone(): raise ModelError(f"offset by {d} failed")
+    out = cq.Shape.cast(mk.Shape())
+    if not isinstance(out, cq.Solid):
+        solids = out.Solids() if hasattr(out, 'Solids') else []
+        out = solids[0] if len(solids) == 1 else cq.Solid.makeSolid(cq.Shell(mk.Shape()))
+    return Piece(out, piece.marks)
 
 
 def fillet(piece, r, edges=ALL): return Piece(_edges(piece, edges).fillet(r), piece.marks)
@@ -328,6 +368,64 @@ def circle(plane, d=None, r=None, center=(0, 0), at=0):
     return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.world(center), f.plane.zDir)))
 
 
+def ellipse(plane, rx, ry, center=(0, 0), rotation=0, at=0):
+    f = _frame(plane, at)
+    return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeEllipse(
+        rx, ry, f.world(center), f.plane.zDir, f.plane.xDir, rotation_angle=rotation)))
+
+
+def ngon(plane, sides, d, center=(0, 0), at=0):
+    """Regular polygon, `d` across corners, first corner on the profile's +x side."""
+    if sides < 3: raise ModelError("ngon needs at least 3 sides")
+    pts = [(center[0] + d / 2 * math.cos(2 * math.pi * i / sides),
+            center[1] + d / 2 * math.sin(2 * math.pi * i / sides)) for i in range(int(sides))]
+    return polygon(plane, *pts, at=at)
+
+
+def slot(plane, start, end, d, at=0):
+    """A stadium: half-circles of diameter d at start and end, joined by straight sides."""
+    f = _frame(plane, at)
+    (x0, y0), (x1, y1) = start, end
+    L = math.hypot(x1 - x0, y1 - y0)
+    if L == 0: return circle(plane, d=d, center=start, at=at)
+    nx, ny = -(y1 - y0) / L * d / 2, (x1 - x0) / L * d / 2       # half-width normal
+    def make():
+        a = cq.Vector(*f.world((x0 + nx, y0 + ny)).toTuple()); b = f.world((x1 + nx, y1 + ny))
+        c = f.world((x1 - nx, y1 - ny)); e = f.world((x0 - nx, y0 - ny))
+        tip1 = f.world((x1 + (x1 - x0) / L * d / 2, y1 + (y1 - y0) / L * d / 2))
+        tip0 = f.world((x0 - (x1 - x0) / L * d / 2, y0 - (y1 - y0) / L * d / 2))
+        edges = [cq.Edge.makeLine(a, b), cq.Edge.makeThreePointArc(b, tip1, c),
+                 cq.Edge.makeLine(c, e), cq.Edge.makeThreePointArc(e, tip0, a)]
+        return cq.Face.makeFromWires(cq.Wire.assembleEdges(edges))
+    return Profile(f, make)
+
+
+class Segment:
+    def __init__(self, kind, *pts): self.kind, self.pts = kind, pts
+
+
+def line(to): return Segment('line', to)
+def arc(through, to): return Segment('arc', through, to)
+
+
+def path(plane, start, *segments, at=0):
+    """A closed profile of lines and arcs from `start`; it closes back to start with a line."""
+    f = _frame(plane, at)
+    for sg in segments:
+        if not isinstance(sg, Segment): raise ModelError("path() takes line(to) and arc(through, to) after start")
+    def make():
+        edges, here = [], start
+        for sg in segments:
+            if sg.kind == 'line':
+                edges.append(cq.Edge.makeLine(f.world(here), f.world(sg.pts[0]))); here = sg.pts[0]
+            else:
+                edges.append(cq.Edge.makeThreePointArc(f.world(here), f.world(sg.pts[0]), f.world(sg.pts[1])))
+                here = sg.pts[1]
+        if tuple(here) != tuple(start): edges.append(cq.Edge.makeLine(f.world(here), f.world(start)))
+        return cq.Face.makeFromWires(cq.Wire.assembleEdges(edges))
+    return Profile(f, make)
+
+
 def text(plane, s, size, center=(0, 0), at=0, font="Liberation Sans", style="regular"):
     return Profile(_frame(plane, at), text=dict(s=str(s), size=size, center=center, font=font, style=style))
 
@@ -372,7 +470,8 @@ def hull(*pieces):
 
 FUNCS = {f.__name__: f for f in (box, cylinder, sphere, copies, mirror, move, place, rotate, fillet, chamfer,
                                  parallel, polygon, rect, circle, text, extrude, revolve, sweep, loft, hull, face,
-                                 mark, coaxial, clearance, no_overlap, flush)}
+                                 mark, coaxial, clearance, no_overlap, flush, cone, torus, ellipse, ngon,
+                                 slot, line, arc, path, shell, offset)}
 RELATIONS = ('coaxial', 'clearance', 'no_overlap', 'flush')
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
         'cos': lambda a: math.cos(math.radians(a)), 'atan': lambda v: math.degrees(math.atan(v)),

@@ -27,7 +27,7 @@ The language is built around six rules. A feature that breaks one needs a strong
 
 1. **One name, one thing.** A piece is named once and never changes meaning. Any name can be built
    and viewed on its own (`tiacad build file.tiacad -p rim`).
-2. **Joins read like the description.** `tray = shell - cavity + ramp` is built left to right, so
+2. **Joins read like the description.** `tray = outer - cavity + ramp` is built left to right, so
    order is visible on one line.
 3. **Place things by what they touch.** Built geometry can be asked where it is (`cavity.y0`), and
    `place()` sets those same bounds. Absolute coordinates are for the first piece, not every piece.
@@ -52,13 +52,13 @@ tab_w = 40.0
 cut_x0 = (W - tab_w) / 2
 number = "49"
 
-shell  = box(min=[0, 0, 0], max=[W, L, H])
+outer  = box(min=[0, 0, 0], max=[W, L, H])
 cavity = box(min=[wall, wall, floor], max=[W - wall, L - wall, H])
 ramp   = extrude(polygon(YZ, [wall, 1], [wall, floor], [L - wall, 32], [L - wall, 1]), W)
 notch  = box(min=[cut_x0, -1, 14], max=[cut_x0 + tab_w, cavity.y0 + rim_lip + 1, H + 1])
-inlay  = extrude(text(face(shell, -Y), number, size=9, center=[-30, 0]), -0.6)   # into the front wall
+inlay  = extrude(text(face(outer, -Y), number, size=9, center=[-30, 0]), -0.6)   # into the front wall
 
-tray = shell - cavity + ramp - notch - inlay
+tray = outer - cavity + ramp - notch - inlay
 
 expect(tray, bbox=[78.5, 46.5, 50.8], solids=1)
 export(tray, color="blue")
@@ -90,7 +90,10 @@ export(inlay, color="white")
   with `--set NAME=VALUE` on the command line and as keyword arguments to `use()`. An override of a
   name that isn't defined is an error. *(prototyped)*
 - **Built-in names** (functions, `X`/`Y`/`Z`, `XY`/`XZ`/`YZ`, `all`, `circles`, `pi`) cannot be
-  rebound. *(prototyped)*
+  rebound. *(prototyped)* So **adding a built-in later breaks every model that already uses that
+  name**: adding `shell()` and `slot()` broke four prototype models (outer boxes called `shell`, a divider groove called `slot`). The
+  built-in set is fixed before version 1, and a later addition ships with a converter rename.
+  The outer box of a hollow part is conventionally `outer`.
 - Names starting with `_` are helpers: they build and can be inspected, but `tiacad check` does not
   list them.
 
@@ -119,9 +122,9 @@ Mixing a piece and a number in arithmetic is an error. *(prototyped)*
 | `box(min=[x0,y0,z0], max=[x1,y1,z1])` | a box between two corners *(prototyped)* |
 | `box(size=[w,l,h], center=[x,y,z])` | a box by size; `size=20` is a cube; `center` defaults to the origin *(prototyped)* |
 | `cylinder(d= or r=, length=, axis=Z, base= or center=)` | `base` is the centre of the start face; the cylinder grows toward +axis *(prototyped)* |
-| `cone(d1=, d2=, length=, axis=Z, base= or center=)` | `d2=0` for a point |
+| `cone(d1=, d2=, length=, axis=Z, base= or center=)` | `d2=0` for a point; marked `base` and `top` *(prototyped)* |
 | `sphere(d= or r=, center=)` | *(prototyped)* |
-| `torus(major=, minor=, center=)` | lies in XY |
+| `torus(major=, minor=, center=)` | lies in XY *(prototyped)* |
 
 Every size is labelled. There is no positional `[x, y, z]` size whose axis order must be
 remembered except `size=`, which is always X, Y, Z. A plate that should lie flat is written
@@ -244,11 +247,11 @@ Every named plane extrudes toward the positive third axis. This removes today's 
 |---|---|
 | `rect(plane, min=[x,y], max=[x,y])` or `rect(plane, center=, size=)` | *(prototyped)* |
 | `circle(plane, d= or r=, center=)` | *(prototyped)* |
-| `ellipse(plane, rx=, ry=, center=, rotation=)` | |
-| `ngon(plane, sides=, d=, center=)` | regular polygon, `d` across corners |
-| `slot(plane, start=[x,y], end=[x,y], d=)` | a stadium: two half-circles of diameter `d` joined by straight sides (slotted holes, cable passes) |
+| `ellipse(plane, rx=, ry=, center=, rotation=)` | *(prototyped)* |
+| `ngon(plane, sides=, d=, center=)` | regular polygon, `d` across corners *(prototyped)* |
+| `slot(plane, start=[x,y], end=[x,y], d=)` | a stadium: two half-circles of diameter `d` joined by straight sides (slotted holes, cable passes) *(prototyped)* |
 | `polygon(plane, [x,y], [x,y], ...)` | closed automatically *(prototyped)* |
-| `path(plane, start=[x,y], line(to), arc(through, to), ...)` | lines and arcs |
+| `path(plane, start=[x,y], line(to), arc(through, to), ...)` | lines and arcs, closed back to `start` *(prototyped)* |
 | `text(plane, "string", size=, font=, style=, center=)` | *(prototyped)* |
 
 Profiles join with `+` and `-` like pieces: a tube profile is `circle(YZ, r=5) - circle(YZ, r=4)`.
@@ -276,8 +279,8 @@ engraved = cube - extrude(text(face(cube, +Z), "TOP", size=6), -1)   # cut 1 mm 
 |---|---|
 | `fillet(p, r=, edges=all)` | round edges *(prototyped)* |
 | `chamfer(p, d=, edges=all)` | bevel edges *(prototyped)* |
-| `shell(p, t=, open=[side, ...])` | hollow to wall `t`, leaving the listed sides open |
-| `offset(p, d)` | grow the piece by `d` on every surface (negative shrinks): clearance envelopes, thickened skins |
+| `shell(p, t=, open=[side, ...])` | hollow to wall `t`, leaving the listed sides open; none listed makes a closed hollow *(prototyped)* |
+| `offset(p, d)` | grow the piece by `d` on every surface (negative shrinks): clearance envelopes, thickened skins; convex edges round off *(prototyped)* |
 | `hull(p, q, ...)` | convex hull *(prototyped)* |
 
 Hardware holes (counterbore, countersink, heat-set insert pocket) are `std/` components that export
@@ -437,7 +440,7 @@ The commands stay: `build`, `check`, `verify`, `section`, `render`, `audit`, `wa
 
 ## 18. Evidence
 
-Twenty models were written in this language and built by the prototype, against today's builds:
+Twenty-three models were written in this language and built by the prototype, against today's builds:
 
 | Model | Today -> new (tokens) | Result |
 |---|---|---|
@@ -453,11 +456,13 @@ Twenty models were written in this language and built by the prototype, against 
 | Bent pipe (sweep) | | valid 565.487 mm³ pipe; today's builds an empty solid |
 | Bolted bracket (component, marks, relations), tilted 30° | | bracket 6,973.805 exact; bolt seated by mark; 4 relation checks pass, and the 3 broken variants fail |
 | Sticker drawer fit check (`fit_check` + `fit_check_clearance`: 3 marked components, 4 instances) | 136 lines -> 20 | assembly 167,338.608 exact; 4 `no_overlap` and 3 designed clearances (0.2, 0.15, 0.15) pass. The divider is seated with `to=bin_a.slot1` instead of `wall - slot_d + (bin_w - 2*wall + 2*slot_d - div_w) / 2` |
+| LEGO 1x2 brick (patterns, cone chamfers, tubes) | 270 lines -> 30 | built upright as its comments describe; today's YAML builds it on its side (TCAD-37) |
+| Shapes (cone, torus, ellipse, ngon, slot, path with an arc, shell open and closed, offset out and in) | | all 11 volumes match hand calculations |
 | Constraints, units, M3 standoff and screw | | as specified |
 
 ## 19. Open decisions
 
-Each has a recommended answer; Scott confirms or overrides before phase 1 starts.
+**All six accepted as recommended (Scott, 2026-12-07).** Each item keeps its reasoning.
 
 1. **Profile `center=` on a face plane.** Coordinates are relative to the face centre. That reads
    well for labels but differs from named planes, whose origin is the world origin.
@@ -513,10 +518,10 @@ and the YAML-only parts of `dag/graph_builder.py`.
 
 Each phase ends with the full test suite green and the sticker-tray production path working.
 
-0. **Finish the prototype** where a real model will hit a gap first: `shell`, `path` (line/arc),
-   `offset`, `slot`; then the trivial ones (`cone`, `torus`, `ngon`, `ellipse`). Translate
-   `lego_brick_2x1.yaml` (patterns, the largest generic model) and `fit_check.yaml` (nested
-   components, 4 `no_overlap` pairs, clearance) as two more goldens. Settle section 19.
+0. **Finish the prototype.** *Done 2026-12-07:* `shell`, `path` (line/arc), `offset`, `slot`, `cone`,
+   `torus`, `ngon` and `ellipse` match hand-computed volumes; `fit_check.yaml` (nested components,
+   4 `no_overlap` pairs, 3 clearances) and `lego_brick_2x1.yaml` are goldens; section 19 is settled.
+   It also showed that the built-in set must be fixed before version 1 (section 4).
 1. **One loading seam.** Add `load_model(path, overrides) -> TiaCADDocument` that picks the front end
    by file content, and move every caller in 20.1 onto it, plus `parts`/`graph` instead of
    `operations`. No behaviour change; YAML still loads. This is what lets the two formats coexist

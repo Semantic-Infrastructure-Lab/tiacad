@@ -1,0 +1,26 @@
+# The phase-0 shapes, each with a volume worked out by hand (see the comments).
+cone_pt = cone(d1=20, d2=0, length=30)                        # pi r^2 h / 3 = 3141.593
+frustum = cone(d1=20, d2=10, length=30)                       # pi h (R^2 + Rr + r^2) / 3 = 5497.787
+ring = torus(major=20, minor=5)                               # 2 pi^2 R r^2 = 9869.604
+oval = extrude(ellipse(XY, rx=10, ry=5), 2)                   # pi a b h = 314.159
+hexa = extrude(ngon(XY, sides=6, d=20), 2)                    # 3 sqrt(3)/2 * 10^2 * 2 = 519.615
+stadium = extrude(slot(XY, start=[0, 0], end=[20, 0], d=6), 2)  # (20*6 + pi 3^2) * 2 = 296.549
+d_shape = extrude(path(XY, [0, -10], line([0, 10]), arc([10, 0], [0, -10])), 2)   # half disc r10: pi 100/2*2 = 314.159
+cup = shell(box(min=[0, 0, 0], max=[40, 30, 20]), t=2, open=[+Z])   # 24000 - 36*26*18 = 7152
+hollow = shell(box(size=20), t=2)                             # 8000 - 16^3 = 3904
+fat = offset(box(size=10), 1)                                 # 1000 + 6*100 + 12*(pi/4)*10 + 4/3 pi = 1698.437
+thin = offset(box(size=10), -1)                               # 8^3 = 512
+
+expect(cone_pt, volume=3141.593)
+expect(frustum, volume=5497.787)
+expect(ring, volume=9869.604)
+expect(oval, volume=314.159)
+expect(hexa, volume=519.615)
+expect(stadium, volume=296.549)
+expect(d_shape, volume=314.159)
+expect(cup, volume=7152, bbox=[40, 30, 20], solids=1)
+expect(hollow, volume=3904)
+expect(fat, volume=1698.437, bbox=[12, 12, 12])
+expect(thin, volume=512, bbox=[8, 8, 8])
+expect(coaxial(frustum, cone_pt))
+export(cup)
