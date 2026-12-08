@@ -1961,9 +1961,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-08T04:28:28Z'
+updated: '2026-12-08T04:31:35Z'
 session: micepebi-1204
-notes_next: 20
+notes_next: 21
 ```
 
 Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray_rim.yaml and no prime tower; check wall stiffness, ramp surface, that stickers fit the 2 mm shallower opening, and that the white digits start cleanly with no blobs. (2) If good, make it the production design and slice a plate of 12 from the next unused number; if too floppy try 1.2 mm walls (3 loops); if the white is messy turn a small tower back on (prime_volume=15 prime_tower_width=20). (3) Restock black or stay blue. Commands, setup and results: docs/developer/PRINTERS.md.
@@ -1989,6 +1989,7 @@ Trays 1-48 are done (black). Next: (1) print tray 49 and/or 50 with sticker_tray
 - [#17 2026-12-08T02:50:56Z session:wecurosa-1207] Guard added 2026-12-07: slice_orca.py defaults to Arachne; tray_batch.py runs scripts/gcode_wall_check.py and renames a plate WALLS_MISSING_* if any outline stretch lacks an extrusion within 1 mm. Verified: the broken tray 49 file fails (22-54% covered), the Arachne tray 49, blue rim465 and proven 37-48 plates pass (100%); a forced-classic tray 50 is refused end to end.
 - [#18 2026-12-08T04:24:19Z session:xoyoripu-1207] Tray 49 Arachne black printed: wall thickness fine (Scott); some stringing, mostly across the front/back openings, older filament. Digits, ramp surface and sticker fit not reported. Asked whether the bottom is sturdier than needed. Slice study (49, same settings; base 29.17 g / 44m): floor=1.4 29.00; floor=1.0 28.84; bottom_shell_layers=3 27.96; floor=1.4 + 3 bottom / 3 top (top_shell_thickness=0.8) 26.63 g / 42m. Last one is unprinted, in printing/out/trays_049-049_study_floor14_skin3/.
 - [#19 2026-12-08T04:28:28Z session:xoyoripu-1207] Scott leaning to 3 bottom layers, ramp top stays 4. Tray 50 sliced that way (black slot 3, 0.8, floor 2.0): 27.96 g / 43m, wall check OK, printing/out/trays_050-050_rim465_08black_bot3/sliced/plate_1.gcode. Not yet copied to the stick or printed.
+- [#20 2026-12-08T04:31:35Z session:xoyoripu-1207] Tray 50 bot3 file copied to the USB stick as tray_050_RIM_BLACK_slot3_08_bot3.gcode (cmp OK). Print result pending.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
