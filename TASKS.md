@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 38
+next_id: 39
 archival: inline
 areas:
   VAL: 19
@@ -1330,11 +1330,13 @@ priority: medium
 effort: 2-3d
 tags: [dsl, ergonomics]
 created: '2026-10-16T18:29:18Z'
-updated: '2026-12-07T22:34:42Z'
+updated: '2026-12-08T00:02:56Z'
 session: turbo-nexus-1016
 links:
   references:
   - examples/sticker_drawer/sticker_bin.yaml
+  relates_to:
+  - TCAD-38
 notes_next: 6
 ```
 
@@ -1817,8 +1819,11 @@ priority: medium
 effort: 4h
 tags: [dsl, ergonomics]
 created: '2026-10-18T00:04:17Z'
-updated: '2026-12-07T22:34:42Z'
+updated: '2026-12-08T00:02:56Z'
 session: cunning-oracle-1017
+links:
+  relates_to:
+  - TCAD-38
 notes_next: 6
 ```
 
@@ -2260,11 +2265,12 @@ status: backlog
 priority: medium
 tags: [validation, dsl]
 created: '2026-12-07T22:26:11Z'
-updated: '2026-12-07T22:26:11Z'
+updated: '2026-12-08T00:02:57Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-DSL-3
+  - TCAD-38
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Rewriting the rim tray, I put the cavity subtraction after the union that added the rim, ribs, ramp and shelf; it would have deleted all four with no warning. Existing checks catch a subtract that removes 0 mm3 (TCAD-UX-7), not one that removes a whole earlier input. Candidate: when a difference's tool fully contains a part that an earlier union in the same chain added, warn and name both operations.
@@ -2320,11 +2326,12 @@ status: backlog
 priority: low
 tags: [yaml, dsl, ergonomics]
 created: '2026-12-07T22:26:16Z'
-updated: '2026-12-07T22:34:43Z'
+updated: '2026-12-08T00:02:56Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-UX-10
+  - TCAD-38
 notes_next: 2
 ```
 
@@ -2342,11 +2349,12 @@ status: backlog
 priority: low
 tags: [dsl, cleanup]
 created: '2026-12-07T22:26:17Z'
-updated: '2026-12-07T22:34:43Z'
+updated: '2026-12-08T00:02:57Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-20
+  - TCAD-38
 notes_next: 2
 ```
 
@@ -2364,11 +2372,12 @@ status: backlog
 priority: low
 tags: [dsl, sketch]
 created: '2026-12-07T22:26:18Z'
-updated: '2026-12-07T22:26:18Z'
+updated: '2026-12-08T00:02:57Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-23
+  - TCAD-38
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). XY extrudes +Z and YZ +X, but XZ goes -Y (CadQuery's plane normal), so XZ profiles need reverse: true plus thought (YAML_REFERENCE flags it as the surprising one). Changing it is breaking: count XZ extrudes in examples, golden diff, migration note. Or keep it and add an explicit 'toward: +Y' that reads correctly.
@@ -2403,11 +2412,29 @@ status: backlog
 priority: medium
 tags: [examples, bug, contracts]
 created: '2026-12-07T23:02:13Z'
-updated: '2026-12-07T23:02:13Z'
+updated: '2026-12-08T00:00:20Z'
+session: immortal-gargoyle-1207
+notes_next: 3
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-07T23:02:13Z session:immortal-gargoyle-1207] Confirmed by building 2026-12-07. examples/pcb_standoff_assembly.yaml: size [100, 5, 80] stands the plate up (y -2.5..2.5, z -40..40), same for the PCB; standoffs at z 2.5..12.5 float beside it. The July fix b2c616a went into examples/trust/pcb_standoff_assembly.yaml only; the examples/ copy kept the bug and DSL-6's migration preserved it. guitar_hanger_named_points.yaml: beam centred inside the plate, arms off the beam float; only the plate is exported and checked. Contracts check one standoff / the plate, so both pass. Fix: correct the geometry (or rebuild in the new language), and make the contracts cover the assembly. Corrected PCB in docs/architecture/language_prototype/pcb_C.tcad. Also: decide whether the examples/ and examples/trust/ duplicates should exist.
+- [#2 2026-12-08T00:00:20Z session:immortal-gargoyle-1207] Third case (2026-12-07): text_operation_multi_face.yaml. Each label is placed on the bounding-box face of the previous label's result, not the cube, so FRONT rises above the cube top (z to 17.21) and RIGHT hangs 9 mm off the cube edge (y to 24.19). Volume is right, so nothing flags it. Also pipe_sweep.yaml builds a 0-volume solid (titled KNOWN ISSUE); the prototype sweeps the same ring and path to a valid 565.487 mm3 pipe (language_prototype/sweep_C.tcad).
+
+
+## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
+
+```yaml
+status: held
+priority: medium
+tags: [dsl, language, breaking]
+created: '2026-12-08T00:02:56Z'
+updated: '2026-12-08T00:02:56Z'
 session: immortal-gargoyle-1207
 notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-- [#1 2026-12-07T23:02:13Z session:immortal-gargoyle-1207] Confirmed by building 2026-12-07. examples/pcb_standoff_assembly.yaml: size [100, 5, 80] stands the plate up (y -2.5..2.5, z -40..40), same for the PCB; standoffs at z 2.5..12.5 float beside it. The July fix b2c616a went into examples/trust/pcb_standoff_assembly.yaml only; the examples/ copy kept the bug and DSL-6's migration preserved it. guitar_hanger_named_points.yaml: beam centred inside the plate, arms off the beam float; only the plate is exported and checked. Contracts check one standoff / the plate, so both pass. Fix: correct the geometry (or rebuild in the new language), and make the contracts cover the assembly. Corrected PCB in docs/architecture/language_prototype/pcb_C.tcad. Also: decide whether the examples/ and examples/trust/ duplicates should exist.
+- [#1 2026-12-08T00:02:56Z session:immortal-gargoyle-1207] Spec drafted 2026-12-07 (immortal-gargoyle-1207); 16 prototype models build and match today's volumes. Waiting on Scott's go, plus the spec's open decisions (section 19). Supersedes the YAML-additions route in TCAD-DSL-3, TCAD-11 (cheap half), TCAD-33 and TCAD-34; TCAD-35 is resolved by the spec's extrude rule.
