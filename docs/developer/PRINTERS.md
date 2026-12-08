@@ -19,7 +19,7 @@ Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with
 
 - Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
 - Tray numbering continues at 49, with a goal of about 150. Blue (slot 4, 0.4 nozzle) was used for the first tray 49 attempts; on 2026-12-07 Scott switched tray 49 to black on slot 3 (0.8 nozzle).
-- Two changes are being tried to save filament and are **not yet confirmed by a print**: the rimmed 1.0 mm design (`sticker_tray_rim.yaml`) and no prime tower.
+- To save filament: the rimmed design's 1.0 mm walls (`sticker_tray_rim.yaml`) are confirmed fine by a print; how the number came out without a prime tower has not been reported.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
 ### Installed setup
@@ -106,6 +106,7 @@ See the [filament usage guide](https://wiki.flashforge.com/en/creator-series/cre
 | 2026-12-06 | Trays 37-48, same | Started; result not separately reported |
 | 2026-12-07 | Tray 49, blue, 1.4 mm, 0.4 nozzle, 5 wall loops | Canceled partway: showed the extra loop band inside the ramp |
 | 2026-12-07 | Tray 49, rim, black, 0.8 nozzle, one 1.0 mm line, classic wall generator | "Looks completely insane": the G-code had no side or front walls (classic drops them). Re-sliced with Arachne |
+| 2026-12-07 | Tray 49, rim, black, 0.8 nozzle, one 1.0 mm line, Arachne, no tower | Wall thickness is fine. Some stringing, mostly across the front/back openings (older filament) |
 
 ### Filament per tray
 
