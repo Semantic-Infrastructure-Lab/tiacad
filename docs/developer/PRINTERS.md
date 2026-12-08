@@ -20,6 +20,7 @@ Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with
 - Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
 - Tray numbering continues at 49, with a goal of about 150. Blue (slot 4, 0.4 nozzle) was used for the first tray 49 attempts; on 2026-12-07 Scott switched tray 49 to black on slot 3 (0.8 nozzle).
 - To save filament: the rimmed design's 1.0 mm walls (`sticker_tray_rim.yaml`) are confirmed fine by a print; with no prime tower the white number is acceptable.
+- Decided 2026-12-07: no prime tower, and 12 trays per plate (3 x 4). Being tried: 3 bottom layers instead of 4 (ramp top stays at 4); tray 50 is the test, result pending.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
 ### Installed setup
@@ -56,6 +57,12 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --model examples/sticke
   --process outer_wall_line_width=125% --process inner_wall_line_width=125% --process wall_generator=arachne \
   --tag rim465_08black_arachne
 ```
+
+**Lighter bottom (being tried):** add `--process bottom_shell_layers=3` to the command above. One tray: 43 min, 28.0 g against 29.2 g. For a plate use `--count 12`.
+
+**15 per plate** (`--count 15`, 3 x 5) slices without a tower but is **not safe to print**: the slicer leaves the layout at the bed corner and a front tray covers the start purge line (X 216-256, Y 0). It would need the layout centered first.
+
+**No purge for the second head.** The stock start G-code primes only the first head, and a number's head goes straight into the number. A custom purge line was rejected: a 12-tray plate comes within 20 mm of the front and the profile's head clearance is 92 mm.
 
 **Wall check (since 2026-12-07).** `slice_orca.py` now defaults to `wall_generator=arachne` (plates 1-48 were classic; pass `--process wall_generator=classic` to reproduce one), and `tray_batch.py` runs `scripts/gcode_wall_check.py` after slicing. The check slices the body mesh at 25/50/75% height and requires an extrusion within 1 mm of every point of the outline; if any wall is missing it renames the output `WALLS_MISSING_*` and exits non-zero. Run it by hand on any other G-code: `.venv/bin/python scripts/gcode_wall_check.py plate_1.gcode body.stl`. The slicer's time and weight do not reveal missing walls.
 

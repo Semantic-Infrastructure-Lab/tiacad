@@ -15,7 +15,7 @@ Status as of 2026-12-07. Single-sticker trays for a 15 in x 19.5 in drawer, prin
 
 **Current design, numbered 8-deep:** [sticker_tray_numbered.yaml](sticker_tray_numbered.yaml): 6 x 8 = 48 trays per drawer, `slot_l` 43.3, 35 degree ramp, a flat shelf at the front left on a 45 degree wedge with a two-color number inlay. Trays 1-48 are made (black, white numbers); numbering continues at 49 toward about 150. The file's default is `wall=2.0`; the plates used `--set wall=1.8` then `wall=1.6`.
 
-**Candidate to save filament:** [sticker_tray_rim.yaml](sticker_tray_rim.yaml): 1.0 mm walls with a 2 mm rim around the top and ribs on the cutout edges, about 28 g against 37 g. Its outside length is fixed at 46.5 mm to match trays 19-48 (the numbered model holds the inside length, so its trays came out 46.9 mm at wall 1.8 and 46.5 at 1.6). Not yet judged from a print.
+**Candidate to save filament:** [sticker_tray_rim.yaml](sticker_tray_rim.yaml): 1.0 mm walls with a 2 mm rim around the top and ribs on the cutout edges, about 29 g against 37 g. Its outside length is fixed at 46.5 mm to match trays 19-48 (the numbered model holds the inside length, so its trays came out 46.9 mm at wall 1.8 and 46.5 at 1.6). Tray 49 printed (black, 0.8 nozzle): walls are fine; some stringing and a rougher number. Details in PRINTERS.md.
 
 **Earlier design:** `sticker_tray.yaml`, the 6 x 6 grid without numbers. Everything below this line describes it and the Creality CR-6 SE prints, and is kept as history.
 
