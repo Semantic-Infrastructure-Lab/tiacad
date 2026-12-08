@@ -22,11 +22,12 @@ front end in `tiacad_core/language/` is changed to match, and phase 3 (the tray 
 once, in this vocabulary.
 
 **Evidence.** [language_prototype/v2/](language_prototype/v2/) holds `proto_v2.py`, a layer of
-about 540 lines over the real evaluator (`tiacad_core/language/evaluator.py`), and 14 models
-rewritten from the version 1 prototypes. All 50 of their `expect(...)` checks pass, and every
+about 590 lines over the real evaluator (`tiacad_core/language/evaluator.py`), 14 models
+rewritten from the version 1 prototypes, and 3 written later by a second writer straight from the
+YAML (sweep, hull, guitar hanger; section 7). All 61 of their `expect(...)` checks pass, and every
 volume checked matches version 1 exactly, including the production rim tray (72,730.318 mm³), the sticker
 drawer fit check (167,338.608 mm³, 7 relation checks) and the bolt seated in a bracket tilted 30°.
-Its 19 negative models each fail with a message that names the fix. Run:
+Its 21 negative models each fail, with a message that names the fix or a failed `expect`. Run:
 
 ```bash
 env -u PYTHONPATH .venv/bin/python docs/architecture/language_prototype/v2/proto_v2.py              # models
@@ -189,6 +190,15 @@ A rectangle that names an axis across its plane (`height=` on a top face) is an 
 `expect(...)` as in version 1, plus `touching(a, b)` (0 when the solids touch), which reads
 better than `clearance(a, b), max=0`.
 
+**Side words check positions** (R3: the same word reads, places, builds, and checks):
+`expect(arm_up, top=54.58, front=-89.8)`, with `cx cy cz` as well. Every other contract key is a
+size or a relation, and neither notices a part turned the wrong way: an arm tilted down instead of
+up has the same bounding-box size, the same volume, still touches the beam, and is hidden inside the
+hanger's overall box by the plate (measured, section 7; negative model `n21`). **An `expect` key
+the checker does not know is an error** (`expect(plate, z1=5)` answers "did you mean 'top'?"), as it
+already is in `tiacad_core/language/`; the prototype had ignored such keys, so a misspelt check
+passed by checking nothing.
+
 ### 3.9 Components
 
 `use(path, name=value)` as in version 1. Two additions:
@@ -264,7 +274,7 @@ every vector whose slot order must be remembered, and every sign. The five vecto
 (mark positions and the like). The one signed form left is `mirror(p, x=...)` (section 11). The
 PCB grows because it now drills its plate and checks four more relations.
 
-**Errors.** The 19 negative models in [v2/negative/](language_prototype/v2/negative/), for
+**Errors.** The 21 negative models in [v2/negative/](language_prototype/v2/negative/), for
 example:
 
 ```
@@ -276,6 +286,8 @@ n14_old_rotate.tiacad:1: unknown function 'rotate'; write tilt(p, toward=back, b
 n16_feature_on_tilted_side.tiacad:3: drill(): this piece has no flat face on its top side (is it tilted or rounded there?); make the feature before tilting, or place it with a mark
 n17_inset_positions.tiacad:2: inset() has no 'bottom'; write thicknesses: wall=, floor= (bottom), roof= (top), open=[top] for a side with none
 n19_point_off_the_side.tiacad:2: the point [0.0, 0.0, 0.0] is not on this top side (z = 15); use the side itself as the z coordinate (piece.top)
+n20_expect_unknown_key.tiacad:2: expect() has no ['z1']; did you mean 'top'?; it takes [...]
+n21_tilt_reversed.tiacad:3: expect arm_up top failed (got 9.924)
 ```
 
 ## 6. How each goal is served
@@ -311,6 +323,34 @@ the work itself showed:
   side first had its third coordinate ignored, so the tray's label carried a meaningless `0`; that
   coordinate is now checked (R7). Both were silent-misreading traps of the kind version 2 exists to
   remove, so the prototype was changed, not just documented.
+
+**A second writer (2026-12-07, session spectral-fate-1207).** The 14 models above were written by
+the vocabulary's designer. A fresh session, which had read only sections 1 to 3 of this page and the
+spec's unchanged sections (6.1, 8, 13), then wrote three models version 2 had not covered, straight
+from their YAML: [sweep.tiacad](language_prototype/v2/sweep.tiacad) (`pipe_sweep_simple.yaml`),
+[hull.tiacad](language_prototype/v2/hull.tiacad) (`hull_simple.yaml`) and
+[guitar.tiacad](language_prototype/v2/guitar.tiacad), the guitar hanger whose shipped layout floats
+(TCAD-37). What that showed:
+
+- **All three were right on the first build**, with no error met: the plate and pipe match the YAML
+  contracts exactly (74,681.914 and 3,141.593 mm³), the beam sits on the plate's face, and the arms
+  join the beam into one solid. The hanger is the shipped model's intent with the layout bug gone,
+  in 38 lines.
+- **Sweep, hull and sphere needed nothing new**: version 2 leaves them as version 1, and the path's
+  points are points (R2).
+- **The one step of spatial reasoning was the arm's tilt.** `tilt` is described for an upright part
+  ("lean the top toward"); for a horizontal arm whose front end must rise, the writer had to work
+  out that leaning the top toward the back lifts the front. Easier than a signed angle, but not
+  free. The reference should carry that case as an example.
+- **The contracts could not catch the opposite choice.** The same model with `toward=front` (arms
+  drooping by 10°) passed every check it had. That led to side words as contract keys (section 3.8);
+  the hanger now states `expect(arm_up, top=54.58, front=-89.8)` and the drooping version fails.
+- **Checking the arms needed a throwaway script** printing bounding boxes, as it did for the first
+  writer. `describe` (section 8, TCAD-41) is still the missing tool.
+
+This is one more writer, from the same model family, on three small models: evidence that the
+vocabulary transfers from its designer's head to its page, not the error-rate measurement section 10
+asks for.
 
 ## 8. Tools an agent needs (not syntax)
 
@@ -376,15 +416,21 @@ Each has a recommendation and how firmly it is held. Decisions 1, 3, 4 and 6 sha
 6. **`inset(p, wall=, floor=, roof=, open=[...])`** joins the built-ins, taking thicknesses only.
    *Recommend yes. Firm after the redesign:* four real models use it, all exact; the first draft,
    which took positions, was rejected (section 3.2).
-7. **Then:** rewrite spec sections 6 to 10 from this page, change `tiacad_core/language/` to match
+7. **Side words as `expect` keys** (`top=`, `front=`, `cx=` ...) check where a piece is, and unknown
+   keys are errors (section 3.8). *Recommend yes. Firm:* a reversed tilt passed every other check
+   (measured on the guitar hanger); it adds no new word, only lets the side words check as well.
+   The port adds the keys to `PIECE_CHECKS` in `tiacad_core/language/__init__.py` and to
+   `testing/contracts.py`.
+8. **Then:** rewrite spec sections 6 to 10 from this page, change `tiacad_core/language/` to match
    (with the version 2 models as its goldens, replacing the `.tcad` prototypes), add `describe` and
    the default checks (section 8, items 1 and 2), and do phase 3.
 
 **What the evidence does not cover.** Scott has not judged readability: the measurements show fewer
 positional vectors and signs, not faster reading, so the goals' "write it both ways" test still
 needs a side-by-side page. Agent error rates in version 1 against version 2 have not been measured
-by having fresh agents write the same models. Sweeps, lofts, hulls and larger assemblies were not
-rewritten.
+by having fresh agents write the same models; one fresh session wrote three new models correctly
+(section 7), which is encouraging but is not that measurement. Lofts and larger assemblies have not
+been written in version 2; a sweep, a hull and the small guitar-hanger assembly have.
 
 ## 11. Known gaps
 

@@ -45,7 +45,7 @@ The second vocabulary for the language: six side words (front is -Y), labelled s
 (`box(width=, depth=, height=)`), placement by sides and marks (`place(pcb, on=standoffs)`,
 `place(divider, foot=bin.slot1)`), rotation by what moves (`tilt(p, toward=back, by=10)`), `drill`,
 and errors that name the fix. Built on the evaluator in `language_prototype/v2/`; 14 models match
-version 1's volumes. Read with the spec before any language work; section 10 lists the open decisions.
+version 1's volumes, and 3 more (sweep, hull, guitar hanger) were written fresh from the YAML. Read with the spec before any language work; section 10 lists the open decisions.
 
 **[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md)**
 

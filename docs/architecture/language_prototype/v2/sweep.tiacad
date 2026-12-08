@@ -1,0 +1,7 @@
+"""A bent pipe: a 10 mm rod going up 20 mm, then right 20 mm (pipe_sweep_simple.yaml)."""
+
+r = 5
+pipe = sweep(circle(XY, r=r), path=[[0, 0, 0], [0, 0, 20], [20, 0, 20]])
+
+expect(pipe, volume=3141.593, bbox=[25, 10, 25], solids=1)
+export(pipe)

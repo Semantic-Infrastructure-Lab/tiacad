@@ -1,0 +1,38 @@
+"""Wall-mounted guitar hanger: a plate screwed to the wall, a beam across its face,
+two arms reaching forward from the beam with their tips raised so the guitar cannot slide off.
+Written from guitar_hanger_named_points.yaml's intent; that file's layout is broken (TCAD-37)."""
+
+plate_w = 100
+plate_h = 75
+plate_t = 10
+beam_w = 75
+beam_s = 10            # beam is square in section
+arm_len = 70
+arm_w = 30
+arm_t = 10
+arm_rise = 10          # degrees the tips are raised
+arm_spacing = 72       # centre to centre
+screw_d = 4.5
+screw_spacing = 60
+screw_from_top = 15
+
+# The wall is at the back; the plate stands upright against it.
+plate = box(width=plate_w, height=plate_h, depth=plate_t, cx=0, back=0, bottom=0)
+holes = [[-screw_spacing / 2, 0, plate.top - screw_from_top],
+         [screw_spacing / 2, 0, plate.top - screw_from_top]]
+plate_drilled = plate - drill(plate.front, d=screw_d, at=holes)
+
+beam = box(width=beam_w, height=beam_s, depth=beam_s, cx=plate.cx, back=plate.front, cz=plate.cz)
+
+arm = box(width=arm_w, height=arm_t, depth=arm_len, back=beam.front, cz=beam.cz, cx=0)
+# Leaning the top toward the back raises the front end; pivot on the arm's root.
+arm_up = tilt(arm, toward=back, by=arm_rise, about=arm.back.center)
+arms = copies(arm_up, offsets=[[-arm_spacing / 2, 0, 0], [arm_spacing / 2, 0, 0]])
+
+hanger = plate_drilled + beam + arms
+
+expect(plate_drilled, volume=74681.914, bbox=[100, 10, 75])
+expect(touching(beam, plate))
+expect(arm_up, top=54.58, front=-89.8)    # tips raised: a reversed tilt keeps the size but drops the top to 42.42
+expect(hanger, solids=1)
+export(hanger)

@@ -510,13 +510,33 @@ def run(path, overrides=None):
         elif call is not None and getattr(call.func, 'id', '') == 'expect':
             target = call.args[0]
             label = target.id if isinstance(target, ast.Name) else ast.unparse(target)
-            checks.append((st.lineno, label, ev(target), {k.arg: ev(k.value) for k in call.keywords}))
+            value, opts = ev(target), {k.arg: ev(k.value) for k in call.keywords}
+            allowed = RELATION_KEYS if isinstance(value, Relation) else PIECE_KEYS
+            bad = sorted(set(opts) - allowed)
+            if bad:        # an unchecked key would pass silently, so it is an error
+                near = {'components': 'solids', 'size': 'bbox', **V1_BOUNDS}
+                tip = "".join(f"; did you mean '{near[b]}'?" for b in bad if b in near)
+                fail(st, f"expect() has no {bad}{tip}; it takes {sorted(allowed)}")
+            checks.append((st.lineno, label, value, opts))
         else:
             fail(st, f"{type(st).__name__} is not part of the language")
     if overrides: raise ModelError(f"{path}: no parameter named {sorted(overrides)} to override")
     env['__checks__'] = checks
     env['__lines__'] = lines
     return env, exports
+
+
+# expect() keys. A side word checks where that side of the piece is, so a part turned the wrong way
+# fails even when its size, volume and relations are all unchanged (a reversed tilt keeps its bbox).
+SIDE_KEYS = {'left', 'right', 'front', 'back', 'bottom', 'top', 'cx', 'cy', 'cz'}
+PIECE_KEYS = {'volume', 'bbox', 'solids', 'tol'} | SIDE_KEYS
+RELATION_KEYS = {'min', 'max', 'tol'}
+V1_BOUNDS = {'x0': 'left', 'x1': 'right', 'y0': 'front', 'y1': 'back', 'z0': 'bottom', 'z1': 'top'}
+
+
+def _side_positions(bb):
+    return {'left': bb.xmin, 'right': bb.xmax, 'front': bb.ymin, 'back': bb.ymax, 'bottom': bb.zmin,
+            'top': bb.zmax, 'cx': bb.center.x, 'cy': bb.center.y, 'cz': bb.center.z}
 
 
 def check(path):
@@ -538,17 +558,27 @@ def check(path):
             got = [bb.xlen, bb.ylen, bb.zlen]
             res.append(('bbox', all(abs(g - w) <= tol for g, w in zip(got, opts['bbox'])), str([round(g, 3) for g in got])))
         if 'solids' in opts: res.append(('solids', len(s.Solids()) == opts['solids'], str(len(s.Solids()))))
+        at = _side_positions(bb)
+        for k in sorted(SIDE_KEYS & set(opts)):
+            res.append((k, abs(at[k] - opts[k]) <= tol, f"{at[k]:.3f}"))
         for k, ok, got in res: out.append((line, f"{label} {k}", ok, got))
     return out
 
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__))
-    if sys.argv[1:] == ['--negative']:               # every file in negative/ must fail, with a message
+    if sys.argv[1:] == ['--negative']:   # every file in negative/ must fail: a build error or a failed expect
         bad = 0
         for f in sorted(glob.glob(os.path.join(here, 'negative', '*.tiacad'))):
-            try: run(f); bad += 1; print(f"BUILT (should fail) {os.path.basename(f)}")
-            except ModelError as e: print(e)
+            try:
+                failed = [(line, label, got) for line, label, ok, got in check(f) if not ok]
+            except ModelError as e:
+                print(e); continue
+            if failed:
+                print('; '.join(f"{os.path.basename(f)}:{line}: expect {label} failed (got {got})"
+                                for line, label, got in failed))
+            else:
+                bad += 1; print(f"PASSED (should fail) {os.path.basename(f)}")
         sys.exit(1 if bad else 0)
     files = sys.argv[1:] or sorted(glob.glob(os.path.join(here, '*.tiacad')))
     bad = 0

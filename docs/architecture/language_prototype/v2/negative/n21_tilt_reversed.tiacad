@@ -1,0 +1,3 @@
+arm = box(width=30, height=10, depth=70, back=0, bottom=0)
+arm_up = tilt(arm, toward=front, by=10, about=arm.back.center)     # meant: raise the front end
+expect(arm_up, bbox=[30, 70.673, 22.003], top=22.079)              # the size matches either way; top does not
