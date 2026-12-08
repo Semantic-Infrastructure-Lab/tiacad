@@ -2441,9 +2441,9 @@ status: backlog
 priority: medium
 tags: [examples, bug, contracts]
 created: '2026-12-07T23:02:13Z'
-updated: '2026-12-08T05:01:26Z'
+updated: '2026-12-08T05:19:48Z'
 session: immortal-gargoyle-1207
-notes_next: 5
+notes_next: 6
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2452,6 +2452,7 @@ notes_next: 5
 - [#2 2026-12-08T00:00:20Z session:immortal-gargoyle-1207] Third case (2026-12-07): text_operation_multi_face.yaml. Each label is placed on the bounding-box face of the previous label's result, not the cube, so FRONT rises above the cube top (z to 17.21) and RIGHT hangs 9 mm off the cube edge (y to 24.19). Volume is right, so nothing flags it. Also pipe_sweep.yaml builds a 0-volume solid (titled KNOWN ISSUE); the prototype sweeps the same ring and path to a valid 565.487 mm3 pipe (language_prototype/sweep_C.tcad).
 - [#3 2026-12-08T02:54:45Z session:wecurosa-1207] A third wrong example, found 2026-12-07 (wecurosa-1207): lego_brick_2x1.yaml builds the brick on its side (box size [L, height, width]: 16 x 9.6 x 8), cavity open toward +Y, studs on a side face, tubes poking through it; one solid, so nothing flags it. lego_brick_3x1.yaml builds the same way (24 x 9.6 x 9.6). Upright translation: docs/architecture/language_prototype/lego_C.tcad.
 - [#4 2026-12-08T05:01:26Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207) recommendation: do not patch the YAML; the language rewrite fixes these (v2/pcb.tiacad and v2/lego.tiacad are correct). Because the repo is public, add a one-line 'known wrong, see TCAD-37' header to the four files now, and delete examples/pcb_standoff_assembly.yaml (examples/trust/ holds the fixed copy).
+- [#5 2026-12-08T05:19:48Z session:spectral-fate-1207] guitar_hanger_named_points intent rewritten correctly in v2: docs/architecture/language_prototype/v2/guitar.tiacad (plate on wall, beam on its face, arms raised 10 deg, one solid, position-checked). Candidate replacement when the YAML example is migrated.
 
 
 ## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
@@ -2509,14 +2510,14 @@ owner: scott
 effort: 1-2d
 tags: [dsl, language]
 created: '2026-12-08T05:00:58Z'
-updated: '2026-12-08T05:01:12Z'
+updated: '2026-12-08T05:19:48Z'
 session: wecurosa-1207
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_V2.md
   - docs/architecture/language_prototype/v2/proto_v2.py
-notes_next: 2
+notes_next: 3
 ```
 
 After Scott decides V2 section 10. proto_v2.py is the reference: side words, labelled box/inset, place with sides/on=/marks, tilt/turn, row/ring/copies(offsets), drill, side planes with checked points, real-face rule, shadowing rule, hint table. The 14 v2 models replace the .tcad goldens in tiacad_core/tests/test_language/; v2/negative/ become error-message tests. Then phase 3 (tray model).
@@ -2524,6 +2525,7 @@ After Scott decides V2 section 10. proto_v2.py is the reference: side words, lab
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T05:01:12Z session:wecurosa-1207] Waits on Scott's answers to TIACAD_LANGUAGE_V2.md section 10 (decisions 1-6); TCAD-39 is the side-by-side to judge them from.
+- [#2 2026-12-08T05:19:48Z session:spectral-fate-1207] Second-writer test 2026-12-07 (spectral-fate-1207): sweep, hull, guitar hanger written fresh from YAML, right on first build. Found a reversed tilt passes every contract kind; added side words as expect keys (top=, front=, cx= ...) and made unknown expect keys errors in proto_v2 (production already rejects them). New V2 decision 7; the port adds side keys to PIECE_CHECKS (tiacad_core/language/__init__.py) and testing/contracts.py. 61/61 checks, 21 negatives.
 
 
 ## TASK-TCAD-41 · tiacad describe FILE -p NAME: a piece's sides, sizes, marks, touches/overlaps and cut locations as text
@@ -2534,19 +2536,20 @@ priority: medium
 effort: 3h
 tags: [dsl, language, agent-tools, cli]
 created: '2026-12-08T05:00:58Z'
-updated: '2026-12-08T05:00:58Z'
+updated: '2026-12-08T05:19:48Z'
 session: wecurosa-1207
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_V2.md
+notes_next: 2
 ```
 
 V2 section 8 item 1: the tool most missed while writing the v2 models (bounding boxes were printed with throwaway scripts). Agents cannot judge renders, so spatial answers must be text. Include --json.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T05:19:48Z session:spectral-fate-1207] Needed again by a second writer: checking the guitar hanger's arm direction took a throwaway bbox script (V2 section 7).
 
 
 ## TASK-TCAD-42 · Default checks on every exported language piece: valid solid, volume > 0, one solid unless solids= says otherwise, no membrane thinner than 0.05 mm
