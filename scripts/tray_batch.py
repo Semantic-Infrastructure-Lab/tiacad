@@ -23,6 +23,31 @@ OUT = REPO / "examples/sticker_drawer/printing/out"
 BED = 256.0
 
 
+PURGE_X, PURGE_Y = (216.0, 256.0), 0.0      # the stock start G-code's purge line (Creator 5 Pro)
+PURGE_CLEAR = 3.0                           # mm a tray must keep from it
+
+
+def purge_clearance(gcode):
+    """Closest printed point (after the start G-code) to the purge line, in mm, and the tray extents."""
+    import re
+    x = y = 0.0
+    printing, best, xs, ys = False, float("inf"), [], []
+    for line in open(gcode):
+        if line.startswith(";LAYER_CHANGE"):
+            printing = True
+        m = re.match(r"G[01]\s(.*)", line)
+        if not (printing and m):
+            continue
+        words = dict((t[0], float(t[1:])) for t in m.group(1).split(";")[0].split() if t[0] in "XYE" and len(t) > 1)
+        x, y = words.get("X", x), words.get("Y", y)
+        if words.get("E", 0) > 0 and ("X" in words or "Y" in words):
+            xs.append(x)
+            ys.append(y)
+            dx = max(PURGE_X[0] - x, 0.0, x - PURGE_X[1])
+            best = min(best, (dx * dx + (y - PURGE_Y) ** 2) ** 0.5)
+    return best, (min(xs), max(xs), min(ys), max(ys))
+
+
 def build(model, number, part, path, overrides):
     # PYTHONPATH is dropped: an outside `secrets` package can shadow the stdlib one numpy imports.
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
@@ -48,6 +73,9 @@ def main():
     ap.add_argument("--body-slot", type=int, default=3, choices=(1, 2, 3, 4), help="filament slot for the tray")
     ap.add_argument("--body-nozzle", choices=("0.4", "0.8"), default="0.4")
     ap.add_argument("--tag", default="", help="suffix for the output name, e.g. n08")
+    ap.add_argument("--center-on-bed", action="store_true",
+                    help="place the layout at the bed centre and keep it there (OrcaSlicer's arrange put a "
+                         "15-tray plate in the corner, over the purge line)")
     args = ap.parse_args()
 
     numbers = range(args.first, args.first + args.count)
@@ -70,17 +98,33 @@ def main():
     width, depth = merged.extents[:2]
     if width > BED or depth > BED:
         sys.exit(f"layout {width:.1f} x {depth:.1f} mm does not fit the {BED:.0f} mm bed")
+    if args.center_on_bed:
+        lo, hi = merged.bounds
+        shift = [BED / 2 - (lo[0] + hi[0]) / 2, BED / 2 - (lo[1] + hi[1]) / 2, -lo[2]]
+        merged.apply_translation(shift)
+        for inlay in inlays:
+            inlay.apply_translation(shift)
     body_stl, inlay_stl = work / f"{name}_body.stl", work / f"{name}_number.stl"
     merged.export(body_stl)
     trimesh.util.concatenate(inlays).export(inlay_stl)
     print(f"{args.count} trays, layout {width:.1f} x {depth:.1f} mm")
 
     extra = [arg for item in args.process for arg in ("--process", item)]
+    if args.center_on_bed:
+        extra.append("--no-arrange")
     subprocess.run([sys.executable, str(REPO / "scripts/slice_orca.py"), str(body_stl), str(inlay_stl), *extra,
                     "--body-slot", str(args.body_slot), "--inlay-slot", "2", "--body-nozzle", args.body_nozzle, "-o", str(work / "sliced")], check=True)
 
-    # The slicer can silently drop walls (see gcode_wall_check.py); refuse a plate that lost any.
     gcode = work / "sliced" / "plate_1.gcode"
+    # OrcaSlicer's arrange once left a 15-tray plate in the corner, over the purge line.
+    clear, (x0, x1, y0, y1) = purge_clearance(gcode)
+    print(f"placement: trays X {x0:.1f}-{x1:.1f}, Y {y0:.1f}-{y1:.1f}; {clear:.1f} mm from the purge line")
+    if clear < PURGE_CLEAR:
+        bad = gcode.with_name("PURGE_LINE_CLASH_plate_1.gcode")
+        gcode.rename(bad)
+        sys.exit(f"a tray comes within {clear:.1f} mm of the purge line; renamed to {bad.name}. Do not print it.")
+
+    # The slicer can silently drop walls (see gcode_wall_check.py); refuse a plate that lost any.
     print(f"wall check: {gcode}")
     check = subprocess.run([sys.executable, str(REPO / "scripts/gcode_wall_check.py"), str(gcode), str(body_stl)])
     if check.returncode:

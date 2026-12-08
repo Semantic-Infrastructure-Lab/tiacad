@@ -83,6 +83,8 @@ def main():
     ap.add_argument("--body-slot", type=int, default=3, choices=SLOT_COLORS)
     ap.add_argument("--inlay-slot", type=int, default=2, choices=SLOT_COLORS)
     ap.add_argument("-o", "--outdir", required=True)
+    ap.add_argument("--no-arrange", action="store_true",
+                    help="keep the meshes where they are (bed coordinates) instead of letting OrcaSlicer arrange them")
     ap.add_argument("--body-nozzle", choices=("0.4", "0.8"), default="0.4",
                     help="nozzle fitted on the body slot; the other tools stay 0.4")
     ap.add_argument("--process", action="append", default=[], metavar="KEY=VALUE",
@@ -126,7 +128,7 @@ def main():
            "--load-settings", f"{machine};{process}",
            "--load-filaments", ";".join(filaments),
            "--load-filament-ids", f"{args.body_slot},{args.inlay_slot}",
-           "--assemble", "--arrange", "1", "--ensure-on-bed",
+           "--assemble", "--arrange", "0" if args.no_arrange else "1", "--ensure-on-bed",
            "--export-statistics", "--slice", "0",
            "--outputdir", str(out), "--export-3mf", name,
            str(pathlib.Path(args.body).resolve()), str(pathlib.Path(args.inlay).resolve())]

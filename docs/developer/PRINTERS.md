@@ -60,7 +60,11 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py \
 
 **Lighter bottom (current, since tray 50 printed fine):** add `--process bottom_shell_layers=3` to the command above, with `--tag rim465_08black_bot3`. One tray: 43 min, 28.0 g against 29.2 g; trays 51-52 together 1 h 24 m, 55.9 g. For a plate use `--count 12`. A 2-tray layout sits at X 48-208, Y 105-151, clear of the purge line; a 12-tray rim plate has not been sliced yet, so check its front edge before printing.
 
-**15 per plate** (`--count 15`, 3 x 5) slices without a tower but is **not safe to print**: the slicer leaves the layout at the bed corner and a front tray covers the start purge line (X 216-256, Y 0). It would need the layout centered first.
+**12 per plate (3 x 4)** with the command above and `--count 12`: trays 53-64 sliced 2026-12-08 at 8 h 19 m, 335 g; OrcaSlicer's arrange put them at X 6.5-249.5, Y 19.4-216.8, 19 mm from the purge line.
+
+**15 per plate (3 x 5)** needs `--center-on-bed` (tray_batch places the 243.5 x 248.5 mm layout at the bed centre and slices with arrange off; arrange alone left it in the corner, over the purge line). Trays 53-67 sliced that way: 10 h 25 m, 419 g, X 6.5-249.5, Y 4.0-252.0, so 4 mm from the purge line and from the back edge. Not yet printed: the edges are untested. Per tray it is no faster than 12 (41.7 against 41.6 min); it saves plate swaps.
+
+**Placement guard (since 2026-12-08).** `tray_batch.py` measures the printed area in the G-code and refuses a plate (renamed `PURGE_LINE_CLASH_*`) that comes within 3 mm of the purge line (X 216-256, Y 0); it prints the tray extents and the clearance for every plate.
 
 **No purge for the second head.** The stock start G-code primes only the first head, and a number's head goes straight into the number. A custom purge line was rejected: a 12-tray plate comes within 20 mm of the front and the profile's head clearance is 92 mm.
 
