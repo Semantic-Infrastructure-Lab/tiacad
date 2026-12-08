@@ -1,0 +1,127 @@
+---
+title: "TiaCAD language migration: census of the YAML models, converter design, acceptance and order (phase 5)"
+type: architecture
+beth_topics:
+  - tiacad
+  - tiacad-language
+  - migration
+  - converter
+  - phase-5
+beth_weight: 2.0
+---
+
+# Migrating the YAML models to the TiaCAD language (phase 5)
+
+Phase 5 of [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20.2: convert every YAML model,
+then (phase 6) delete the YAML parser. Scott gave the go on 2026-12-08, after phase 3 put the sticker
+tray into production ([sticker_tray_numbered.tiacad](../../examples/sticker_drawer/sticker_tray_numbered.tiacad)).
+Task: TCAD-38 (`tt show TCAD-38`).
+
+## Acceptance
+
+A converted file is accepted when [scripts/compare_models.py](../../scripts/compare_models.py) passes:
+every compared piece has zero symmetric-difference volume with the YAML build (1e-3 mm³) and the same
+bounding box, and the file's contracts pass, including the default checks on exported pieces.
+Volume and bbox alone are not enough: a feature moved 0.5 mm keeps both.
+
+```bash
+env -u PYTHONPATH .venv/bin/python scripts/compare_models.py old.yaml new.tiacad [--part NAME] [--set K=V]
+```
+
+Exceptions are the TCAD-37 models, which are geometrically wrong today and are fixed, not carried
+over, and any model `tiacad describe` shows to be wrong (the pcb golden's screws were, TCAD-43).
+
+## Census (2026-12-08)
+
+149 YAML models: 59 in `examples/`, 36 `examples/validation/`, 24 `examples/trust/`, 11
+`tiacad_core/stdlib/`, 7 `examples/components/`, 7 `examples/sticker_drawer/`, 5
+`examples/thingiverse_rebuilds/`. (`examples/validation/*.tiacad` files are YAML too.)
+
+| Bucket | Files | What it takes |
+|---|---|---|
+| Mechanical | 114 | parameters, primitives, booleans, translate/rotate, patterns, sketches, extrude/revolve/loft/sweep, fillet/chamfer, `expect:` |
+| Imports | 5 | `imports:` becomes `use("file.tiacad", ...)` once the imported component is converted |
+| Face references | 5 | `face_top`-style references become sides and `place(on=)`; review each |
+| Hand | 25 | constraints, anchors, auto-references, `align_to_face`, named points |
+
+Use counts: primitives box 189, cylinder 113, sphere 12, text 7, cone 5, polygon 5, torus 1.
+Operations transform 156, boolean 89 (difference 50, union 36, intersection 3), pattern 25 (linear
+17, circular 5, grid 3), revolve 15, finishing 11, extrude 10, text 6, hull 3, sweep 3, loft 2.
+Sketch shapes polygon 13, text 8, rectangle 7, circle 7, path 2. 100 files use `${...}` expressions.
+
+**Transforms.** On parts, 27 translates are the reference form (`translate: {to: ...}`) and 2 move
+one axis. On operations, 26 are the reference form and 117 are vectors: 25 move one axis, 19 two, 73
+three. Every rotate is about one axis (X 26, Y 2, Z 1, and 7 with no axis given).
+
+### The hand bucket
+
+Most of the 25 exist to show a YAML feature that the language replaces on purpose, so the
+recommendation is to **retire them, not rewrite them**: `constraints_{coaxial,flush,offset,tangent}`,
+`auto_references_*` (4), `anchors_demo`, `references_demo`, `week5_align_to_face`,
+`week5_frame_based_rotation`, `week5_assembly`, and the validation files `T4_constraint_*` (4),
+`T4_two_boxes_flush`, `N7_contradictory_constraints` (and `N1_bad_spatial_ref` from the face bucket).
+Each is replaced in spirit by a language golden or error test that already exists
+(`language_prototype/v2/`: marks, `on=`, `touching`, `coaxial`). Real parts are rewritten by hand:
+`simple_guitar_hanger`, `awesome_guitar_hanger`, `guitar_hanger_named_points` (TCAD-37),
+`chamfered_bracket`, `v3_bracket_mount`, `v3_simple_box`.
+
+## Converter design
+
+`tiacad convert FILE.yaml` reads the YAML as data (not through the parser) and writes language
+source that keeps every part and operation name, so `-p NAME`, contracts and `compare_models.py`
+line up. Output must read like a hand-written model, because humans review it (goal 5); a literal
+transliteration that passes the comparison is the floor, not the target.
+
+| YAML | Language |
+|---|---|
+| `parameters:` `${expr}` | `name = expr` (same arithmetic; trig is degrees in both) |
+| box `size: [x, y, z]`, `origin: center` | `box(width=x, depth=y, height=z)` (centred is the default) |
+| box `origin: corner` | `box(..., left=0, front=0, bottom=0)` |
+| box `origin: [a, b, c]` | `box(..., left=a, front=b, bottom=c)` (the corner) |
+| cylinder `radius`, `length`, `axis` | `cylinder(length, r=, along=top/right/back)` |
+| transform translate of a single primitive | folded into the primitive's position (`cx=`, `left=`, `start=`) |
+| translate `{to: part.face_top}` | `place(p, on=part)` or `place(p, bottom=part.top)` |
+| rotate X +a / Y +a / Z +a | `tilt(p, toward=front, by=a)` / `tilt(p, toward=right, by=a)` / `turn(p, toward=right, by=a)` (negative angle: the opposite word); `about=` from `origin` |
+| boolean difference / union / intersection | `a - b - c` / `a + b` / `a & b` |
+| pattern linear / circular / grid | `row` / `ring` / `copies(offsets=)` |
+| finishing fillet / chamfer | `fillet` / `chamfer` with edge words |
+| sketch + extrude / revolve / loft / sweep | profile on a plane or side, then the same word |
+| `expect:` | `expect(final, volume=, bbox=, solids=, watertight=)`; `components` becomes `solids`; relations and `no_overlap` map one to one |
+| `export: default_part`, colours, materials | `export(piece, color=, material=)` |
+
+Mapping the face-word names: YAML `face_front` is +Y but the language's `front` is −Y, so a
+converted `face_front` becomes `back`. The converter must map it, never copy the word.
+
+### Decision needed: multi-axis moves of a compound piece
+
+Folding handles a translate of a single primitive. A translate of a compound piece along two or
+three axes (some of the 92) has no short form today: `move()` takes one side word. Options:
+
+1. **Chain `move()`** for the remainder: no new vocabulary, verbose where it occurs.
+2. **`move(p, right=a, back=b, up=c)`**: side words with signed amounts, one call.
+3. **Rewrite those placements relationally by hand** (`place(p, bottom=base.top)`): the most readable,
+   and the most work.
+
+Recommendation: build the converter with folding plus option 1, count what is left after folding,
+and decide on option 2 with that number. A word added before a real count fails the feature test
+in [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
+
+## Code that reads YAML directly
+
+These glob `*.yaml` or call the parser instead of `load_model` and move as files convert:
+`scripts/trust_render.py`, `scripts/trust_signoff.py`, `scripts/generate_golden_steps.py`,
+`scripts/validate_examples.py`, `tiacad_core/visual/trust_renderer.py`, `tiacad_core/testing/differential.py`,
+and the test gates `test_example_contracts`, `test_trust_contracts`, `test_assembly_contracts`,
+`test_geometry_validation`, `test_golden_step`, `test_negative_contracts`,
+`test_negative_trust_scenarios`, `test_visual_regression`, `test_parser/test_known_keys`,
+`test_parser/test_schema_validation` (the last two retire with the parser). Golden hashes and STEP
+goldens are rekeyed to the new paths, not regenerated, unless TCAD-37 changes the geometry.
+
+## Order
+
+1. Converter for the mechanical bucket, accepted file by file with `compare_models.py`; start with
+   `tiacad_core/stdlib/` and `examples/components/` so the imports bucket can follow.
+2. The imports and face-reference buckets.
+3. The hand bucket: retire the feature demos (Scott to confirm), rewrite the real parts.
+4. The YAML-reading code above, then the 35 test files with inline YAML.
+5. Phase 6: delete `parser/`, the YAML branch of `load_model`, the schema; keep `tiacad convert` one release.

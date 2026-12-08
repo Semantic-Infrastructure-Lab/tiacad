@@ -657,7 +657,7 @@ Each phase ends with the full test suite green and the sticker-tray production p
    end and a seam, and YAML still works.
 4. **Incremental build.** Build `watch`, `debug` and the build cache on the AST graph: an edit
    rebuilds the changed name and the names downstream of it.
-5. **Converter and migration.** A converter handles the mechanical majority (parameters, primitives,
+5. **Converter and migration.** *Started 2026-12-08 (Scott's go after phase 3): census, converter design, acceptance and order in [LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md); acceptance tool `scripts/compare_models.py`.* A converter handles the mechanical majority (parameters, primitives,
    booleans, translates, patterns, sketches); the anchor, constraint and `align_to_face` demos and
    the TCAD-37 examples are rewritten by hand (TCAD-37 fixed, not carried over). Every file is
    accepted by the comparison harness: same volume and bbox as today, and its contracts pass. Then
