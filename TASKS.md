@@ -2624,21 +2624,22 @@ notes_next: 3
 ## TASK-TCAD-44 · tiacad convert: YAML to language converter for the mechanical bucket (114 files), accepted by scripts/compare_models.py
 
 ```yaml
-status: backlog
+status: in_progress
 priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2026-12-08T20:34:32Z'
+updated: '2026-12-08T20:52:33Z'
 session: spectral-fate-1207
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-08T20:52:33Z session:spectral-fate-1207] v0 committed 2026-12-08 (spectral-fate-1207): 31/140 buildable models accepted, 0 mismatches. First blockers: sketches 24, operation types 23 (pattern, finishing, text, hull), expect.tol volume 14 (decision for Scott in LANGUAGE_MIGRATION.md), constraints 8, imports 7, references 6, reference translates ~11. Run: scripts/convert_corpus.py [-v].
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
