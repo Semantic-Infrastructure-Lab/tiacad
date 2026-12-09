@@ -1964,9 +1964,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-09T09:08:07Z'
+updated: '2026-12-09T19:45:03Z'
 session: micepebi-1204
-notes_next: 34
+notes_next: 35
 ```
 
 Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine walls. Next: (1) print tray 50 (3 bottom layers, ramp top 4; on the USB stick) and judge the bottom. (2) If good, slice 51-62 as a 12-tray plate with bottom_shell_layers=3; if not, keep 4. No prime tower, no custom purge line. Commands and results: docs/developer/PRINTERS.md.
@@ -2006,6 +2006,7 @@ Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine w
 - [#31 2026-12-08T22:27:14Z session:spectral-fate-1207] 2026-12-08: 53-67 first layer OK, the purge strip did not touch the front-right tray (Scott). Finished-plate result pending; also still unreported: how 51-52 look. Next after a good result: 68-82 the same way (--first 68 --count 15 --center-on-bed).
 - [#32 2026-12-08T22:36:59Z session:rainy-isobar-1208] 2026-12-08: 51-52 look fine (Scott). 53-67 (15 per plate) printing without issues so far; finished-plate result still pending.
 - [#33 2026-12-09T09:08:07Z session:rainy-isobar-1208] 2026-12-09: 53-67 (15 per plate) looks good (Scott); 15 per plate is the standard. Trays 68-82 sliced the same way (--first 68 --count 15 --center-on-bed): 10h22m, walls OK, X 6.5-249.5 Y 4.0-252.0, 4.0 mm from the purge line. On the stick as trays_068-082_15PLATE_RIM_BLACK_slot3_08_bot3.gcode (cmp OK). Next: 83-97.
+- [#34 2026-12-09T19:45:03Z session:rainy-isobar-1208] 2026-12-09: white last on the number. With a 2-layer inlay (0.56) OrcaSlicer's alternating head order ends the final layer on black (black around the digits prints after the white). An odd layer count ends on white: inlay=0.84 (3 layers) or 0.28 (1) both verified in G-code on single trays. Scott chose 0.84. Trays 83-97 sliced with --set inlay=0.84 (tag rim465_08black_bot3_inlay084_15c): 10h24m, 419 g, walls OK, 4.0 mm from the purge line, last tool T1 (white); on the stick as trays_083-097_15PLATE_RIM_BLACK_slot3_08_bot3_inlay084.gcode (cmp OK). Result pending: judge the digits. Unused: the older 0.56 slice of 83-97 and single-tray tests printing/out/trays_083-083_inlaytest_*.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
