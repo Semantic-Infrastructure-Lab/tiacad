@@ -123,7 +123,7 @@ See the [filament usage guide](https://wiki.flashforge.com/en/creator-series/cre
 | 2026-12-07 | Tray 49, rim, black, 0.8 nozzle, one 1.0 mm line, Arachne, no tower | Wall thickness is fine. Some stringing, mostly across the front/back openings (older filament). White number "good enough", maybe slightly worse than with the tower; none so far looks great |
 | 2026-12-07 | Tray 50, as tray 49 but 3 bottom layers (ramp top 4) | "Seemed fine": 3 bottom layers adopted. Trays 51-52 sliced the same way (1 h 24 m, 55.9 g for both) |
 | 2026-12-08 | Trays 51-52, rim, black, 0.8 nozzle, 3 bottom layers | Look fine |
-| 2026-12-08 | Trays 53-67, same, 15 per plate centred | Printing without issues so far; finished plate not yet judged |
+| 2026-12-08 | Trays 53-67, same, 15 per plate centred | Looks good; 15 per plate is the standard. Trays 68-82 sliced the same way (10 h 22 m, 419 g), on the stick |
 
 ### Filament per tray
 
