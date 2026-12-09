@@ -1964,9 +1964,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-09T19:47:23Z'
+updated: '2026-12-09T19:48:08Z'
 session: micepebi-1204
-notes_next: 36
+notes_next: 37
 ```
 
 Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine walls. Next: (1) print tray 50 (3 bottom layers, ramp top 4; on the USB stick) and judge the bottom. (2) If good, slice 51-62 as a 12-tray plate with bottom_shell_layers=3; if not, keep 4. No prime tower, no custom purge line. Commands and results: docs/developer/PRINTERS.md.
@@ -2008,6 +2008,7 @@ Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine w
 - [#33 2026-12-09T09:08:07Z session:rainy-isobar-1208] 2026-12-09: 53-67 (15 per plate) looks good (Scott); 15 per plate is the standard. Trays 68-82 sliced the same way (--first 68 --count 15 --center-on-bed): 10h22m, walls OK, X 6.5-249.5 Y 4.0-252.0, 4.0 mm from the purge line. On the stick as trays_068-082_15PLATE_RIM_BLACK_slot3_08_bot3.gcode (cmp OK). Next: 83-97.
 - [#34 2026-12-09T19:45:03Z session:rainy-isobar-1208] 2026-12-09: white last on the number. With a 2-layer inlay (0.56) OrcaSlicer's alternating head order ends the final layer on black (black around the digits prints after the white). An odd layer count ends on white: inlay=0.84 (3 layers) or 0.28 (1) both verified in G-code on single trays. Scott chose 0.84. Trays 83-97 sliced with --set inlay=0.84 (tag rim465_08black_bot3_inlay084_15c): 10h24m, 419 g, walls OK, 4.0 mm from the purge line, last tool T1 (white); on the stick as trays_083-097_15PLATE_RIM_BLACK_slot3_08_bot3_inlay084.gcode (cmp OK). Result pending: judge the digits. Unused: the older 0.56 slice of 83-97 and single-tray tests printing/out/trays_083-083_inlaytest_*.
 - [#35 2026-12-09T19:47:23Z session:rainy-isobar-1208] 2026-12-09: cleanup. Stick now holds only 68-82 and 83-97 (inlay084) plates; 49-67 files removed. Deleted printing/out: trays_053-064 (12-tray fallback), the 0.56 slice of 83-97, and the inlaytest dirs. Kept: 53-67, 68-82 and 83-97_inlay084 output dirs and older dirs.
+- [#36 2026-12-09T19:48:08Z session:rainy-isobar-1208] 2026-12-09: 68-82 looked fine (Scott); file removed from the stick, which now holds only the 83-97 inlay084 plate. Stick unmounted.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
