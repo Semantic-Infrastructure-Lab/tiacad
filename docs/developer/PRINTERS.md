@@ -22,6 +22,7 @@ Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with
 - The rimmed design's 1.0 mm walls are confirmed fine by a print; with no prime tower the white number is acceptable. It is the tray going forward: `examples/sticker_drawer/sticker_tray_numbered.tiacad` (TiaCAD language), which `tray_batch.py` builds by default, so the commands below need no `--model`. It builds the same solid as the retired `sticker_tray_rim.yaml`; a re-run of trays 51-52 from it gave identical STL volumes and bounding boxes and 55.85 g, with the slicer's time estimate 41 s longer (1 h 24 m 43 s against 1 h 24 m 2 s) because the digit pockets' walls are triangulated from the other end.
 - Decided 2026-12-07: no prime tower; 3 bottom layers instead of 4 (ramp top stays at 4), after tray 50 printed fine. The current command is "Same rimmed tray in black" below plus `--process bottom_shell_layers=3`.
 - Trays 49-52 are printed. Trays 53-67 are the first 15-tray plate (3 x 5, `--count 15 --center-on-bed`), printing since 2026-12-08: its first layer did not touch the purge strip. If the plate finishes well, 15 becomes the standard plate; 12 (3 x 4) is the proven fallback.
+- Number depth is 0.84 (3 layers) from tray 83: with an even count (0.56) OrcaSlicer's alternating head order prints the black around the digits after the white in the final layer; an odd count ends on white (checked in the G-code: last tool T1). Pass `--set inlay=0.84` on the 0.8 body nozzle.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
 ### Installed setup
@@ -124,6 +125,7 @@ See the [filament usage guide](https://wiki.flashforge.com/en/creator-series/cre
 | 2026-12-07 | Tray 50, as tray 49 but 3 bottom layers (ramp top 4) | "Seemed fine": 3 bottom layers adopted. Trays 51-52 sliced the same way (1 h 24 m, 55.9 g for both) |
 | 2026-12-08 | Trays 51-52, rim, black, 0.8 nozzle, 3 bottom layers | Look fine |
 | 2026-12-08 | Trays 53-67, same, 15 per plate centred | Looks good; 15 per plate is the standard. Trays 68-82 sliced the same way (10 h 22 m, 419 g), on the stick |
+| 2026-12-09 | Trays 83-97, 15 per plate, number depth 0.84 (3 layers) | Printing next. Why 0.84: with 2 layers the black around the digits printed after the white; an odd layer count ends on white |
 
 ### Filament per tray
 
