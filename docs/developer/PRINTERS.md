@@ -125,7 +125,7 @@ See the [filament usage guide](https://wiki.flashforge.com/en/creator-series/cre
 | 2026-12-07 | Tray 50, as tray 49 but 3 bottom layers (ramp top 4) | "Seemed fine": 3 bottom layers adopted. Trays 51-52 sliced the same way (1 h 24 m, 55.9 g for both) |
 | 2026-12-08 | Trays 51-52, rim, black, 0.8 nozzle, 3 bottom layers | Look fine |
 | 2026-12-08 | Trays 53-67, same, 15 per plate centred | Looks good; 15 per plate is the standard. Trays 68-82 sliced the same way (10 h 22 m, 419 g), on the stick |
-| 2026-12-09 | Trays 83-97, 15 per plate, number depth 0.84 (3 layers) | Printing next. Why 0.84: with 2 layers the black around the digits printed after the white; an odd layer count ends on white |
+| 2026-12-09 | Trays 83-97, 15 per plate, number depth 0.84 (3 layers) | Came out great (Scott): 0.84 is the standard. Why: with 2 layers the black around the digits printed after the white; an odd layer count ends on white. Trays 98-112 sliced the same way (10 h 25 m, 419 g) |
 
 ### Filament per tray
 
