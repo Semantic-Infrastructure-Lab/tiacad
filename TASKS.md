@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 48
+next_id: 49
 archival: inline
 areas:
   VAL: 19
@@ -2717,3 +2717,22 @@ notes_next: 2
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T01:38:50Z session:rainy-isobar-1208] Fixed in be8f76e; tests in test_front_end.py.
+
+
+## TASK-TCAD-48 · Evaluate TiaCAD against build123d with fresh agents on eval/silent_failure_bench (silent failures, success)
+
+```yaml
+status: blocked
+priority: medium
+owner: scott
+effort: 1d
+tags: [language, evaluation]
+created: '2026-12-11T01:57:04Z'
+updated: '2026-12-11T01:57:07Z'
+session: rainy-isobar-1208
+notes_next: 2
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-11T01:57:07Z session:rainy-isobar-1208] Needs Scott's approval of model(s) and budget: fresh sub-agents write the 13 tasks in TiaCAD and in build123d (equal tools: build, measure, describe/verify), graded by scripts/grade_silent_failure_bench.py; silent-failure rate and success per side. Decision rule in docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md.
