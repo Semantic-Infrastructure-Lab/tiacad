@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 46
+next_id: 48
 archival: inline
 areas:
   VAL: 19
@@ -907,16 +907,17 @@ status: backlog
 priority: low
 tags: [finishing, selector, backlog]
 created: '2026-07-20T03:40:55Z'
-updated: '2026-07-20T03:40:55Z'
+updated: '2026-12-11T01:08:54Z'
 session: revealed-dimension-0719
 links:
   references:
   - KNOWN_LIMITATIONS.md
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-11T01:08:54Z session:rainy-isobar-1208] 2026-12-10: prototype of a name-based selector, edges=where(a, b) (edges on both pieces' surfaces, minus shared flush edges), picked the intended edges in 6/6 cases without a near/radius point. Details and untested cases: docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md (step B). Not yet accepted by Scott.
 
 
 ## TASK-TCAD-VAL-13 · check/audit CLI 'W x H x D' table swaps H and D columns vs box primitive's width/height/depth axis convention
@@ -2666,6 +2667,40 @@ tags: [language, migration]
 created: '2026-12-08T20:34:33Z'
 updated: '2026-12-08T20:34:33Z'
 session: spectral-fate-1207
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-46 · Language: ring() turns only about the vertical, and its axis=/along= hints loop
+
+```yaml
+status: backlog
+priority: medium
+effort: 2h
+tags: [language, bug]
+created: '2026-12-11T01:08:53Z'
+updated: '2026-12-11T01:08:53Z'
+session: rainy-isobar-1208
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-47 · Language: kernel failures (BRep_API) report no line and no fix
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [language, bug]
+created: '2026-12-11T01:08:54Z'
+updated: '2026-12-11T01:08:54Z'
+session: rainy-isobar-1208
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
