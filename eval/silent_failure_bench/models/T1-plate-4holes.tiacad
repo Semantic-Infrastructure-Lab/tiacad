@@ -1,0 +1,7 @@
+"""Mounting plate 80 x 80 x 8, four 9 mm holes on a 50 mm square, centred."""
+plate = box(width=80, depth=80, height=8, bottom=0)
+corners = [[25, 25, 0], [-25, 25, 0], [25, -25, 0], [-25, -25, 0]]
+part = plate - drill(plate.top, d=9, at=corners)
+expect(part, bbox=[80, 80, 8], volume=49164.071)
+expect(holes_in(part, d=9, through=True, at=[[25, 25, 0], [-25, 25, 0], [25, -25, 0], [-25, -25, 0]]))
+export(part)

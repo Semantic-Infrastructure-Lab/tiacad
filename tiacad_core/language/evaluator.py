@@ -637,6 +637,22 @@ def holes_in(piece, d, count=None, at=None, through=None, depth=None, along=None
                                                  depth=depth, axis=axis, opens=opens, tol=tol))
 
 
+def cylinders_in(piece, d, count=None, length=None, at=None, along=None, tol=0.1):
+    """Checks the outward cylinders of diameter d in the finished piece (a pin's or shaft's sections,
+    a hub, a disc's rim; holes are holes_in): how many, how long, where their axes pass, and which
+    way they run. With no count or at, exactly one is expected. Only valid inside expect()."""
+    from .features import check_cylinders
+    if not isinstance(piece, Piece):
+        raise ModelError(f"cylinders_in() checks a piece; got {_what(piece)}")
+    axis = _dir(along, 'along').name if along is not None else None
+    pts = None
+    if at is not None:
+        pts = at if at and isinstance(at[0], (list, tuple)) else [at]
+        if any(len(p) != 3 for p in pts): raise ModelError("cylinders_in at= takes points [x, y, z]")
+    return Relation('cylinders_in', lambda: check_cylinders(piece.shape, d, count=count, length=length,
+                                                            at=pts, axis=axis, tol=tol))
+
+
 def parallel(axis): return Selector('|' + axis.name)
 
 
@@ -783,9 +799,9 @@ def hull(*pieces):
 
 FUNCS = {f.__name__: f for f in (
     box, inset, cylinder, cone, sphere, torus, mark, place, move, tilt, turn, mirror, row, ring, copies,
-    drill, shell, offset, fillet, chamfer, where, coaxial, touching, clearance, no_overlap, holes_in, parallel,
+    drill, shell, offset, fillet, chamfer, where, coaxial, touching, clearance, no_overlap, holes_in, cylinders_in, parallel,
     polygon, rect, circle, ellipse, ngon, slot, line, arc, path, text, extrude, revolve, sweep, loft, hull)}
-RELATIONS = ('coaxial', 'touching', 'clearance', 'no_overlap', 'holes_in')
+RELATIONS = ('coaxial', 'touching', 'clearance', 'no_overlap', 'holes_in', 'cylinders_in')
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
         'cos': lambda a: math.cos(math.radians(a)), 'atan': lambda v: math.degrees(math.atan(v)),
         'sqrt': math.sqrt, 'min': min, 'max': max, 'abs': abs, 'round': round,

@@ -1,0 +1,9 @@
+"""Stepped shaft, 120 long: central 40 x 80, a 30 x 20 bearing seat at each end."""
+seat_a = cylinder(d=30, length=20, start=[0, 0, 0])
+middle = cylinder(d=40, length=80, start=seat_a.end)
+seat_b = cylinder(d=30, length=20, start=middle.end)
+shaft = seat_a + middle + seat_b
+expect(shaft, bbox=[40, 40, 120], volume=128805.299)
+expect(cylinders_in(shaft, d=40, length=80))
+expect(cylinders_in(shaft, d=30, length=20, count=2))
+export(shaft)

@@ -460,6 +460,12 @@ lists every hole found. On the flange golden it catches a bolt circle's diameter
 and cutters 1 mm short, neither of which changes the outside box or fails any other check.
 *(implemented)*
 
+`cylinders_in(piece, d=, count=, length=, at=, along=, tol=0.1)` is the same for outward cylinders: a
+pin's or shaft's sections, a hub, a disc's rim. With neither `count` nor `at` it expects exactly one.
+Faces on one axis with one diameter are one cylinder only where they meet along the axis, so a
+stepped shaft's two bearing seats are two (`expect(cylinders_in(shaft, d=30, length=20, count=2))`),
+and a cross hole through a tube is two holes, one per wall. *(implemented)*
+
 Prefer relations to numbers: `expect(touching(pcb, standoffs))` states what was meant, while
 `volume=9600` is a number copied from a build. `tol=` overrides the default tolerance (0.1 mm for
 lengths and positions; for volume, 1% of the expected value with a 1 mm³ floor). A relation is only

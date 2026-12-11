@@ -93,7 +93,11 @@ def _opening(shape, mid, axis, r) -> tuple:
     return False, word if (up or down) else None
 
 
-def find_holes(shape) -> List[Hole]:
+def _round_faces(shape, inward: bool):
+    """Full-circle cylindrical surfaces of the shape, one per stretch along its axis: inward (holes,
+    the surface faces its axis) or outward (the material is inside: a pin, a hub, a disc's rim).
+    Faces on one axis with one radius are merged where their stretches overlap or touch, so a hole
+    split into two half-faces is one hole, and two bearing seats at either end of a shaft are two."""
     groups = {}
     for face in shape.Faces():
         cyl = _cylinder_of(face)
@@ -102,24 +106,84 @@ def find_holes(shape) -> List[Hole]:
         loc, dirn, r, sweep, p = cyl
         axis = _signed(dirn.normalized())
         radial = (p - loc) - axis * (p - loc).dot(axis)
-        if face.normalAt(p).dot(radial) >= 0:          # material inside the cylinder: a boss, not a hole
+        if (face.normalAt(p).dot(radial) < 0) != inward:
             continue
         foot = loc - axis * loc.dot(axis)              # where the axis line crosses the plane through 0
         key = tuple(round(c, 3) for c in axis.toTuple() + foot.toTuple()) + (round(r, 3),)
-        ts = [(e.positionAt(t) - loc).dot(axis) for e in face.Edges() for t in (0.0, 0.5, 1.0)]
-        g = groups.setdefault(key, {'axis': axis, 'loc': loc, 'r': r, 'sweep': 0.0, 'lo': math.inf, 'hi': -math.inf})
-        g['sweep'] += sweep
-        g['lo'], g['hi'] = min(g['lo'], *ts), max(g['hi'], *ts)
-    holes = []
+        ts = [(e.positionAt(t) - foot).dot(axis) for e in face.Edges() for t in (0.0, 0.5, 1.0)]
+        groups.setdefault(key, {'axis': axis, 'foot': foot, 'r': r, 'spans': []})['spans'].append(
+            [min(ts), max(ts), sweep])
+    out = []
     for g in groups.values():
-        if g['sweep'] < 2 * math.pi - _TOL:             # part of a circle: a rounded corner or a slot end
-            continue
-        mid = g['loc'] + g['axis'] * ((g['lo'] + g['hi']) / 2)
-        through, opens = _opening(shape, mid, g['axis'], g['r'])
-        holes.append(Hole(d=2 * g['r'], axis=g['axis'], point=mid, depth=g['hi'] - g['lo'],
-                          through=through, opens=opens))
+        merged = []
+        for lo, hi, sweep in sorted(g['spans']):
+            if merged and lo <= merged[-1][1] + _TOL:
+                merged[-1][1] = max(merged[-1][1], hi)
+                merged[-1][2] += sweep
+            else:
+                merged.append([lo, hi, sweep])
+        for lo, hi, sweep in merged:
+            if sweep < 2 * math.pi - _TOL:              # part of a circle: a rounded corner or a slot end
+                continue
+            out.append((2 * g['r'], g['axis'], g['foot'] + g['axis'] * ((lo + hi) / 2), hi - lo))
+    return out
+
+
+def find_holes(shape) -> List[Hole]:
+    holes = []
+    for d, axis, mid, length in _round_faces(shape, inward=True):
+        through, opens = _opening(shape, mid, axis, d / 2)
+        holes.append(Hole(d=d, axis=axis, point=mid, depth=length, through=through, opens=opens))
     holes.sort(key=lambda h: (-h.d, h.point.x, h.point.y, h.point.z))
     return holes
+
+
+@dataclass
+class Round:
+    """An outward cylindrical surface: a pin or shaft section, a hub, the rim of a disc."""
+    d: float
+    axis: cq.Vector
+    point: cq.Vector
+    length: float
+
+    axis_word = Hole.axis_word
+    off_axis = Hole.off_axis
+
+    def describe(self) -> str:
+        word = self.axis_word()
+        runs = f"{_AXES[word][0]} to {_AXES[word][1]}" if word else \
+            "along [" + ", ".join(f"{c:.3g}" for c in self.axis.toTuple()) + "]"
+        return f"d {self.d:.4g}, {self.length:.4g} long, {runs}, centre {[round(c, 3) for c in self.point.toTuple()]}"
+
+
+def find_cylinders(shape) -> List[Round]:
+    found = [Round(d=d, axis=a, point=m, length=n) for d, a, m, n in _round_faces(shape, inward=False)]
+    found.sort(key=lambda c: (-c.d, c.point.x, c.point.y, c.point.z))
+    return found
+
+
+def check_cylinders(shape, d: float, count: Optional[int] = None, length: Optional[float] = None,
+                    at=None, axis: Optional[str] = None, tol: float = 0.1) -> List[str]:
+    """Problems with the outward cylinders of diameter d (and `length`, if given) in `shape`."""
+    found = find_cylinders(shape)
+    match = [c for c in found if abs(c.d - d) <= tol and (axis is None or c.axis_word() == axis)
+             and (length is None or abs(c.length - length) <= tol)]
+    problems = []
+    want = len(at) if at is not None and count is None else (1 if count is None and at is None else count)
+    what = f"d {d:g}" + (f", {length:g} long" if length is not None else "") + (f" along {axis}" if axis else "")
+    if len(match) != want:
+        problems.append(f"{len(match)} cylinders of {what}, expected {want}")
+    if at is not None:
+        free = list(match)
+        for p in at:
+            best = min(free, key=lambda c: c.off_axis(p), default=None)
+            if best is None or best.off_axis(p) > tol:
+                problems.append(f"no cylinder of {what} with its axis through {list(p)}")
+            else:
+                free.remove(best)
+    if problems:
+        problems.append("cylinders found: " + ("; ".join(c.describe() for c in found) if found else "none"))
+    return problems
 
 
 def check_holes(shape, d: float, count: Optional[int] = None, at=None, through: Optional[bool] = None,

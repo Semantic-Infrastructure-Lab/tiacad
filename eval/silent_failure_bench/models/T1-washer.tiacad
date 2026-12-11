@@ -1,0 +1,6 @@
+"""Flat washer: OD 40, ID 21, 3 thick."""
+disc = cylinder(d=40, length=3, start=[0, 0, 0])
+washer = disc - drill(disc.top, d=21)
+expect(washer, bbox=[40, 40, 3], volume=2730.896)
+expect(holes_in(washer, d=21, count=1, through=True))
+export(washer)

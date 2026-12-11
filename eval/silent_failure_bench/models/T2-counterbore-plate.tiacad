@@ -1,0 +1,7 @@
+"""Plate 70 x 70 x 12, central 11 mm through hole, 20 mm counterbore 6 deep from the top."""
+plate = box(width=70, depth=70, height=12, bottom=0)
+part = plate - drill(plate.top, d=11) - drill(plate.top, d=20, depth=6)
+expect(part, bbox=[70, 70, 12], solids=1)
+expect(holes_in(part, d=11, through=True, at=[0, 0, 0]))
+expect(holes_in(part, d=20, through=False, depth=6, open=top, at=[0, 0, 0]))
+export(part)

@@ -1,0 +1,10 @@
+"""Flanged bushing: flange 60 x 6 at the base, hub OD 30 above to 30 overall, 20 mm bore through."""
+flange = cylinder(d=60, length=6, start=[0, 0, 0])
+hub = cylinder(d=30, length=24, start=flange.end)
+part = flange + hub - drill(hub.top, d=20, depth=30)
+expect(part, bbox=[60, 60, 30], solids=1)
+expect(holes_in(part, d=20, count=1, through=True, at=[0, 0, 0]))
+expect(cylinders_in(part, d=60, length=6, at=[0, 0, 0]))
+expect(cylinders_in(part, d=30, length=24, at=[0, 0, 0]))
+expect(part, bottom=0, top=30)
+export(part)

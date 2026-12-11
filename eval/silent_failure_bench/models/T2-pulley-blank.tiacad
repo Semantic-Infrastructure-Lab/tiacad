@@ -1,0 +1,9 @@
+"""Pulley blank: disc 80 x 16, hub 32 above to 36 overall, 16 mm bore through."""
+disc = cylinder(d=80, length=16, start=[0, 0, 0])
+hub = cylinder(d=32, length=20, start=disc.end)
+part = disc + hub - drill(hub.top, d=16, depth=36)
+expect(part, bbox=[80, 80, 36], solids=1, bottom=0)
+expect(holes_in(part, d=16, count=1, through=True, at=[0, 0, 0]))
+expect(cylinders_in(part, d=80, length=16))
+expect(cylinders_in(part, d=32, length=20))
+export(part)

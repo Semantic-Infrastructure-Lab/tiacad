@@ -1,0 +1,7 @@
+"""Plain bushing: OD 30, bore 20, length 40."""
+outer = cylinder(d=30, length=40, start=[0, 0, 0])
+bushing = outer - drill(outer.top, d=20)
+expect(bushing, bbox=[30, 30, 40], volume=15707.963)
+expect(holes_in(bushing, d=20, count=1, through=True, at=[0, 0, 0]))
+expect(cylinders_in(bushing, d=30, length=40))
+export(bushing)

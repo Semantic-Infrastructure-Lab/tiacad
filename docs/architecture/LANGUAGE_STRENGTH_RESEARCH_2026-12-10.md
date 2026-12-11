@@ -97,9 +97,17 @@ corners, which lie on the cutter alone.
 |---|---|---|
 | A | Line numbers on kernel failures, `ring()` about any side word, honest hints | The three stress-test failures read correctly. *Done 2026-12-10 (TCAD-46, TCAD-47).* |
 | B | `where(a, b)` edge selector | The flange and bracket are written as intended; untested cases above have goldens. *Done 2026-12-10: spec section 10, golden `language_prototype/v2/flange.tiacad`, tests in `test_front_end.py`.* |
-| C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check. *Holes done 2026-12-10: `expect(holes_in(...))`, holes in `describe`, a closed-void default check. JSON already existed (`tiacad verify --json`). Not yet checked against the benchmark's 122 checks; slots, pockets and bosses have no feature check.* |
-| D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success |
+| C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check. *Done 2026-12-10: `holes_in(d=, count=, at=, through=, depth=, open=, along=)`, `cylinders_in(d=, length=, count=, at=, along=)`, holes and rounds in `describe`, a closed-void default check; JSON already existed (`tiacad verify --json`). The benchmark's 13 tasks are written in TiaCAD in [eval/silent_failure_bench/](../../eval/silent_failure_bench/README.md): 122/122 of its checks pass. Not expressible in a model's own checks: its ±8% volume ranges and its mass-centre offsets.* |
+| D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success. *Ready to run: tasks, grader and a hand-written baseline are in `eval/silent_failure_bench/`; needs Scott's approval of model and budget.* |
 | E | Resume migration: retire the demos, convert only what a test or a user needs | YAML parser deleted |
+
+**What writing the benchmark showed (2026-12-10).** The counterbore task exposed that `holes_in`
+could not tell a counterbore cut from the top from one cut from the bottom (same size, volume and
+axis): `open=top` was added. The stepped-shaft task exposed that faces on one axis with one
+diameter must be split into stretches, or two bearing seats read as one 120 mm cylinder. The tasks
+are simple turned and drilled parts, so they test checking more than modelling; edits and larger
+parts (enclosures, brackets with fillets) are where the language's `where()` and placement words
+would be tested.
 
 **Decision rule for D:** if TiaCAD is not at least level with build123d on silent failures, stop
 adding vocabulary and find out why before migrating further. D costs model usage, so it needs a

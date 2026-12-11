@@ -1,0 +1,9 @@
+"""Pipe flange with eight 11 mm bolt holes on the 95 mm PCD; OD 120, bore 40, 14 thick."""
+disc = cylinder(d=120, length=14, start=[0, 0, 0])
+bolts = ring(cylinder(d=11, length=14, start=[47.5, 0, 0]), count=8)
+flange = disc - drill(disc.top, d=40) - bolts
+expect(flange, bbox=[120, 120, 14], solids=1)
+expect(holes_in(flange, d=40, count=1, through=True))
+expect(holes_in(flange, d=11, count=8, through=True, at=[[47.5, 0, 0], [33.588, 33.588, 0], [0, 47.5, 0],
+       [-33.588, 33.588, 0], [-47.5, 0, 0], [-33.588, -33.588, 0], [0, -47.5, 0], [33.588, -33.588, 0]]))
+export(flange)

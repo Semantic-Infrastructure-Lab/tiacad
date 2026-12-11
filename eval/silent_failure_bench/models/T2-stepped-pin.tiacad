@@ -1,0 +1,10 @@
+"""Stepped pin: 12 for 20, then 10 for 25, then 8 for 15; 60 long."""
+s1 = cylinder(d=12, length=20, start=[0, 0, 0])
+s2 = cylinder(d=10, length=25, start=s1.end)
+s3 = cylinder(d=8, length=15, start=s2.end)
+pin = s1 + s2 + s3
+expect(pin, bbox=[12, 12, 60], volume=5000.708)
+expect(cylinders_in(pin, d=12, length=20))
+expect(cylinders_in(pin, d=10, length=25))
+expect(cylinders_in(pin, d=8, length=15))
+export(pin)

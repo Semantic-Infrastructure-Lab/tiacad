@@ -427,3 +427,39 @@ def test_a_rounded_inside_corner_is_not_a_hole(tmp_path):
 def test_holes_in_is_only_a_check(tmp_path):
     with pytest.raises(TiaCADParserError, match=r"holes_in\(\) is a check; use it inside expect"):
         load_model(write(tmp_path, f"a = {CUBE}\nh = holes_in(a, d=3)\n"))
+
+
+
+# ---- cylinders_in(): outward cylinders, one per stretch along the axis --------------------------
+
+SHAFT = ("seat_a = cylinder(d=30, length=20, start=[0, 0, 0])\n"
+         "middle = cylinder(d=40, length=80, start=seat_a.end)\n"
+         "seat_b = cylinder(d=30, length=20, start=middle.end)\n"
+         "shaft = seat_a + middle + seat_b\n")
+
+
+def test_cylinders_in_counts_the_two_seats_of_a_stepped_shaft(tmp_path):
+    """Both seats share an axis and a diameter; they are two cylinders, not one 120 mm long."""
+    result = check_contract(load_model(write(tmp_path, SHAFT +
+        "expect(cylinders_in(shaft, d=40, length=80))\nexpect(cylinders_in(shaft, d=30, length=20, count=2))\n"
+        "export(shaft)\n")))
+    assert result.ok, result.summary()
+
+
+@pytest.mark.parametrize("checks, message", [
+    ("expect(cylinders_in(shaft, d=30, length=25, count=2))\n", r"0 cylinders of d 30, 25 long, expected 2.*cylinders found: d 40, 80 long"),
+    ("expect(cylinders_in(shaft, d=40))\nexpect(cylinders_in(shaft, d=30))\n", r"2 cylinders of d 30, expected 1"),
+    ("expect(cylinders_in(shaft, d=40, along=right))\n", r"0 cylinders of d 40 along X"),
+])
+def test_cylinders_in_failures(tmp_path, checks, message):
+    result = check_contract(load_model(write(tmp_path, SHAFT + checks + "export(shaft)\n")))
+    assert not result.ok and re.search(message, result.summary(), re.S), result.summary()
+
+
+def test_a_hole_split_by_a_cross_hole_is_two_holes(tmp_path):
+    from tiacad_core.language.evaluator import run
+    from tiacad_core.language.features import find_holes
+    env, _ = run(write(tmp_path, "tube = cylinder(d=30, length=60, start=[0, 0, 0]) - cylinder(d=24, length=60, start=[0, 0, 0])\n"
+                                 "cross = tube - cylinder(d=6, length=40, start=[0, -20, 30], along=back)\n"))
+    six = [h for h in find_holes(env['cross'].shape) if abs(h.d - 6) < 1e-6]
+    assert len(six) == 2 and all(h.through for h in six)

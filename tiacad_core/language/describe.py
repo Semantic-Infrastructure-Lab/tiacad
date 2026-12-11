@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 import cadquery as cq
 
 from .evaluator import BB, ModelError, Piece, run
-from .features import find_holes
+from .features import find_cylinders, find_holes
 
 SIDES = ("left", "right", "front", "back", "bottom", "top")
 _EPS = 1e-6
@@ -136,6 +136,7 @@ def describe(path, name: str, overrides: Optional[Dict[str, Any]] = None) -> Dic
         "steps": [],
         "neighbours": [],
         "holes": [h.describe() for h in find_holes(shape)],
+        "cylinders": [c.describe() for c in find_cylinders(shape)],
     }
 
     chain = _chain(node)
@@ -177,8 +178,9 @@ def format_description(d: Dict[str, Any]) -> str:
     ]
     if d["marks"]:
         lines.append("  marks    " + "  ".join(f"{k} [{', '.join(f'{c:g}' for c in p)}]" for k, p in d["marks"].items()))
-    for i, h in enumerate(d.get("holes", [])):
-        lines.append(("  holes    " if i == 0 else "           ") + h)
+    for title, key in (("holes", "holes"), ("rounds", "cylinders")):
+        for i, h in enumerate(d.get(key, [])):
+            lines.append((f"  {title:<9}" if i == 0 else "           ") + h)
     if d["steps"]:
         lines.append("  built from:")
         for st in d["steps"]:

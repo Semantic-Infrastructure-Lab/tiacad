@@ -431,7 +431,7 @@ def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResu
             except Exception as e:
                 violations.append(ContractViolation(kind, f"{where} {entry['label']}: could not measure: {e}"))
                 continue
-            if kind == 'holes_in':             # a list of problems, empty when the holes are as stated
+            if kind in ('holes_in', 'cylinders_in'):             # a list of problems, empty when the holes are as stated
                 violations.extend(ContractViolation(kind, f"{where} {entry['label']}: {p}") for p in got)
             elif kind == 'clearance':
                 tol = entry.get('tol', DEFAULT_LENGTH_TOL)

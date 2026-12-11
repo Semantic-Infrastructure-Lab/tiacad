@@ -1,0 +1,6 @@
+"""Shaft collar: OD 45, bore 25, width 15."""
+ring_ = cylinder(d=45, length=15, start=[0, 0, 0])
+collar = ring_ - drill(ring_.top, d=25)
+expect(collar, bbox=[45, 45, 15], volume=16493.361)
+expect(holes_in(collar, d=25, count=1, through=True, at=[0, 0, 0]))
+export(collar)
