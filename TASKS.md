@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 49
+next_id: 55
 archival: inline
 areas:
   VAL: 19
@@ -1851,9 +1851,9 @@ priority: low
 effort: 1d
 tags: [contracts, validation]
 created: '2026-10-18T00:04:21Z'
-updated: '2026-12-08T05:01:25Z'
+updated: '2026-12-11T05:05:22Z'
 session: cunning-oracle-1017
-notes_next: 5
+notes_next: 6
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -1862,6 +1862,7 @@ notes_next: 5
 - [#2 2026-10-18T00:04:31Z session:cunning-oracle-1017] sticker_tray's contract is a closed-form volume I wrote to match the geometry I built (wedge term included), so a wrong ramp angle in both would still pass. The real check was reading the section profile (z at y=2.0, 25.1, 48.1 vs 1.2+(y-1.2)*tan(20)). Candidate: expect: heights: [{at: [x,y], z: ...}] using the same section machinery as 'tiacad section'. Related: VALIDATION_STRENGTHENING.md 4.1.
 - [#3 2026-12-07T22:25:52Z session:collapsing-cargo-1207] Language review 2026-12-07 (sticker_tray_rim.yaml): second forcing case. The numbered tray's contract restated ${tray_l}, so wall changes that shrank the tray 47.3 -> 46.5 -> 45.3 all passed; the rim tray now uses a literal bbox. Also text_engraved.yaml cut hidden voids for months with an exact volume contract (a void removes the same volume as an engraving). A surface/section fact (top-face area, height at a point, 'open to +Z') would have caught both. Also document in MODEL_VALIDATION.md: a contract must not be computed from the formulas it checks.
 - [#4 2026-12-08T05:01:25Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207): in the language this fits as a measured value inside expect, e.g. expect(height_at(tray, x=, y=), min=, max=) on the existing section machinery. First real use: the rim tray's ramp angle. After phase 3 (TCAD-40).
+- [#5 2026-12-11T05:05:22Z session:rainy-isobar-1208] 2026-12-10: partly covered in the language by feature checks measured on the finished solid (holes_in, cylinders_in; spec section 13). A height-at-a-point check for a ramp is still not expressible.
 
 
 ## TASK-TCAD-13 · extrude 'direction:' is accepted but ignored (warns only); XZ plane extrudes -Y while DEFAULT_DIRECTIONS says Y: reject or honor it, and allow a way to flip
@@ -2488,9 +2489,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-11T04:25:41Z'
+updated: '2026-12-11T05:06:18Z'
 session: immortal-gargoyle-1207
-notes_next: 12
+notes_next: 13
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2506,6 +2507,7 @@ notes_next: 12
 - [#9 2026-12-08T06:40:02Z session:spectral-fate-1207] Phase 3 done 2026-12-07 (spectral-fate-1207, 2564a76): examples/sticker_drawer/sticker_tray_numbered.tiacad is the one tray model and tray_batch.py's default; same solids as sticker_tray_rim.yaml (zero symmetric difference, numbers 1-150, inlay/wall overrides); trays 51-52 re-run: same STL volume/bbox and 55.85 g, slicer estimate +41 s from digit-wall triangulation. Both YAML trays and v2/rim_tray.tiacad deleted. Determinism/embedded-contract gates now load language files. Next: the decision gate (spec 20.2) before phases 4-7; phase-2 tail TCAD-41/42, multi-export 3MF.
 - [#10 2026-12-08T22:27:14Z session:spectral-fate-1207] Phase 5 started 2026-12-08 (spectral-fate-1207), Scott's go: census and plan in docs/architecture/LANGUAGE_MIGRATION.md (149 YAML models: 114 mechanical, 5 imports, 5 face refs, 25 hand); acceptance tool scripts/compare_models.py; converter v0 (TCAD-44) accepts 31/140 buildable. Also this session: tiacad describe (TCAD-41), default export checks (TCAD-42). Decisions open for Scott: volume_tol=, retire feature demos (TCAD-45), multi-axis move.
 - [#11 2026-12-11T04:25:41Z session:rainy-isobar-1208] 2026-12-10 (rainy-isobar-1208): language strengthened rather than migration advanced: where(a, b) edge selector, holes_in()/cylinders_in() feature checks, closed-void default check, kernel errors with line and advice, ring(along=). Benchmark baseline in eval/silent_failure_bench (122/122). Recommended order now in docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md (evaluation TCAD-48 before more migration).
+- [#12 2026-12-11T05:06:18Z session:rainy-isobar-1208] 2026-12-10 plan review (rainy-isobar-1208): order adopted by Scott, evaluation before more migration. Gate written into spec 20.2 and LANGUAGE_MIGRATION.md; TCAD-44 held. TCAD-48 found not runnable/fair as set up (TiaCAD-only grader, self-shared hole measurement, no build123d, build123d-starting edit tasks, no claim capture, no placement tasks): prep is TCAD-49. Filed the untracked phases: TCAD-50 phase-2 tail, TCAD-51 phase 4, TCAD-52 phase 7, TCAD-53 stress-test gaps, TCAD-54 volume_tol decision.
 
 
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
@@ -2644,22 +2646,23 @@ notes_next: 3
 ## TASK-TCAD-44 · tiacad convert: YAML to language converter for the mechanical bucket (114 files), accepted by scripts/compare_models.py
 
 ```yaml
-status: in_progress
+status: held
 priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2026-12-08T20:52:33Z'
+updated: '2026-12-11T05:05:12Z'
 session: spectral-fate-1207
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 2
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T20:52:33Z session:spectral-fate-1207] v0 committed 2026-12-08 (spectral-fate-1207): 31/140 buildable models accepted, 0 mismatches. First blockers: sketches 24, operation types 23 (pattern, finishing, text, hull), expect.tol volume 14 (decision for Scott in LANGUAGE_MIGRATION.md), constraints 8, imports 7, references 6, reference translates ~11. Run: scripts/convert_corpus.py [-v].
+- [#2 2026-12-11T05:05:12Z session:rainy-isobar-1208] 2026-12-10: migration paused behind the evaluation gate (TCAD-49 prep, TCAD-48 run); LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md, spec 20.2.
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
@@ -2730,11 +2733,153 @@ owner: scott
 effort: 1d
 tags: [language, evaluation]
 created: '2026-12-11T01:57:04Z'
-updated: '2026-12-11T01:57:07Z'
+updated: '2026-12-11T05:05:12Z'
 session: rainy-isobar-1208
+depends_on: [TCAD-49]
 notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T01:57:07Z session:rainy-isobar-1208] Needs Scott's approval of model(s) and budget: fresh sub-agents write the 13 tasks in TiaCAD and in build123d (equal tools: build, measure, describe/verify), graded by scripts/grade_silent_failure_bench.py; silent-failure rate and success per side. Decision rule in docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md.
+
+
+## TASK-TCAD-49 · Prepare the TCAD-48 evaluation: neutral STEP grader, build123d venv, grader checked on the reference solutions, TiaCAD starts for edit tasks, claim-recording brief, placement tasks, threshold fixed in advance
+
+```yaml
+status: backlog
+priority: high
+effort: 4h
+tags: [language, evaluation]
+created: '2026-12-11T05:04:53Z'
+updated: '2026-12-11T05:04:53Z'
+session: rainy-isobar-1208
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md
+  - eval/silent_failure_bench/README.md
+  blocks:
+  - TCAD-48
+```
+
+TCAD-48 is not runnable or fair as set up (review 2026-12-10). (1) scripts/grade_silent_failure_bench.py loads .tiacad only: grade exported STEP from both sides with one measurement. (2) build123d is not installed: separate venv. (3) Holes/cylinders are measured with tiacad_core.language.features, the code the TiaCAD agent self-checks with: validate it against the benchmark's own extractor and ref_solutions (not copied yet), or use theirs. (4) T4-bushing-bore-edit and T4-flange-8bolt-edit start from build123d code: write equivalent TiaCAD starting models before any run. (5) Silent failure = agent claims done and grader fails: the brief must record each final claim. (6) The 13 tasks are turned/drilled parts: add 3-5 tasks exercising placement, joins and fillets after a join (enclosure + lid, filleted bracket) with checks written before either side runs. (7) Fix the decision threshold in advance; 13x3 runs make a 1-2 failure difference noise. No agents or model cost in this task.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-50 · Language phase-2 tail: one 3MF holding several export()s, assembly touch/overlap report in check, reference generated from the function table, debug bundle and differential tester for language files
+
+```yaml
+status: backlog
+priority: medium
+effort: 1-2d
+tags: [language]
+created: '2026-12-11T05:05:06Z'
+updated: '2026-12-11T05:05:06Z'
+session: rainy-isobar-1208
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/TIACAD_LANGUAGE_SPEC.md
+```
+
+Left open when phase 2 closed (spec section 20.2, phase 2 'Still open'; TCAD-38 note 5). Also phase-1 leftovers: cli/_common.py's default part ignores export's choice; contracts.discover_models_with_expect and testing/differential.py read YAML directly.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-51 · Language phase 4: incremental build (watch, debug, build cache) on the AST name graph
+
+```yaml
+status: future
+priority: medium
+effort: 2d
+tags: [language]
+created: '2026-12-11T05:05:07Z'
+updated: '2026-12-11T05:05:12Z'
+session: rainy-isobar-1208
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/TIACAD_LANGUAGE_SPEC.md
+notes_next: 2
+```
+
+Spec section 20.2 phase 4: an edit rebuilds the changed name and the names downstream of it. watcher.py and dag/ still use YAML import tracking. Not started; comes after the evaluation gate (TCAD-48).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] After the evaluation gate (TCAD-48).
+
+
+## TASK-TCAD-52 · Language phase 7: LANGUAGE_REFERENCE.md (partly generated from the function table) replaces YAML_REFERENCE; rewrite TUTORIAL, EXAMPLES_GUIDE, GLOSSARY; trim the project card's YAML syntax traps
+
+```yaml
+status: backlog
+priority: medium
+effort: 1d
+tags: [language, docs]
+created: '2026-12-11T05:05:07Z'
+updated: '2026-12-11T05:05:07Z'
+session: rainy-isobar-1208
+parent: TCAD-38
+links:
+  references:
+  - docs/architecture/TIACAD_LANGUAGE_SPEC.md
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-53 · Language gaps from the 2026-12-10 stress test, each waiting for a real model: where() misses a cut's inner corners, no slot/pocket/boss feature checks, sweep follows polylines only, no computed outlines (involute gear)
+
+```yaml
+status: future
+priority: medium
+tags: [language]
+created: '2026-12-11T05:05:08Z'
+updated: '2026-12-11T05:05:12Z'
+session: rainy-isobar-1208
+links:
+  references:
+  - docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md
+  - KNOWN_LIMITATIONS.md
+notes_next: 2
+```
+
+Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it. Record the forcing model here before building any of these. Computed outlines: a vetted std/ component, not programming in model files (research doc, last paragraph).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] No forcing model yet.
+
+
+## TASK-TCAD-54 · Decide: volume_tol= keyword in expect() (14 YAML models with tight volume tolerances; the benchmark's +-8% volume ranges)
+
+```yaml
+status: blocked
+priority: medium
+owner: scott
+effort: 1h
+tags: [language, migration, decision]
+created: '2026-12-11T05:05:08Z'
+updated: '2026-12-11T05:05:12Z'
+session: rainy-isobar-1208
+links:
+  references:
+  - docs/architecture/LANGUAGE_MIGRATION.md
+notes_next: 2
+```
+
+Recommendation: add volume_tol= (relative). Two forcing cases now: LANGUAGE_MIGRATION.md 'Decision needed: expect.tol' and eval/silent_failure_bench/README.md (volume ranges the models' own checks cannot say).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] Scott's decision.
