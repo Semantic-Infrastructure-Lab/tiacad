@@ -903,21 +903,24 @@ notes_next: 2
 ## TASK-TCAD-FIN-1 · Localized 'near'/radius edge selector for blend fillets on curved-surface boss seams
 
 ```yaml
-status: backlog
+status: done
 priority: low
 tags: [finishing, selector, backlog]
 created: '2026-07-20T03:40:55Z'
-updated: '2026-12-11T01:08:54Z'
+updated: '2026-12-11T01:38:50Z'
 session: revealed-dimension-0719
 links:
   references:
   - KNOWN_LIMITATIONS.md
-notes_next: 2
+  commits:
+  - 46a7258444acf855f3bca04b2ad47dc472560076
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T01:08:54Z session:rainy-isobar-1208] 2026-12-10: prototype of a name-based selector, edges=where(a, b) (edges on both pieces' surfaces, minus shared flush edges), picked the intended edges in 6/6 cases without a near/radius point. Details and untested cases: docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md (step B). Not yet accepted by Scott.
+- [#2 2026-12-11T01:38:50Z session:rainy-isobar-1208] Superseded by where(a, b) (spec section 10): seams picked by the pieces that make them, incl. curved boss and saddle seams; no point/radius selector needed.
 
 
 ## TASK-TCAD-VAL-13 · check/audit CLI 'W x H x D' table swaps H and D columns vs box primitive's width/height/depth axis convention
@@ -2677,32 +2680,40 @@ _(no notes yet)_
 ## TASK-TCAD-46 · Language: ring() turns only about the vertical, and its axis=/along= hints loop
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 2h
 tags: [language, bug]
 created: '2026-12-11T01:08:53Z'
-updated: '2026-12-11T01:08:53Z'
+updated: '2026-12-11T01:38:50Z'
 session: rainy-isobar-1208
+links:
+  commits:
+  - 46a7258444acf855f3bca04b2ad47dc472560076
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-11T01:38:50Z session:rainy-isobar-1208] Fixed in 46a7258; tests in test_front_end.py.
 
 
 ## TASK-TCAD-47 · Language: kernel failures (BRep_API) report no line and no fix
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [language, bug]
 created: '2026-12-11T01:08:54Z'
-updated: '2026-12-11T01:08:54Z'
+updated: '2026-12-11T01:38:50Z'
 session: rainy-isobar-1208
+links:
+  commits:
+  - 46a7258444acf855f3bca04b2ad47dc472560076
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-11T01:38:50Z session:rainy-isobar-1208] Fixed in 46a7258; tests in test_front_end.py.
