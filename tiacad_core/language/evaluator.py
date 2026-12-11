@@ -618,21 +618,23 @@ def no_overlap(a, b):
     return Relation('no_overlap', lambda: a.shape.intersect(b.shape).Volume())
 
 
-def holes_in(piece, d, count=None, at=None, through=None, depth=None, along=None, tol=0.1):
+def holes_in(piece, d, count=None, at=None, through=None, depth=None, along=None, open=None, tol=0.1):
     """Checks the holes of diameter d in the finished piece, found from its geometry (not from how
     it was built): how many (`count`), where their axes pass (`at`, points; the coordinate along the
     axis is ignored, as for drill), `through=True`/`False`, `depth` of a blind hole, and the axis as
-    a side word (`along=top` for holes running bottom to top). Only valid inside expect()."""
+    a side word (`along=top` for holes running bottom to top), and `open=top` for a blind hole cut
+    from the top (a counterbore from the wrong face fails). Only valid inside expect()."""
     from .features import check_holes
     if not isinstance(piece, Piece):
         raise ModelError(f"holes_in() checks a piece; got {_what(piece)}")
     axis = _dir(along, 'along').name if along is not None else None
+    opens = _dir(open, 'open').word if open is not None else None
     pts = None
     if at is not None:
         pts = at if at and isinstance(at[0], (list, tuple)) else [at]
         if any(len(p) != 3 for p in pts): raise ModelError("holes_in at= takes points [x, y, z]")
     return Relation('holes_in', lambda: check_holes(piece.shape, d, count=count, at=pts, through=through,
-                                                 depth=depth, axis=axis, tol=tol))
+                                                 depth=depth, axis=axis, opens=opens, tol=tol))
 
 
 def parallel(axis): return Selector('|' + axis.name)

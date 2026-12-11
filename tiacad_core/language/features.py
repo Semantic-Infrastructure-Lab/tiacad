@@ -25,6 +25,7 @@ class Hole:
     point: cq.Vector            # on the axis, at the middle of the hole's length
     depth: float                # length of the cylindrical wall along the axis
     through: bool               # a rod just under d along the whole axis meets no material
+    opens: Optional[str] = None # a blind hole: the side word its open end faces ('top', ...)
 
     def axis_word(self) -> Optional[str]:
         """'Z' for a hole running bottom to top, and so on; None when not along a world axis."""
@@ -42,7 +43,8 @@ class Hole:
         word = self.axis_word()
         runs = f"{_AXES[word][0]} to {_AXES[word][1]}" if word else \
             "along [" + ", ".join(f"{c:.3g}" for c in self.axis.toTuple()) + "]"
-        kind = "through" if self.through else f"blind, {self.depth:.4g} deep"
+        kind = "through" if self.through else \
+            f"blind, {self.depth:.4g} deep" + (f", open at the {self.opens}" if self.opens else "")
         at = [round(c, 3) for c in self.point.toTuple()]
         return f"d {self.d:.4g} {kind}, {runs}, axis through {at}"
 
@@ -68,12 +70,27 @@ def _cylinder_of(face):
             c.Radius(), u1 - u0, cq.Vector(p.X(), p.Y(), p.Z()))
 
 
-def _through(shape, point, axis, r) -> bool:
-    bb = shape.BoundingBox()
-    span = 2 * bb.DiagonalLength + 1
-    rod = cq.Solid.makeCylinder(r * 0.98, span, point - axis * (span / 2), axis)
+def _clear(shape, start, direction, r, span) -> bool:
+    """Does a rod of radius just under r from `start` along `direction` meet no material?"""
+    rod = cq.Solid.makeCylinder(r * 0.98, span, start, direction)
     common = shape.intersect(rod)
     return not common.Solids() or common.Volume() < 1e-6
+
+
+def _opening(shape, mid, axis, r) -> tuple:
+    """(through, the side word a blind hole opens toward or None). Half rods from the middle of the
+    hole: through if neither meets material; open toward the end whose half rod is clear."""
+    span = shape.BoundingBox().DiagonalLength + 1
+    up, down = _clear(shape, mid, axis, r, span), _clear(shape, mid, -axis, r, span)
+    if up and down:
+        return True, None
+    word = None
+    for name, (lo, hi) in _AXES.items():
+        v = cq.Vector(*[1.0 if a == name else 0.0 for a in 'XYZ'])
+        if abs(abs(axis.dot(v)) - 1) < _TOL:
+            positive = (axis.dot(v) > 0) == up
+            word = hi if positive else lo
+    return False, word if (up or down) else None
 
 
 def find_holes(shape) -> List[Hole]:
@@ -98,14 +115,16 @@ def find_holes(shape) -> List[Hole]:
         if g['sweep'] < 2 * math.pi - _TOL:             # part of a circle: a rounded corner or a slot end
             continue
         mid = g['loc'] + g['axis'] * ((g['lo'] + g['hi']) / 2)
+        through, opens = _opening(shape, mid, g['axis'], g['r'])
         holes.append(Hole(d=2 * g['r'], axis=g['axis'], point=mid, depth=g['hi'] - g['lo'],
-                          through=_through(shape, mid, g['axis'], g['r'])))
+                          through=through, opens=opens))
     holes.sort(key=lambda h: (-h.d, h.point.x, h.point.y, h.point.z))
     return holes
 
 
 def check_holes(shape, d: float, count: Optional[int] = None, at=None, through: Optional[bool] = None,
-                depth: Optional[float] = None, axis: Optional[str] = None, tol: float = 0.1) -> List[str]:
+                depth: Optional[float] = None, axis: Optional[str] = None, opens: Optional[str] = None,
+                tol: float = 0.1) -> List[str]:
     """Problems with the holes of diameter d in `shape`; an empty list when they are as stated.
     `at` is a list of points the holes' axes pass through (the coordinate along the axis is
     ignored, as for drill(at=)); `axis` is 'X', 'Y' or 'Z'."""
@@ -129,6 +148,8 @@ def check_holes(shape, d: float, count: Optional[int] = None, at=None, through: 
             problems.append(f"hole {h.describe()}: expected {'through' if through else 'blind'}")
         if depth is not None and not h.through and abs(h.depth - depth) > tol:
             problems.append(f"hole {h.describe()}: depth {h.depth:.4g}, expected {depth:g}")
+        if opens is not None and not h.through and h.opens != opens:
+            problems.append(f"hole {h.describe()}: expected open at the {opens}")
     if problems:
         problems.append("holes found: " + ("; ".join(h.describe() for h in found) if found else "none"))
     return problems

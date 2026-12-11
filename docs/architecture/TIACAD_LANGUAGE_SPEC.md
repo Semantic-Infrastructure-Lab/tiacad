@@ -445,15 +445,17 @@ expect(no_overlap(bolt_in, bracket))                  # no shared volume
 
 ```python
 expect(holes_in(flange, d=6.5, through=True, at=[[30, 0, 0], [0, 30, 0], [-30, 0, 0], [0, -30, 0]]))
-expect(holes_in(base, d=8, count=2, through=False, depth=2.5, along=top))     # counterbores
+expect(holes_in(base, d=8, count=2, through=False, depth=2.5, open=top))      # counterbores, cut from the top
 ```
 
-`holes_in(piece, d=, count=, at=, through=, depth=, along=, tol=0.1)` finds every hole of diameter
+`holes_in(piece, d=, count=, at=, through=, depth=, along=, open=, tol=0.1)` finds every hole of diameter
 `d`: cylindrical faces whose surface faces their own axis and wraps the full 360°, so a rounded
 inside corner is not a hole and a hole made by `drill`, by subtracting a cylinder or by a revolve is
 found alike. `at` lists points the axes pass through (the coordinate along the axis is ignored, as
 for `drill`); `count` defaults to the number of points. *Through* means a rod just under `d` along
-the whole axis meets no material, so a counterbore is blind and its pilot hole through. A failure
+the whole axis meets no material, so a counterbore is blind and its pilot hole through. `open=top`
+says which face a blind hole is cut from: a counterbore on the wrong face has the same size, volume
+and axis, and only this catches it. A failure
 lists every hole found. On the flange golden it catches a bolt circle's diameter used as its radius
 and cutters 1 mm short, neither of which changes the outside box or fails any other check.
 *(implemented)*
