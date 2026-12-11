@@ -913,7 +913,7 @@ links:
   references:
   - KNOWN_LIMITATIONS.md
   commits:
-  - 46a7258444acf855f3bca04b2ad47dc472560076
+  - be8f76e151e2a5077ab65a2aba322c017ca8cafc
 notes_next: 3
 ```
 
@@ -2689,13 +2689,13 @@ updated: '2026-12-11T01:38:50Z'
 session: rainy-isobar-1208
 links:
   commits:
-  - 46a7258444acf855f3bca04b2ad47dc472560076
+  - be8f76e151e2a5077ab65a2aba322c017ca8cafc
 notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-- [#1 2026-12-11T01:38:50Z session:rainy-isobar-1208] Fixed in 46a7258; tests in test_front_end.py.
+- [#1 2026-12-11T01:38:50Z session:rainy-isobar-1208] Fixed in be8f76e; tests in test_front_end.py.
 
 
 ## TASK-TCAD-47 · Language: kernel failures (BRep_API) report no line and no fix
@@ -2710,10 +2710,10 @@ updated: '2026-12-11T01:38:50Z'
 session: rainy-isobar-1208
 links:
   commits:
-  - 46a7258444acf855f3bca04b2ad47dc472560076
+  - be8f76e151e2a5077ab65a2aba322c017ca8cafc
 notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-- [#1 2026-12-11T01:38:50Z session:rainy-isobar-1208] Fixed in 46a7258; tests in test_front_end.py.
+- [#1 2026-12-11T01:38:50Z session:rainy-isobar-1208] Fixed in be8f76e; tests in test_front_end.py.
