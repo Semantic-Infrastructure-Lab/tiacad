@@ -99,7 +99,7 @@ corners, which lie on the cutter alone.
 | A | Line numbers on kernel failures, `ring()` about any side word, honest hints | The three stress-test failures read correctly. *Done 2026-12-10 (TCAD-46, TCAD-47).* |
 | B | `where(a, b)` edge selector | The flange and bracket are written as intended; untested cases above have goldens. *Done 2026-12-10: spec section 10, golden `language_prototype/v2/flange.tiacad`, tests in `test_front_end.py`.* |
 | C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check. *Done 2026-12-10: `holes_in(d=, count=, at=, through=, depth=, open=, along=)`, `cylinders_in(d=, length=, count=, at=, along=)`, holes and rounds in `describe`, a closed-void default check; JSON already existed (`tiacad verify --json`). The benchmark's 13 tasks are written in TiaCAD in [eval/silent_failure_bench/](../../eval/silent_failure_bench/README.md): 122/122 of its checks pass. Not expressible in a model's own checks: its ±8% volume ranges and its mass-centre offsets.* |
-| D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success. *Tasks, a TiaCAD-only grader and a hand-written baseline are in `eval/silent_failure_bench/`. Not yet runnable: see "Before D runs" (TCAD-49); then Scott's approval of model and budget (TCAD-48).* |
+| D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success. *Ready: harness, 16 tasks, measurement checks and protocol in `eval/silent_failure_bench/` (TCAD-49). Waits on Scott's approval of the model and the pilot (TCAD-48); [PROTOCOL.md](../../eval/silent_failure_bench/PROTOCOL.md).* |
 | E | Resume migration: retire the demos, convert only what a test or a user needs | YAML parser deleted |
 
 **What writing the benchmark showed (2026-12-10).** The counterbore task exposed that `holes_in`
@@ -118,7 +118,11 @@ were not.
 ### Before D runs (TCAD-49)
 
 A review on 2026-12-10 found D neither runnable nor fair as set up. Each item below is done before
-any agent runs; none of them costs model usage.
+any agent runs; none of them costs model usage. **All seven were done on 2026-12-10**; the result is
+[eval/silent_failure_bench/PROTOCOL.md](../../eval/silent_failure_bench/PROTOCOL.md). The biggest
+change: the benchmark ships its whole harness (MIT), so both arms now run through it unchanged, and
+the published runs show a strong model at the ceiling with build123d (Sonnet 4.6: 39/39 with
+feedback), so the run uses a small model after a pilot that checks for the same ceiling.
 
 1. **One grader for both sides.** `scripts/grade_silent_failure_bench.py` loads `.tiacad` files only.
    Both sides export STEP, and the same code measures both.

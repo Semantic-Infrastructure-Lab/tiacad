@@ -1,0 +1,15 @@
+"""Open-top enclosure 80 x 60 x 30, walls 2, floor 3; four 6 mm standoffs 8 mm proud of the floor, 6 mm in from the inside walls, each with a 2.5 mm hole 5 deep."""
+outer = box(width=80, depth=60, height=30, bottom=0)
+cavity = inset(outer, wall=2, floor=3, open=[top])
+post = cylinder(d=6, length=8, start=[cavity.left + 6, cavity.front + 6, cavity.bottom])
+posts = copies(post, offsets=[[0, 0, 0], [cavity.width - 12, 0, 0], [0, cavity.depth - 12, 0],
+                             [cavity.width - 12, cavity.depth - 12, 0]])
+holes = drill(posts.top, d=2.5, depth=5, at=[[posts.left + 3, posts.front + 3, posts.top],
+                                             [posts.right - 3, posts.front + 3, posts.top],
+                                             [posts.left + 3, posts.back - 3, posts.top],
+                                             [posts.right - 3, posts.back - 3, posts.top]])
+enclosure = outer - cavity + posts - holes
+expect(enclosure, bbox=[80, 60, 30], volume=29894.6, solids=1)
+expect(cylinders_in(enclosure, d=6, length=8, count=4))
+expect(holes_in(enclosure, d=2.5, count=4, depth=5, through=False, open=top))
+export(enclosure)

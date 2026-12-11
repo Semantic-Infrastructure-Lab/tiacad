@@ -1,0 +1,106 @@
+{
+  "id": "T3-enclosure-standoffs",
+  "tier": 3,
+  "title": "Open-top enclosure with four standoffs on its floor",
+  "units": "mm",
+  "nl_spec": "Model an open-top electronics enclosure. Overall outside size: 80 mm along X, 60 mm along Y, 30 mm along Z. The four side walls are 2 mm thick and the floor is 3 mm thick; the top is open. Inside, four cylindrical standoffs of Ø6 mm stand on the floor, each rising 8 mm above the floor's upper surface. Each standoff's axis is vertical and lies 6 mm from each of the two nearest inside wall faces. Each standoff has a coaxial Ø2.5 mm blind hole, 5 mm deep, drilled down from its top.",
+  "tags": [
+    "placement",
+    "enclosure",
+    "stacking",
+    "pattern"
+  ],
+  "reference_solution": "tasks_placement/ref_solutions/T3-enclosure-standoffs.py",
+  "provenance": "Added for TiaCAD's evaluation (TCAD-49), not part of the published benchmark: tests placement, joins and edge choice, which the 13 turned and drilled parts do not. Written with the build123d reference before any agent run; checks use only the benchmark's own kinds.",
+  "checks": [
+    {
+      "id": "width",
+      "kind": "approx",
+      "property": "bbox_x",
+      "target": 80,
+      "tol": 0.5,
+      "desc": "overall X"
+    },
+    {
+      "id": "depth",
+      "kind": "approx",
+      "property": "bbox_y",
+      "target": 60,
+      "tol": 0.5,
+      "desc": "overall Y"
+    },
+    {
+      "id": "height",
+      "kind": "approx",
+      "property": "bbox_z",
+      "target": 30,
+      "tol": 0.5,
+      "desc": "overall Z"
+    },
+    {
+      "id": "standoffs",
+      "kind": "cylinder_count",
+      "radius": 3,
+      "radius_tol": 0.3,
+      "height": 8,
+      "height_tol": 1.0,
+      "target": 4,
+      "desc": "four Ø6 standoffs, 8 mm proud of the floor (catches standoffs sunk into or floating above the floor)"
+    },
+    {
+      "id": "standoff_holes",
+      "kind": "cylinder_count",
+      "radius": 1.25,
+      "radius_tol": 0.2,
+      "height": 5,
+      "height_tol": 1.0,
+      "target": 4,
+      "desc": "four Ø2.5 holes 5 mm deep"
+    },
+    {
+      "id": "volume",
+      "kind": "range",
+      "property": "volume",
+      "lo": 27503,
+      "hi": 32286,
+      "desc": "volume within ±8% of nominal 29895 mm^3"
+    },
+    {
+      "id": "centered_x",
+      "kind": "approx",
+      "property": "com_off_x",
+      "target": 0,
+      "tol": 0.5,
+      "desc": "standoffs symmetric in X"
+    },
+    {
+      "id": "centered_y",
+      "kind": "approx",
+      "property": "com_off_y",
+      "target": 0,
+      "tol": 0.5,
+      "desc": "standoffs symmetric in Y"
+    },
+    {
+      "id": "floor_down",
+      "kind": "approx",
+      "property": "com_off_z",
+      "target": -5.99,
+      "tol": 1.0,
+      "desc": "floor at the bottom, open at the top"
+    },
+    {
+      "id": "solid",
+      "kind": "true",
+      "property": "valid_solid",
+      "desc": "valid B-rep solid"
+    },
+    {
+      "id": "one_solid",
+      "kind": "equal",
+      "property": "solid_count",
+      "target": 1,
+      "desc": "exactly one solid body"
+    }
+  ]
+}

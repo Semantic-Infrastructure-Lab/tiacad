@@ -23,5 +23,5 @@ def test_benchmark_models_pass_the_benchmark_checks():
     spec = importlib.util.spec_from_file_location("grade", ROOT / "scripts/grade_silent_failure_bench.py")
     grade = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(grade)
-    passed, total = grade.main(str(BENCH / "tasks"), str(BENCH / "models"))
-    assert (passed, total) == (122, 122)
+    passed, total = grade.main([str(BENCH / "tasks"), str(BENCH / "tasks_placement")], str(BENCH / "models"))
+    assert (passed, total) == (154, 154)

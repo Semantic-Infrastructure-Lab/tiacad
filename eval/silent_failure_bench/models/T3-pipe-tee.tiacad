@@ -1,0 +1,8 @@
+"""Equal pipe tee: run 30 / 24 bore, 100 long along X; branch to 60 above the run's axis; bores cut after the join so the passage is continuous."""
+run = cylinder(d=30, length=100, along=right, center=[0, 0, 0])
+branch = cylinder(d=30, length=60, start=[0, 0, 0])
+run_bore = cylinder(d=24, length=100, along=right, center=[0, 0, 0])
+branch_bore = cylinder(d=24, length=60, start=[0, 0, 0])
+tee = run + branch - run_bore - branch_bore
+expect(tee, bbox=[100, 30, 75], volume=36323.04, solids=1)
+export(tee)

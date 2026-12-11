@@ -1,0 +1,11 @@
+"""L-bracket of two 6 mm legs, 60 x 40 x 50 overall, vertical leg at the back; R5 fillet on the inside corner only; two 6.5 mm holes through the base."""
+base = box(width=60, depth=40, height=6, front=0, bottom=0)
+wall = box(width=60, depth=6, back=base.back, bottom=base.top, top=50)
+bracket = fillet(base + wall, r=5, edges=where(base, wall))
+holes = drill(base.top, d=6.5, at=[[-15, base.front + 15, base.top], [15, base.front + 15, base.top]])
+part = bracket - holes
+# No check word states a fillet (an inside round is neither a hole nor an outward cylinder);
+# the volume is the only check on it: without the fillet it is 1.07% lower.
+expect(part, bbox=[60, 40, 50], volume=30163.71, solids=1)
+expect(holes_in(part, d=6.5, count=2, through=True))
+export(part)

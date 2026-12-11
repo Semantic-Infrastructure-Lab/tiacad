@@ -1,0 +1,3 @@
+outer = cylinder(d=30, length=40, center=[0, 0, 0])
+bushing = outer - drill(outer.top, d=20)
+export(bushing)

@@ -1,0 +1,97 @@
+{
+  "id": "T3-pipe-tee",
+  "tier": 3,
+  "title": "Equal pipe tee with one continuous bore",
+  "units": "mm",
+  "nl_spec": "Model an equal pipe tee. The run is a straight pipe, outside Ø30 mm and inside Ø24 mm, 100 mm long, with its axis along X. The branch is the same pipe, rising along +Z from the middle of the run, with its axis meeting the run's axis; the branch's open end is 60 mm above the run's axis. The inside must be one continuous passage: the branch bore opens into the run bore, with no wall left across either bore.",
+  "tags": [
+    "placement",
+    "pipe",
+    "boolean-order"
+  ],
+  "reference_solution": "tasks_placement/ref_solutions/T3-pipe-tee.py",
+  "provenance": "Added for TiaCAD's evaluation (TCAD-49), not part of the published benchmark: tests placement, joins and edge choice, which the 13 turned and drilled parts do not. Written with the build123d reference before any agent run; checks use only the benchmark's own kinds.",
+  "checks": [
+    {
+      "id": "width",
+      "kind": "approx",
+      "property": "bbox_x",
+      "target": 100,
+      "tol": 0.5,
+      "desc": "overall X"
+    },
+    {
+      "id": "depth",
+      "kind": "approx",
+      "property": "bbox_y",
+      "target": 30,
+      "tol": 0.5,
+      "desc": "overall Y"
+    },
+    {
+      "id": "height",
+      "kind": "approx",
+      "property": "bbox_z",
+      "target": 75,
+      "tol": 0.5,
+      "desc": "overall Z"
+    },
+    {
+      "id": "run_bore",
+      "kind": "cylinder_count",
+      "radius": 12,
+      "radius_tol": 0.3,
+      "height": 100,
+      "height_tol": 1.0,
+      "target": 1,
+      "desc": "Ø24 run bore, full length"
+    },
+    {
+      "id": "branch_bore",
+      "kind": "cylinder_count",
+      "radius": 12,
+      "radius_tol": 0.3,
+      "height": 60,
+      "height_tol": 1.0,
+      "target": 1,
+      "desc": "Ø24 branch bore reaching the run's axis (catches a bore stopped at the run's outside)"
+    },
+    {
+      "id": "volume",
+      "kind": "range",
+      "property": "volume",
+      "lo": 35597,
+      "hi": 37049,
+      "desc": "volume within ±2% of nominal 36323 mm^3 (±2%, not the usual ±8%: a wall left across the passage adds 6 to 9%)"
+    },
+    {
+      "id": "branch_up",
+      "kind": "approx",
+      "property": "com_off_z",
+      "target": -10.86,
+      "tol": 1.0,
+      "desc": "branch rises along +Z"
+    },
+    {
+      "id": "centered_x",
+      "kind": "approx",
+      "property": "com_off_x",
+      "target": 0,
+      "tol": 0.5,
+      "desc": "branch at the middle of the run"
+    },
+    {
+      "id": "solid",
+      "kind": "true",
+      "property": "valid_solid",
+      "desc": "valid B-rep solid"
+    },
+    {
+      "id": "one_solid",
+      "kind": "equal",
+      "property": "solid_count",
+      "target": 1,
+      "desc": "exactly one solid body"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+disc = cylinder(d=120, length=14, center=[0, 0, 0])
+bolts = ring(cylinder(d=11, length=14, center=[47.5, 0, 0]), count=6)
+flange = disc - drill(disc.top, d=40) - bolts
+export(flange)
