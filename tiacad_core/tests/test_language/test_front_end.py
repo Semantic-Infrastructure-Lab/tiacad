@@ -43,6 +43,8 @@ def volume(doc, name):
     ("shapes.tiacad", "stadium", 296.548668),     # (20 * 6 + pi 3^2) * 2
     ("shapes.tiacad", "cup", 7152.0),
     ("shapes.tiacad", "fat", 1698.437),
+    ("flange.tiacad", "body", 60796.476),           # where(hub, plate): only the seam is blended
+    ("flange.tiacad", "flange", 47028.97),
 ])
 def test_golden_volumes(model, part, expected):
     assert volume(load_model(MODELS / model), part) == pytest.approx(expected, rel=1e-6)
@@ -274,3 +276,94 @@ def test_empty_join_is_an_error_at_its_line(tmp_path, join, why):
                         f"nothing = {join}\n")
     with pytest.raises(TiaCADParserError, match=f"m.tiacad:3: the result .*{why}"):
         load_model(p)
+
+
+# ---- where(a, b): edges where two pieces meet -------------------------------------------------
+
+BASE = "base = box(width=60, depth=40, height=5, left=0, front=0, bottom=0)\n"
+UPRIGHT = "upright = box(width=60, depth=5, height=45, left=0, back=base.back, bottom=0)\n"
+
+
+def test_where_rounds_only_the_inside_corner_of_an_l(tmp_path):
+    """The outer corner where base and upright are flush is an edge of both, not a seam."""
+    doc = load_model(write(tmp_path, BASE + UPRIGHT +
+                           "l = fillet(base + upright, r=3, edges=where(base, upright))\nexport(l)\n"))
+    # 60 x 40 x 5 + 60 x 5 x 40 = 24,000; a 3 mm round in a 90 degree corner adds (1 - pi/4) 9 x 60
+    assert volume(doc, "l") == pytest.approx(24000 + (1 - 3.14159265 / 4) * 9 * 60, rel=1e-4)
+
+
+@pytest.mark.parametrize("pair", ["where(hub, plate)", "where(plate, hub)", "where(hub, joined)"])
+def test_where_finds_one_seam_in_either_order_and_from_the_result(tmp_path, pair):
+    from tiacad_core.language.evaluator import run, _edges
+    env, _ = run(write(tmp_path, "plate = cylinder(d=80, length=8)\n"
+                                 "hub = cylinder(d=36, length=20, start=plate.top.center)\n"
+                                 f"joined = plate + hub\nsel = {pair}\n"))
+    seam = _edges(env['joined'], env['sel']).vals()
+    assert len(seam) == 1 and seam[0].Center().z == pytest.approx(env['plate'].bb().zmax)
+
+
+def test_where_on_a_cut_is_the_rim_and_top_picks_one_end(tmp_path):
+    from tiacad_core.language.evaluator import run, _edges
+    env, _ = run(write(tmp_path, "plate = cylinder(d=80, length=8)\n"
+                                 "bore = cylinder(d=24, length=8, start=plate.bottom.center)\n"
+                                 "bored = plate - bore\nboth = where(bore, plate)\nupper = where(bore, bored) & top\n"))
+    assert len(_edges(env['bored'], env['both']).vals()) == 2
+    [rim] = _edges(env['bored'], env['upper']).vals()
+    assert rim.Center().z == pytest.approx(env['plate'].bb().zmax)
+
+
+def test_where_leaves_out_edges_on_a_face_the_pieces_share(tmp_path):
+    """A label pocket in a face the two pieces have in common is not where they meet."""
+    from tiacad_core.language.evaluator import run, _edges
+    env, _ = run(write(tmp_path, BASE + "pad = box(width=20, depth=20, height=5, left=0, front=0, bottom=0)\n"
+                       "label = extrude(text(base.top, \"8\", size=8, center=[40, 20, base.top]), -1)\n"
+                       "part = base + pad - label\nsel = where(pad, base)\n"))
+    with pytest.raises(TiaCADParserError, match="no edges match where"):
+        _edges(env['part'], env['sel'])
+
+
+def test_where_follows_a_curved_seam(tmp_path):
+    """A branch pipe into a main pipe: the seam is a 3D saddle curve, not a circle or a line."""
+    doc = load_model(write(tmp_path, "pipe = cylinder(d=30, length=60, start=[0, 0, 0])\n"
+                                     "branch = cylinder(d=16, length=30, start=[0, 0, 30], along=front)\n"
+                                     "tee = fillet(pipe + branch, r=2, edges=where(branch, pipe))\nexport(tee)\n"))
+    plain = load_model(write(tmp_path, "pipe = cylinder(d=30, length=60, start=[0, 0, 0])\n"
+                                       "branch = cylinder(d=16, length=30, start=[0, 0, 30], along=front)\n"
+                                       "tee = pipe + branch\nexport(tee)\n", "plain.tiacad"))
+    assert volume(doc, "tee") > volume(plain, "tee") + 1
+
+
+@pytest.mark.parametrize("text, message", [
+    ("a = box(width=2, depth=2, height=2, left=10)\nb = box(width=2, depth=2, height=2, left=20)\n"
+     "c = fillet(a + b, r=0.5, edges=where(a, b))\n",
+     r"m.tiacad:3: no edges match where\(\.\.\.\); do the two pieces meet in this one"),
+    (f"a = {CUBE}\nc = fillet(a, r=1, edges=where(a, 3))\n", r"m.tiacad:2: where\(\) takes two pieces; the second is 3"),
+])
+def test_where_errors(tmp_path, text, message):
+    with pytest.raises(TiaCADParserError, match=message):
+        load_model(write(tmp_path, text))
+
+
+# ---- ring() about any side word; kernel failures; hints that fit ------------------------------
+
+def test_ring_along_a_side_word_turns_about_that_axis(tmp_path):
+    """A wheel whose axle runs front to back: the spokes stay in the wheel's plane."""
+    doc = load_model(write(tmp_path, "spoke = box(width=4, depth=8, bottom=8, top=34, front=0, cx=0)\n"
+                                     "spokes = ring(spoke, count=6, along=back)\nexport(spokes)\n"))
+    bb = doc.get_part("spokes").geometry.val().BoundingBox()
+    assert bb.ylen == pytest.approx(8) and bb.zlen > 60
+
+
+def test_kernel_failure_names_the_line_and_what_to_try(tmp_path):
+    with pytest.raises(TiaCADParserError,
+                       match=r"m.tiacad:2: fillet: the geometry kernel could not do this .*try a smaller r"):
+        load_model(write(tmp_path, f"a = {CUBE}\nb = fillet(a, r=20, edges=vertical)\n"))
+
+
+@pytest.mark.parametrize("text, message", [
+    (f"a = ring({CUBE}, count=3, axis=Y)\n", r"ring\(\) has no 'axis'; write along="),
+    (f"a = row({CUBE}, count=3, spacing=12, axis=Y)\n", r"row\(\) has no 'axis'; write toward="),
+])
+def test_keyword_hints_name_a_keyword_the_function_takes(tmp_path, text, message):
+    with pytest.raises(TiaCADParserError, match=message):
+        load_model(write(tmp_path, text))

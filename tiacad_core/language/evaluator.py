@@ -38,9 +38,14 @@ class Point(tuple):
 
 
 class Selector:
-    """Edge selector; combine with & (both must hold)."""
-    def __init__(self, expr): self.expr = expr
-    def __and__(self, o): return Selector(f"({self.expr}) and ({_sel(o).expr})")
+    """Edge selector; combine with & (both must hold). `expr` is a CadQuery string selector (None:
+    every edge); `filters` are further tests on each edge, such as where(a, b)."""
+    def __init__(self, expr, filters=(), label=None):
+        self.expr, self.filters, self.label = expr, tuple(filters), label or expr
+    def __and__(self, o):
+        o = _sel(o)
+        expr = self.expr if o.expr is None else o.expr if self.expr is None else f"({self.expr}) and ({o.expr})"
+        return Selector(expr, self.filters + o.filters, f"{self.label} & {o.label}")
     def __rand__(self, o): return _sel(o) & self
 
 
@@ -82,7 +87,7 @@ RESERVED_MARKS = set(PIECE_ATTRS) | {'on'}
 
 def _sel(s):
     if isinstance(s, Selector): return s
-    if isinstance(s, Axis): return Selector(('>' if s.sign > 0 else '<') + s.name)
+    if isinstance(s, Axis): return Selector(('>' if s.sign > 0 else '<') + s.name, label=repr(s))
     raise ModelError(f"edges= needs an edge selector (top, vertical, circles, all, ...), got {_what(s)}")
 
 
@@ -439,10 +444,11 @@ def row(piece, count, spacing, toward=right):
     return _join_all([piece.moved(step * i) for i in range(int(count))])
 
 
-def ring(piece, count, center=(0, 0, 0)):
-    """`count` copies spaced evenly around a vertical axis through `center`."""
-    c = Point(center).vec(); up = Z.vec()
-    return _join_all([Piece(piece.shape.rotate(c, c + up, 360.0 * i / count)) for i in range(int(count))])
+def ring(piece, count, center=(0, 0, 0), along=top):
+    """`count` copies spaced evenly around an axis through `center` that points toward a side word:
+    the default `along=top` is vertical; a wheel whose axle runs front to back is `along=back`."""
+    c = Point(center).vec(); axis = _dir(along, 'along').vec()
+    return _join_all([Piece(piece.shape.rotate(c, c + axis, 360.0 * i / count)) for i in range(int(count))])
 
 
 def copies(piece, offsets):
@@ -469,10 +475,81 @@ def drill(side, d, at=None, depth=THROUGH):
 
 
 def _edges(piece, edges):
-    sel = _sel(edges).expr
-    wp = piece.wp().edges(sel) if sel else piece.wp().edges()
-    if not wp.vals(): raise ModelError(f"no edges match {sel}")
-    return wp
+    s = _sel(edges)
+    wp = piece.wp().edges(s.expr) if s.expr else piece.wp().edges()
+    found = [e for e in wp.vals() if all(f(e) for f in s.filters)]
+    if not found:
+        why = "; do the two pieces meet in this one? (`tiacad describe` shows what touches)" if s.filters else ""
+        raise ModelError(f"no edges match {s.label}{why}")
+    return cq.Workplane().add(piece.shape).newObject(found)
+
+
+_SURFACE_TOL = 1e-4      # mm: a point this close to a face lies on it
+
+
+def _near(pt, shapes):
+    """Is the point within _SURFACE_TOL of any of these faces or edges (bounding boxes first)?"""
+    v = cq.Vertex.makeVertex(pt.x, pt.y, pt.z)
+    for s, bb in shapes:
+        if (bb.xmin - _SURFACE_TOL <= pt.x <= bb.xmax + _SURFACE_TOL and
+                bb.ymin - _SURFACE_TOL <= pt.y <= bb.ymax + _SURFACE_TOL and
+                bb.zmin - _SURFACE_TOL <= pt.z <= bb.zmax + _SURFACE_TOL and
+                v.distance(s) < _SURFACE_TOL):
+            return True
+    return False
+
+
+_PROBE = 0.01            # mm: how far from an edge where() looks at which piece is there
+
+
+def _around(edge, t):
+    """Eight points _PROBE from the edge at parameter t, in the plane across the edge; the angles
+    are offset from the axes so no point lands exactly on an axis-aligned face."""
+    p, d = edge.positionAt(t), edge.tangentAt(t).normalized()
+    u = d.cross(cq.Vector(0, 0, 1) if abs(d.z) < 0.9 else cq.Vector(1, 0, 0)).normalized()
+    w = d.cross(u)
+    return [p + (u * math.cos(a) + w * math.sin(a)) * _PROBE
+            for a in (math.radians(22.5 + 45 * k) for k in range(8))]
+
+
+def _inside(shape):
+    """A point-in-solid test that builds OpenCascade's classifier once, not on every call."""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_IN
+    from OCP.gp import gp_Pnt
+    c = BRepClass3d_SolidClassifier(shape.wrapped)
+    def test(p):
+        c.Perform(gp_Pnt(p.x, p.y, p.z), _SURFACE_TOL)
+        return c.State() == TopAbs_IN
+    return test
+
+
+def where(a, b):
+    """The edges where two pieces meet in the piece being finished: fillet(part, r=3,
+    edges=where(hub, plate)) rounds only the seam between hub and plate. For `bored = body - bore`,
+    where(bore, body) and where(bore, bored) are both the bore's rim where it opens through the
+    body's faces; add `& top` for one end.
+
+    An edge is a seam when, just around it, the inside of `a` and the inside of `b` both change and
+    do not coincide. That leaves out edges the two share, such as a flush outer corner or anything
+    drawn on a face they have in common (a label on a flush shelf)."""
+    for p, kw in ((a, 'first'), (b, 'second')):
+        if not isinstance(p, Piece):
+            raise ModelError(f"where() takes two pieces; the {kw} is {_what(p)}")
+    faces = [[(f, f.BoundingBox()) for f in p.shape.Faces()] for p in (a, b)]
+    inside_a, inside_b = _inside(a.shape), _inside(b.shape)
+
+    def meets(edge):
+        mid = edge.positionAt(0.5)
+        if not (_near(mid, faces[0]) and _near(mid, faces[1])):      # cheap test first
+            return False
+        for t in (0.5, 0.25, 0.75):
+            pts = _around(edge, t)
+            ina, inb = [inside_a(q) for q in pts], [inside_b(q) for q in pts]
+            if len(set(ina)) < 2 or len(set(inb)) < 2 or ina == inb:
+                return False
+        return True
+    return Selector(None, [meets], label="where(...)")
 
 
 def shell(piece, t, open=()):
@@ -687,7 +764,7 @@ def hull(*pieces):
 
 FUNCS = {f.__name__: f for f in (
     box, inset, cylinder, cone, sphere, torus, mark, place, move, tilt, turn, mirror, row, ring, copies,
-    drill, shell, offset, fillet, chamfer, coaxial, touching, clearance, no_overlap, parallel,
+    drill, shell, offset, fillet, chamfer, where, coaxial, touching, clearance, no_overlap, parallel,
     polygon, rect, circle, ellipse, ngon, slot, line, arc, path, text, extrude, revolve, sweep, loft, hull)}
 RELATIONS = ('coaxial', 'touching', 'clearance', 'no_overlap')
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
@@ -724,6 +801,7 @@ HINTS = {
     **{f'inset.{k}': 'thicknesses: wall=, floor= (bottom), roof= (top), open=[top] for a side with none'
        for k in ('by', 'left', 'right', 'front', 'back', 'bottom', 'top')},
     **{f'move.{k}': 'move(p, toward=right, by=5)' for k in ('x', 'y', 'z')},
+    **{f'{f}.axis': 'toward= with a side word (toward=back)' for f in ('row', 'move')},
 }
 V1_BOUNDS = {'x0': 'left', 'x1': 'right', 'y0': 'front', 'y1': 'back', 'z0': 'bottom', 'z1': 'top'}
 ATTR_HINTS = {
@@ -736,6 +814,40 @@ ATTR_HINTS = {
 def hint(word, table=None):
     table = HINTS if table is None else table
     return f"; write {table[word]}" if word in table else ""
+
+
+def _keyword_hint_fits(word, fn):
+    """A keyword hint that names a keyword ('axis' -> 'along= ...') only helps if this function takes
+    that keyword; otherwise it sends the writer to a second error (ring(axis=) -> along= -> no along)."""
+    m = re.match(r'(\w+)=', HINTS[word])
+    return m is None or m.group(1) in signature(fn)
+
+
+# What usually makes the geometry kernel give up, per function, and what to try. The kernel's own
+# message ('BRep_API: command not done') names no cause.
+KERNEL_ADVICE = {
+    'fillet': "r may be larger than a face next to one of these edges allows, or the edges meet at a "
+              "corner it cannot blend; try a smaller r, or fewer edges (edges=where(a, b), edges=top)",
+    'chamfer': "d may be larger than a face next to one of these edges allows, or the edges meet at a "
+               "corner it cannot bevel; try a smaller d, or fewer edges (edges=where(a, b), edges=top)",
+    'shell': "t may be thicker than a part of the piece, or a rounded face cannot be offset by it; "
+             "try a smaller t, or build the hollow with inset() or a subtract",
+    'offset': "d may be larger than a concave corner or a small feature allows; try a smaller d",
+    'loft': "the profiles may have different numbers of edges or be twisted relative to each other",
+    'sweep': "the profile may meet itself at a sharp corner of the path; widen the corner or shrink the profile",
+    'revolve': "the profile may cross the axis; keep it on one side of the axis",
+}
+
+
+def _is_kernel_error(e):
+    """Failures raised by OpenCascade itself (StdFail_NotDone, Standard_Failure, ...), not our code."""
+    return type(e).__module__.startswith('OCP')
+
+
+def kernel_message(what, e):
+    advice = KERNEL_ADVICE.get(what)
+    return (f"{what}: the geometry kernel could not do this ({e})"
+            + (f"; {advice}" if advice else "; check that the pieces overlap or touch as intended"))
 
 
 def signature(fn):
@@ -790,7 +902,7 @@ def run(path, overrides=None):
         for k in kw:
             if k not in signature(fn):
                 if f"{name}.{k}" in HINTS: fail(n, f"{name}() has no '{k}'" + hint(f"{name}.{k}"))
-                if k in HINTS: fail(n, f"{name}() has no '{k}'" + hint(k))
+                if k in HINTS and _keyword_hint_fits(k, fn): fail(n, f"{name}() has no '{k}'" + hint(k))
                 near = difflib.get_close_matches(k, signature(fn), 1)
                 fail(n, f"{name}() has no '{k}'" + (f"; did you mean '{near[0]}'?" if near else ""))
 
@@ -837,6 +949,10 @@ def run(path, overrides=None):
                 return _vec_op(a, b, ops[type(n.op)])
             except ModelError as e:
                 fail(n, str(e))
+            except Exception as e:
+                if not _is_kernel_error(e): raise
+                join = {ast.Add: 'a join (+)', ast.Sub: 'a subtract (-)', ast.BitAnd: 'an intersect (&)'}
+                fail(n, kernel_message(join.get(type(n.op), 'this join'), e))
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
             name = n.func.id
             if name in STATEMENTS: fail(n, f"{name}() is a statement; write it on its own line")
@@ -856,6 +972,9 @@ def run(path, overrides=None):
                 fail(n, str(e))
             except TypeError as e:
                 fail(n, f"{name}(): {e}")
+            except Exception as e:
+                if not _is_kernel_error(e): raise
+                fail(n, kernel_message(name, e))
         fail(n, f"{type(n).__name__} is not part of the language")
 
     if tree.body and isinstance(tree.body[0], ast.Expr) and isinstance(tree.body[0].value, ast.Constant) \

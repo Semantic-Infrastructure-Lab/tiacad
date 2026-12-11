@@ -13,7 +13,7 @@ beth_topics:
 # What would make the TiaCAD language strongest
 
 Research of 2026-12-10, judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
-**Status: recommendation, not yet accepted.** It would change the order in
+**Status: recommendation, not yet accepted.** Steps A and B were done the same day (see "Path"). It would change the order in
 [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20.2 and
 [LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md).
 
@@ -82,16 +82,21 @@ plate (1 edge), bore entry (2: both ends), L bracket inside corner (1), boss on 
 horizontal boss into a wall (1), hole rims (2). The first version also took the bracket's outer
 flush corner; the "edge of both" rule fixed it.
 
-**Not tested:** tangent junctions, curved-through-curved seams, a junction split by a third cut,
-speed on large models. Composing with side words (`where(hub, plate) & top`) is how one rim of a
-bore would be chosen.
+**What the implementation changed.** "Lies on both surfaces" was wrong on the production tray: the
+shelf's top is coplanar with the box's top, so the digit outlines matched. The shipped rule probes
+eight points 0.01 mm around the edge: the inside of `a` and of `b` must both change there and must
+not coincide. That removes shared faces and flush corners, makes the order irrelevant, and lets
+either piece be the joined result. It now handles a pipe tee's saddle seam, a seam split by a slot,
+and a sphere sunk into a plate. Speed: 41 digit-rim edges of the tray in 0.43 s once the solid
+classifier is built once per piece (5.6 s rebuilding it per point). Not reached: a cut's inner
+corners, which lie on the cutter alone.
 
 ## Path
 
 | Step | Work | Done when |
 |---|---|---|
-| A | Line numbers on kernel failures, `ring()` about any side word, honest hints | The three stress-test failures read correctly |
-| B | `where(a, b)` edge selector | The flange and bracket are written as intended; untested cases above have goldens |
+| A | Line numbers on kernel failures, `ring()` about any side word, honest hints | The three stress-test failures read correctly. *Done 2026-12-10 (TCAD-46, TCAD-47).* |
+| B | `where(a, b)` edge selector | The flange and bracket are written as intended; untested cases above have goldens. *Done 2026-12-10: spec section 10, golden `language_prototype/v2/flange.tiacad`, tests in `test_front_end.py`.* |
 | C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check |
 | D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success |
 | E | Resume migration: retire the demos, convert only what a test or a user needs | YAML parser deleted |

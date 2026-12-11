@@ -1,0 +1,24 @@
+"""Pipe flange: the hub blended into the plate, the bore's top entry chamfered, four bolt holes.
+where(a, b) picks the edges where two pieces meet, so neither rounding touches any other edge."""
+plate_d = 80
+plate_t = 8
+hub_d = 36
+hub_h = 20
+bore_d = 24
+blend_r = 3
+entry = 1
+bolt_d = 6.5
+pcd = 60            # bolt circle diameter
+
+plate = cylinder(d=plate_d, length=plate_t)
+hub   = cylinder(d=hub_d, length=hub_h, start=plate.top.center)
+body  = fillet(plate + hub, r=blend_r, edges=where(hub, plate))      # only the hub-to-plate seam
+bore  = cylinder(d=bore_d, length=plate_t + hub_h, start=plate.bottom.center)
+bored = chamfer(body - bore, d=entry, edges=where(bore, body) & top)  # the top end of the bore only
+holes = ring(cylinder(d=bolt_d, length=plate_t, start=[pcd / 2, 0, plate.bottom]), count=4)
+flange = bored - holes
+
+expect(body, volume=60796.476)               # plate + hub 60,569.9 plus the blend
+expect(bored, volume=48090.829)              # one 1 mm chamfer: 38.8 mm^3 of the bore's two ends
+expect(flange, bbox=[80, 80, 28], solids=1)
+export(flange)

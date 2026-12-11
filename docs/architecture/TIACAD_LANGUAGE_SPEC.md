@@ -199,7 +199,7 @@ solid, so the ±1 fudges of the YAML models go and `check` is to report membrane
 | `turn(p, toward=left/right, by=, about=)` | spin about the vertical; the front turns toward that side *(implemented)* |
 | `mirror(p, x= or y= or z=value)` | the reflection only, across the plane x = value (or y, z). Keep both with `p + mirror(p, x=...)` *(implemented)* |
 | `row(p, count=, spacing=, toward=right)` | `count` copies in a straight row *(implemented)* |
-| `ring(p, count=, center=)` | `count` copies evenly around a vertical axis *(implemented)* |
+| `ring(p, count=, center=, along=top)` | `count` copies evenly around an axis through `center` pointing toward a side word: vertical by default, `along=back` for a wheel whose axle runs front to back *(implemented)* |
 | `copies(p, offsets=[point, ...])` | one copy moved by each offset *(implemented)* |
 
 `place()` writes sides with the same words that read them. The common relations are one line each:
@@ -346,12 +346,21 @@ primitives (`top` is a side word, so it cannot be the mark's name).
 | `vertical` | edges parallel to the vertical |
 | `parallel(X)` | edges parallel to a world axis |
 | `circles` | circular edges |
-| `a & b` | edges matching both, e.g. `circles & top` |
+| `where(a, b)` | edges where two pieces meet: the seam of a join (`where(hub, plate)`) or the rim of a cut (`where(bore, body)`) |
+| `a & b` | edges matching both, e.g. `circles & top`, `where(bore, body) & top` |
 
 *(implemented)* A selector that matches no edges is an error, and so is a piece passed where a
-selector is expected (a piece named `top` used as `edges=top`). These cover every edge choice in the
-current examples. A point-based selector (`near(point, r)`, TCAD-FIN-1) is the first addition if a
-model needs one.
+selector is expected (a piece named `top` used as `edges=top`).
+
+**`where(a, b)` names an edge by the pieces that make it**, so a fillet says what it rounds instead
+of which way the edge faces: `fillet(plate + hub, r=3, edges=where(hub, plate))` blends the hub into
+the plate and touches no other edge. An edge qualifies when, just around it, the inside of `a` and
+the inside of `b` both change and do not coincide. So the order does not matter, either piece may be
+the joined result (`where(bore, bored)` is the same rim as `where(bore, body)`), and edges the two
+pieces share are left out: a flush outer corner, or a label cut into a face they have in common.
+Tested on straight, circular and saddle seams (a pipe tee), a seam split by a later cut, and a
+sphere sunk into a plate. A cut's inner corners (the vertical edges inside a notch) lie on the
+cutter alone, so `where()` does not reach them; that waits for a model that needs it.
 
 ## 11. Components
 
@@ -451,7 +460,13 @@ n14_old_rotate.tiacad:1: unknown function 'rotate'; write tilt(p, toward=back, b
 n16_feature_on_tilted_side.tiacad:3: drill(): this piece has no flat face on its top side (is it tilted or rounded there?); make the feature before tilting, or place it with a mark
 n19_point_off_the_side.tiacad:2: the point [0.0, 0.0, 0.0] is not on this top side (z = 15); use the side itself as the z coordinate (piece.top)
 n20_expect_unknown_key.tiacad:2: expect() has no ['z1']; did you mean 'top'?; it takes [...]
+m.tiacad:2: fillet: the geometry kernel could not do this (BRep_API: command not done); r may be larger than a face next to one of these edges allows, ...; try a smaller r, or fewer edges (edges=where(a, b), edges=top)
 ```
+
+A failure inside the geometry kernel names the line and the call, and says what usually causes it
+for that call (`fillet`, `chamfer`, `shell`, `offset`, `loft`, `sweep`, `revolve`, the joins).
+A keyword hint names a keyword the function takes: `ring(axis=)` answers `along=`, `row(axis=)`
+answers `toward=`.
 
 Words an agent brings from version 1, OpenSCAD or CadQuery (`size=`, `.z1`, `rotate`, `translate`,
 `difference`, `cube`, `linear_extrude`, `face`, `flush`, ...) each answer with the form to write.
