@@ -13,8 +13,9 @@ beth_weight: 2.0
 
 # TiaCAD language specification
 
-**Status: draft, partly implemented (2026-12-07).** `tiacad` reads language files through
-`tiacad_core/language/` (phases 1-2 of section 20); YAML still works, and
+**Status: implemented and in production use; YAML migration paused (2026-12-10).** `tiacad` reads
+language files through `tiacad_core/language/` (phases 0 to 3 of section 20 are done; phase 5 is
+paused behind an evaluation against build123d, section 20.2); YAML still works, and
 [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes it. **What the language is for, who it
 serves and how features are judged: [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md); read it
 first.** The vocabulary in sections 5 to 10 and 13 is version 2 (side words, labelled sizes,
@@ -179,8 +180,9 @@ Version 1's `.x0 .x1 .y0 .y1 .z0 .z1 .w .l .h` answer with the side word to writ
 
 *(implemented)* Joins read left to right: `a - b + c` is `(a - b) + c`. **`&` binds more tightly than
 `+` and `-`** (Python's precedence), so write `a - (b & c)` with parentheses whenever `&` is mixed
-with other operators. `tiacad check` warns when a subtract removes all of a piece that an earlier
-`+` in the same expression added (TCAD-30).
+with other operators. `tiacad describe` reports each join step, including a cutter that removes
+nothing and an addition that adds nothing; a warning in `check` when a subtract removes all of a
+piece that an earlier `+` in the same expression added is not built yet (TCAD-30).
 
 Joins of pieces that only touch (share a face) fuse into one solid; no overlap allowance is needed.
 **Cutters are written flush; nothing overshoots by a millimetre.** OCCT cuts exactly flush faces

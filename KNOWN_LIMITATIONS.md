@@ -1002,6 +1002,9 @@ Each waits for a real model that needs it (TCAD-53; the rule is in
   piece before the join.
 - Feature checks cover holes and outward cylinders (`holes_in`, `cylinders_in`); there is no check
   for slots, pockets or bosses of other shapes. Workaround: `bbox=`/side checks on the cutter piece.
+- No check states a fillet, and `describe` does not list one: an inside round is a concave partial
+  cylinder, neither a hole nor an outward cylinder. Workaround: an exact `volume=` (an R5 fillet 60
+  long is 1.07% of the bracket in `eval/silent_failure_bench/models/T3-bracket-fillet.tiacad`).
 - `expect(..., tol=)` is a length; there is no relative volume tolerance (decision: TCAD-54).
 - `sweep` follows polylines only, so a bent arm is mitred, not curved.
 - Outlines cannot be computed (an involute gear's teeth are typed as points). The intended answer

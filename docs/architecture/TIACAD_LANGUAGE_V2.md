@@ -453,6 +453,10 @@ been written in version 2; a sweep, a hull and the small guitar-hanger assembly 
 - **`mirror`, `cx/cy/cz` and named-plane 2D points are kept on purpose.** The errors version 2
   removes are signs and slot order, and none of these has either: `x=` names a plane's position.
 
+Gaps in what the language can say, found after version 2 (edges inside a cut, fillet and slot
+checks, curved sweeps, computed outlines), are in
+[KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md) section 24 and TCAD-53.
+
 ## Related
 
 - [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md): what the language is for; how this was judged

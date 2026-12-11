@@ -20,6 +20,8 @@ tags:
 > choosing by file content. Why and for whom: [docs/architecture/TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md);
 > syntax and plan: [docs/architecture/TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md). The production
 > sticker tray is written in it; `tiacad convert` moves YAML models over ([docs/architecture/LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md)).
+> Migrating the remaining YAML models waits on a measured comparison with build123d
+> ([eval/silent_failure_bench/PROTOCOL.md](eval/silent_failure_bench/PROTOCOL.md)).
 
 **Version:** 3.1.2 (+maintenance commits)
 **Status:** Stable, extensively tested, Apache 2.0 licensed

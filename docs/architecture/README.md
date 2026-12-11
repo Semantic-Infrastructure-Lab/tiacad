@@ -39,7 +39,7 @@ a component (`place(bolt, bolt.base, to=bracket.hole_top)`), with contracts, rel
 assembly checks in the file. Section 20 is the phased implementation plan. Read before any work on
 the language or the converter.
 
-**[LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md)** (phase 5, in progress)
+**[LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md)** (phase 5, paused until the build123d evaluation)
 
 Moving the 149 YAML models to the language: which can be converted mechanically and which are
 retired or rewritten by hand, the converter's mapping (`tiacad convert`), acceptance by zero
@@ -49,7 +49,7 @@ and the decisions still open.
 **[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md)** (adopted 2026-12-10: evaluate before migrating more)
 
 What would make the language strongest: outside evidence on agent-written CAD, a stress test of
-eight printable parts, a prototyped `where(a, b)` edge selector, and a proposed order of work.
+eight printable parts, `where(a, b)` and feature checks (both built), the adopted order of work, and what the evaluation needed before it could run fairly.
 
 **[TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md)** (accepted, implemented)
 

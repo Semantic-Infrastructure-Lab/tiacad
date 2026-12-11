@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-10 (language: edges where pieces meet, feature checks, an evaluation harness)
+
+`edges=where(a, b)` picks the seam where two pieces meet (`fillet(plate + hub, r=3, edges=where(hub, plate))`).
+`expect(holes_in(p, d=, count=, at=, through=, depth=, open=))` and `expect(cylinders_in(...))` check
+features on the finished solid; a sealed void fails the default checks; kernel failures name the
+line. `eval/silent_failure_bench/` runs a published CAD benchmark against build123d (PROTOCOL.md).
+
 ### Changed - 2026-12-07 (the sticker tray is written in the TiaCAD language, TCAD-38 phase 3)
 
 `examples/sticker_drawer/sticker_tray_numbered.tiacad` replaces `sticker_tray_rim.yaml` and
