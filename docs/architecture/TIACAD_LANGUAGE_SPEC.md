@@ -671,7 +671,7 @@ Each phase ends with the full test suite green and the sticker-tray production p
    statements become a list in `doc.expect`; `testing/contracts.py` checks piece entries with the
    YAML engine's code and measures relations in the evaluator. `build`, `render`, `info`, `check`
    and `verify` work on language files; 31 front-end tests, 2499 in all.
-   **Still open:** one 3MF holding several `export()`s, the assembly touch/overlap report in `check`,
+   **Still open (TCAD-50):** one 3MF holding several `export()`s, the assembly touch/overlap report in `check`,
    the generated reference from the function table, and the debug bundle and differential tester for
    language files.
    *Version 2 vocabulary ported 2026-12-07 (TCAD-40):* `evaluator.py` now speaks sections 5 to 10
@@ -698,7 +698,7 @@ Each phase ends with the full test suite green and the sticker-tray production p
    Phases 4 to 7 are judged then, on how the language holds up in use: if it does, finish the
    migration and delete YAML (one way to say each thing); if it doesn't, the cost so far is a front
    end and a seam, and YAML still works.
-4. **Incremental build.** Build `watch`, `debug` and the build cache on the AST graph: an edit
+4. **Incremental build** (TCAD-51). Build `watch`, `debug` and the build cache on the AST graph: an edit
    rebuilds the changed name and the names downstream of it.
 5. **Converter and migration.** *Started 2026-12-08 (Scott's go after phase 3): census, converter design, acceptance and order in [LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md); acceptance tool `scripts/compare_models.py`.* A converter handles the mechanical majority (parameters, primitives,
    booleans, translates, patterns, sketches); the anchor, constraint and `align_to_face` demos and
@@ -706,10 +706,15 @@ Each phase ends with the full test suite green and the sticker-tray production p
    accepted by the comparison harness: same volume and bbox as today, and its contracts pass. Then
    the 35 test files with inline YAML (`test_parser/` mostly retires with the parser; the rest are
    rewritten), and goldens are regenerated only where TCAD-37 changes geometry.
+   **Paused 2026-12-10 behind an evaluation gate.** Scott adopted the order in
+   [LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md): fresh agents
+   write the silent-failure benchmark in TiaCAD and in build123d first (preparation TCAD-49, run
+   TCAD-48). If TiaCAD is not at least level on silent failures, stop adding vocabulary and find out
+   why before migrating further; YAML still works meanwhile. The converter (TCAD-44) is held until then.
 6. **Remove YAML.** Delete `parser/`, the YAML branch of `load_model`, `tiacad-schema.json` and
    `utils/yaml_context.py`. Keep a one-release `tiacad convert` command for anyone with private YAML
    models.
-7. **Docs.** This spec becomes `docs/user/LANGUAGE_REFERENCE.md`, generated in part from the function
+7. **Docs** (TCAD-52). This spec becomes `docs/user/LANGUAGE_REFERENCE.md`, generated in part from the function
    table, replacing YAML_REFERENCE. Rewrite TUTORIAL, EXAMPLES_GUIDE and GLOSSARY, and update the
    project card's syntax traps (most of them disappear).
 

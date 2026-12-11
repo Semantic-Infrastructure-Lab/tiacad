@@ -117,6 +117,9 @@ reference translates (with the `face_front` = `back` mapping), imports, appearan
 `tol=` is a length only. Dropping them loosens those checks. Options: a `volume_tol=` keyword (one
 more check word), or convert the copied `volume=` numbers to relations and bbox where the model has
 something better to say. Recommendation: `volume_tol=`, since the numbers are already literal.
+A second case appeared on 2026-12-10: the silent-failure benchmark states volumes as ±8% ranges,
+which a model's own checks cannot say ([eval/silent_failure_bench/](../../eval/silent_failure_bench/README.md)).
+Decision: TCAD-54.
 
 ### Decision needed: multi-axis moves of a compound piece
 
@@ -145,9 +148,14 @@ goldens are rekeyed to the new paths, not regenerated, unless TCAD-37 changes th
 
 ## Order
 
+**Paused 2026-12-10:** nothing below resumes until the evaluation in
+[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md) step D has run
+(preparation TCAD-49, run TCAD-48) and its decision rule says go on. Converting models makes no new
+model possible; measuring the language comes first. TCAD-44 is held meanwhile.
+
 1. Converter for the mechanical bucket, accepted file by file with `compare_models.py`; start with
    `tiacad_core/stdlib/` and `examples/components/` so the imports bucket can follow.
 2. The imports and face-reference buckets.
-3. The hand bucket: retire the feature demos (Scott to confirm), rewrite the real parts.
+3. The hand bucket: retire the feature demos (Scott to confirm, TCAD-45), rewrite the real parts.
 4. The YAML-reading code above, then the 35 test files with inline YAML.
 5. Phase 6: delete `parser/`, the YAML branch of `load_model`, the schema; keep `tiacad convert` one release.

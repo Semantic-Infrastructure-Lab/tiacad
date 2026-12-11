@@ -13,9 +13,10 @@ beth_topics:
 # What would make the TiaCAD language strongest
 
 Research of 2026-12-10, judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
-**Status: recommendation, not yet accepted.** Steps A and B, and the holes half of C, were done the same day (see "Path"). It would change the order in
-[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20.2 and
-[LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md).
+**Status: the order is adopted (Scott, 2026-12-10).** Steps A to C are done (see "Path"); D, the
+evaluation, comes before more migration. [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section
+20.2 and [LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md) carry this gate. Before D can run it needs
+the preparation listed under "Before D runs" (TCAD-49, then the run itself, TCAD-48).
 
 ## Recommendation
 
@@ -98,7 +99,7 @@ corners, which lie on the cutter alone.
 | A | Line numbers on kernel failures, `ring()` about any side word, honest hints | The three stress-test failures read correctly. *Done 2026-12-10 (TCAD-46, TCAD-47).* |
 | B | `where(a, b)` edge selector | The flange and bracket are written as intended; untested cases above have goldens. *Done 2026-12-10: spec section 10, golden `language_prototype/v2/flange.tiacad`, tests in `test_front_end.py`.* |
 | C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check. *Done 2026-12-10: `holes_in(d=, count=, at=, through=, depth=, open=, along=)`, `cylinders_in(d=, length=, count=, at=, along=)`, holes and rounds in `describe`, a closed-void default check; JSON already existed (`tiacad verify --json`). The benchmark's 13 tasks are written in TiaCAD in [eval/silent_failure_bench/](../../eval/silent_failure_bench/README.md): 122/122 of its checks pass. Not expressible in a model's own checks: its ±8% volume ranges and its mass-centre offsets.* |
-| D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success. *Ready to run: tasks, grader and a hand-written baseline are in `eval/silent_failure_bench/`; needs Scott's approval of model and budget.* |
+| D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success. *Tasks, a TiaCAD-only grader and a hand-written baseline are in `eval/silent_failure_bench/`. Not yet runnable: see "Before D runs" (TCAD-49); then Scott's approval of model and budget (TCAD-48).* |
 | E | Resume migration: retire the demos, convert only what a test or a user needs | YAML parser deleted |
 
 **What writing the benchmark showed (2026-12-10).** The counterbore task exposed that `holes_in`
@@ -111,7 +112,30 @@ would be tested.
 
 **Decision rule for D:** if TiaCAD is not at least level with build123d on silent failures, stop
 adding vocabulary and find out why before migrating further. D costs model usage, so it needs a
-budget first. The benchmark repository has not been inspected yet.
+budget first. The benchmark's task files were copied unchanged; its code and reference solutions
+were not.
+
+### Before D runs (TCAD-49)
+
+A review on 2026-12-10 found D neither runnable nor fair as set up. Each item below is done before
+any agent runs; none of them costs model usage.
+
+1. **One grader for both sides.** `scripts/grade_silent_failure_bench.py` loads `.tiacad` files only.
+   Both sides export STEP, and the same code measures both.
+2. **A neutral measurement.** Holes and cylinders are found with `tiacad_core.language.features`,
+   the code a TiaCAD agent checks itself with, so an error in it would be shared by the agent and
+   the grader. Check it against the benchmark's own extractor on its reference solutions, or use
+   that extractor.
+3. **build123d installed** in its own environment, with the same build, measure and describe tools
+   the TiaCAD side gets.
+4. **Equal starting points for the edit tasks.** `T4-bushing-bore-edit` and `T4-flange-8bolt-edit`
+   start from build123d code; the TiaCAD side gets an equivalent starting model.
+5. **The agent's claim is recorded.** A silent failure is a claimed success that the grader fails,
+   so the brief asks for an explicit final claim.
+6. **Tasks that test placement.** The 13 tasks are turned and drilled parts. Add 3 to 5 (an
+   enclosure and lid, a bracket filleted after a join) with checks written before either side runs.
+7. **The threshold is fixed in advance.** At 13 tasks x 3 runs, one or two failures either way is
+   noise; say what difference counts before seeing results.
 
 Still deliberately out: loops, user functions, a constraint solver. For computed shapes such as
 gears, a vetted `std/` component is the better answer than programming in model files, once a real

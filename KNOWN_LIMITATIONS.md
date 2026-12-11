@@ -989,6 +989,24 @@ sweep). An operation's own `color`/`material`/`appearance` now overrides what it
 Tests: `test_known_keys.py` (including "every shipped model uses only known keys"),
 `test_sketch_plane_mapping.py::test_engraved_text_example_cuts_the_top_face`.
 
+### 24. The TiaCAD language (`.tiacad` text files): what it cannot say yet
+
+Found by the stress test in
+[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md)
+and by writing the silent-failure benchmark ([eval/silent_failure_bench/](eval/silent_failure_bench/README.md)).
+Each waits for a real model that needs it (TCAD-53; the rule is in
+[TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md)):
+
+- `edges=where(a, b)` finds the seam where two pieces meet, but not a cut's inner corners (edges
+  that lie on the cutter alone). Workaround: an edge word (`edges=circles`, side words) on the
+  piece before the join.
+- Feature checks cover holes and outward cylinders (`holes_in`, `cylinders_in`); there is no check
+  for slots, pockets or bosses of other shapes. Workaround: `bbox=`/side checks on the cutter piece.
+- `expect(..., tol=)` is a length; there is no relative volume tolerance (decision: TCAD-54).
+- `sweep` follows polylines only, so a bent arm is mitred, not curved.
+- Outlines cannot be computed (an involute gear's teeth are typed as points). The intended answer
+  is a vetted `std/` component, not loops in model files.
+
 ---
 
 ## How This Document Works

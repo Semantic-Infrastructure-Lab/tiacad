@@ -1,17 +1,23 @@
 # TiaCAD Roadmap
 
-**Last Updated:** 2026-07-19
+**Last Updated:** 2026-12-10
 **Current Version:** v3.1.2
 
 ---
 
-## Current Focus (Q3 2026)
+## Current Focus (Dec 2026): the TiaCAD language
 
-**Status:** 🟡 **Maintenance mode** — the Q4 2026 headline milestone (Constraint
-Solver) shipped early; no new feature work is queued. Remaining open items are
-backlog/low with no forcing use case (`tt list`) — see BACKLOG.md.
+**Status:** 🟢 **Active** on the language; the YAML format is otherwise in maintenance (no new YAML
+features). The tasks: `tt list --tag language`.
 
-**In progress (Dec 2026):** replace the YAML format with a small text language of named pieces
+**Next:** measure the language before migrating more models. Fresh agents write the silent-failure
+benchmark in TiaCAD and in build123d, graded the same way (preparation TCAD-49, run TCAD-48); the
+reasoning and decision rule are in
+[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md).
+Migration of the YAML models ([LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md))
+waits on that result.
+
+**The language:** replace the YAML format with a small text language of named pieces
 joined by `+ - &`, placed by relationship and by marks (named points that travel with a reusable
 part), with contracts in the file. Goals and intended users (agents write, humans review):
 [TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md). Spec and phased plan
@@ -20,7 +26,7 @@ vocabulary is as it is: [TIACAD_LANGUAGE_V2.md](docs/architecture/TIACAD_LANGUAG
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](docs/architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md).
 Status and next phase: `tt show TCAD-38`.
 
-**Completed this quarter (Q3, in progress):**
+**Completed Q3 2026:**
 - ✅ Constraint Solver — flush/offset/coaxial/tangent shipped 2026-07-19, plus
   contradiction validation, DAG/incremental-rebuild integration, watch-mode fix,
   and the flush/offset arbitrary-rotation fix (`TCAD-CON-1` through `TCAD-CON-11`)

@@ -36,7 +36,7 @@ to 10 lines of geometry. **What this is not:** these were written by the session
 language's hole and cylinder checks, with the benchmark's checks in view, so it shows the tasks can
 be expressed and checked, not that an agent writes them correctly. The L-bracket's wall side was
 chosen after seeing the grader (the spec allows either long edge; first written on the back edge, it
-failed `com_y`). The fresh-agent comparison is the measurement.
+failed `com_y`). The fresh-agent comparison is the measurement. Its grader reads `.tiacad` files only; what the comparison needs first is in the research doc, "Before D runs" (TCAD-49).
 
 What the models' own checks could not say: the benchmark's ±8% volume ranges (the language's `tol=`
 is a length; the models state exact volumes worked out by hand instead) and its mass-centre offsets
