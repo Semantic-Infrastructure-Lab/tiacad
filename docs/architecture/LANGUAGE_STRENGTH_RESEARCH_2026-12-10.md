@@ -1,0 +1,105 @@
+---
+title: "What would make the TiaCAD language strongest: outside evidence, stress test, recommended path"
+type: analysis
+beth_topics:
+  - tiacad
+  - tiacad-language
+  - edge-selection
+  - agent-ergonomics
+  - text-to-cad
+  - benchmark
+---
+
+# What would make the TiaCAD language strongest
+
+Research of 2026-12-10, judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
+**Status: recommendation, not yet accepted.** It would change the order in
+[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20.2 and
+[LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md).
+
+## Recommendation
+
+Keep the language. The next gains are not more vocabulary or finishing the YAML migration. They are,
+in order:
+
+1. **Say which edge or face you mean after a join**, using piece names.
+2. **Check features, not only boxes and volumes** (a hole of this size, here, going through).
+3. **Fix the places it fails quietly or unhelpfully** (section "Stress test").
+4. **Measure it against build123d** with fresh agents. Until then "stronger" is a belief.
+
+Converting old demos moves down: it makes no new model possible.
+
+## Outside evidence
+
+| Finding | Source | How far to trust it |
+|---|---|---|
+| Single-shot agents claimed success on 98% of CAD tasks and were silently wrong on 14.1%. A loop that required measuring before claiming cut that to 3.2%. An ablation credits the *claim contract*, not the extra feedback. | [Done Is Not Correct, arXiv 2611.10063](https://arxiv.org/abs/2611.10063) (Nov 2026) | Preprint, 13 tasks, 4 models. Code and tasks released. |
+| A relational DSL the model had never seen (AIDL: named references, hierarchy, a constraint solver) matched or beat OpenSCAD, which it was trained on, few-shot. | [AIDL, arXiv 2502.09819](https://arxiv.org/abs/2502.09819) (2025) | Visual judging, mostly 2D, older models. |
+| On CADGenBench the same model scores far higher with measuring tools (36% to 60% on generation), and as of 2026-10-30 every top-10 entry naming its tool used build123d. | [Forgent3D comparison](https://www.forgent3d.com/en/blog/ai-cad-languages), [CADGenBench](https://github.com/huggingface/cadgenbench) | Vendor article built on build123d; leaderboard figures not checked first-hand. |
+| About 64% of "successful" CAD edits silently break other features (BenchCAD). | Quoted in the same article | Second-hand; paper not read. |
+| Referring to existing faces and edges is where code CAD goes wrong most. KCL uses author-chosen tags; FeatureScript queries by "which step made it". | Same article | Judgement, consistent with our own test below. |
+
+Reading: a small relational language is a defensible bet, because what a model has seen decides
+whether the first draft runs, while references and measurement decide whether the part is right.
+It is **not** shown that TiaCAD beats build123d with the same tools.
+
+## Stress test
+
+Eight printable parts written straight from the spec (enclosure and lid, L bracket with gussets,
+scalloped knob, pipe flange, leaning phone stand, vertical wheel, spur gear, wall hook).
+
+**Held up:** labelled sides, joins, `drill`, `mirror`, `copies`, `describe` (it flagged the wheel's
+floating hub), and most error messages.
+
+| Gap | What happened |
+|---|---|
+| Edges can only be picked by bounding-box side or kind | The flange's hub-to-plate fillet cannot be said: `edges=circles` rounds every circle. The bore's entry chamfer cannot be picked alone. |
+| Kernel failures have no line and no fix | `fillet(solid, r=3, edges=parallel(X))` stops with `BRep_API: command not done`. The failing name was not even used by the export. |
+| `ring()` only turns about the vertical | A wheel with a horizontal axle built "successfully" with its spokes in the wrong plane. |
+| The hint for that loops | `ring(axis=Y)` says "write along=", and `ring(along=back)` says `ring()` has no `along`. |
+| No feature checks | `expect` has volume, bbox, sides, solids, thickness and relations. It cannot say "four 6.5 mm holes on a 60 mm circle". |
+| `sweep` follows polylines only | The hook's arm is mitred where it should bend. |
+| Computed outlines cannot be written | Gear tooth points were typed by hand; there is no way to compute an involute. |
+| `describe` speaks only in bounding-box sides | A counterbore open on the base's top reads "inside the part (reaches no side)". |
+
+## Edges where two pieces meet (prototyped)
+
+Every piece already has a name, so the natural words are `fillet(p, r=3, edges=where(hub, plate))`.
+No tags are written and no OCCT history is needed: take the result's edges that lie on the surfaces
+of both pieces, and drop those that are already an edge of both (a flush outer corner).
+
+```python
+def meeting(result, a, b):
+    for e in result.Edges():
+        on_both = all(on_surface(e.positionAt(t), a) and on_surface(e.positionAt(t), b)
+                      for t in (0.13, 0.5, 0.87))
+        if on_both and not (on_edge_of(a, e) and on_edge_of(b, e)):
+            yield e
+```
+
+All six cases picked the intended edges and filleted or chamfered to a valid solid: flange hub to
+plate (1 edge), bore entry (2: both ends), L bracket inside corner (1), boss on a plate (1),
+horizontal boss into a wall (1), hole rims (2). The first version also took the bracket's outer
+flush corner; the "edge of both" rule fixed it.
+
+**Not tested:** tangent junctions, curved-through-curved seams, a junction split by a third cut,
+speed on large models. Composing with side words (`where(hub, plate) & top`) is how one rim of a
+bore would be chosen.
+
+## Path
+
+| Step | Work | Done when |
+|---|---|---|
+| A | Line numbers on kernel failures, `ring()` about any side word, honest hints | The three stress-test failures read correctly |
+| B | `where(a, b)` edge selector | The flange and bracket are written as intended; untested cases above have goldens |
+| C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check |
+| D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success |
+| E | Resume migration: retire the demos, convert only what a test or a user needs | YAML parser deleted |
+
+**Decision rule for D:** if TiaCAD is not at least level with build123d on silent failures, stop
+adding vocabulary and find out why before migrating further. D costs model usage, so it needs a
+budget first. The benchmark repository has not been inspected yet.
+
+Still deliberately out: loops, user functions, a constraint solver. For computed shapes such as
+gears, a vetted `std/` component is the better answer than programming in model files, once a real
+part needs one.

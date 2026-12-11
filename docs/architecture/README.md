@@ -46,6 +46,11 @@ retired or rewritten by hand, the converter's mapping (`tiacad convert`), accept
 symmetric-difference volume (`scripts/compare_models.py`), coverage (`scripts/convert_corpus.py`)
 and the decisions still open.
 
+**[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md)** (recommendation, not yet accepted)
+
+What would make the language strongest: outside evidence on agent-written CAD, a stress test of
+eight printable parts, a prototyped `where(a, b)` edge selector, and a proposed order of work.
+
 **[TIACAD_LANGUAGE_V2.md](TIACAD_LANGUAGE_V2.md)** (accepted, implemented)
 
 Why the language's vocabulary is the way it is: six side words (front is -Y), labelled sizes
