@@ -1968,9 +1968,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-11T00:48:49Z'
+updated: '2026-12-11T04:25:41Z'
 session: micepebi-1204
-notes_next: 39
+notes_next: 40
 ```
 
 Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine walls. Next: (1) print tray 50 (3 bottom layers, ramp top 4; on the USB stick) and judge the bottom. (2) If good, slice 51-62 as a 12-tray plate with bottom_shell_layers=3; if not, keep 4. No prime tower, no custom purge line. Commands and results: docs/developer/PRINTERS.md.
@@ -2015,6 +2015,7 @@ Trays 1-48 are done; tray 49 (rim design, black, 0.8 nozzle) printed with fine w
 - [#36 2026-12-09T19:48:08Z session:rainy-isobar-1208] 2026-12-09: 68-82 looked fine (Scott); file removed from the stick, which now holds only the 83-97 inlay084 plate. Stick unmounted.
 - [#37 2026-12-10T06:34:22Z session:rainy-isobar-1208] 2026-12-09: 83-97 (inlay 0.84, white last) came out great (Scott); 0.84 is the standard. 98-112 sliced the same way (--first 98 --count 15 --center-on-bed ... --set inlay=0.84, tag rim465_08black_bot3_inlay084_15c): 10h25m, 419 g black + 0.6 g white, walls OK, 4.0 mm from purge line, last tool T1. On the stick as trays_098-112_15PLATE_RIM_BLACK_slot3_08_bot3_inlay084.gcode (cmp OK); 83-97 file removed from the stick. Next: 113-127.
 - [#38 2026-12-11T00:48:49Z session:rainy-isobar-1208] 2026-12-10: 98-112 looks good (Scott). 113-127 sliced the same way (inlay 0.84, tag rim465_08black_bot3_inlay084_15c): 10h25m, 419 g black + 0.6 g white, walls OK, 4.0 mm from purge line, last tool T1. On the stick as trays_113-127_15PLATE_RIM_BLACK_slot3_08_bot3_inlay084.gcode (cmp OK); 98-112 file removed; stick unmounted. Next: 128-142, then 143-150 if 150 stays the goal.
+- [#39 2026-12-11T04:25:41Z session:rainy-isobar-1208] 2026-12-10: 98-112 looks good (Scott). 113-127 on the stick (cmp OK), unmounted; result pending. Current plate command in PRINTERS.md 'Where things stand'.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
@@ -2487,9 +2488,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-08T22:27:14Z'
+updated: '2026-12-11T04:25:41Z'
 session: immortal-gargoyle-1207
-notes_next: 11
+notes_next: 12
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2504,6 +2505,7 @@ notes_next: 11
 - [#8 2026-12-08T06:14:43Z session:spectral-fate-1207] Version 2 vocabulary ported (TCAD-40 done 2026-12-07). Phase 3 (tray model in the language, tray_batch.py interface -p sticker_tray / -p number_inlay / --set number=N) is unblocked.
 - [#9 2026-12-08T06:40:02Z session:spectral-fate-1207] Phase 3 done 2026-12-07 (spectral-fate-1207, 2564a76): examples/sticker_drawer/sticker_tray_numbered.tiacad is the one tray model and tray_batch.py's default; same solids as sticker_tray_rim.yaml (zero symmetric difference, numbers 1-150, inlay/wall overrides); trays 51-52 re-run: same STL volume/bbox and 55.85 g, slicer estimate +41 s from digit-wall triangulation. Both YAML trays and v2/rim_tray.tiacad deleted. Determinism/embedded-contract gates now load language files. Next: the decision gate (spec 20.2) before phases 4-7; phase-2 tail TCAD-41/42, multi-export 3MF.
 - [#10 2026-12-08T22:27:14Z session:spectral-fate-1207] Phase 5 started 2026-12-08 (spectral-fate-1207), Scott's go: census and plan in docs/architecture/LANGUAGE_MIGRATION.md (149 YAML models: 114 mechanical, 5 imports, 5 face refs, 25 hand); acceptance tool scripts/compare_models.py; converter v0 (TCAD-44) accepts 31/140 buildable. Also this session: tiacad describe (TCAD-41), default export checks (TCAD-42). Decisions open for Scott: volume_tol=, retire feature demos (TCAD-45), multi-axis move.
+- [#11 2026-12-11T04:25:41Z session:rainy-isobar-1208] 2026-12-10 (rainy-isobar-1208): language strengthened rather than migration advanced: where(a, b) edge selector, holes_in()/cylinders_in() feature checks, closed-void default check, kernel errors with line and advice, ring(along=). Benchmark baseline in eval/silent_failure_bench (122/122). Recommended order now in docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md (evaluation TCAD-48 before more migration).
 
 
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
