@@ -2489,9 +2489,9 @@ status: in_progress
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-11T05:06:18Z'
+updated: '2026-12-11T07:30:22Z'
 session: immortal-gargoyle-1207
-notes_next: 13
+notes_next: 14
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2508,6 +2508,7 @@ notes_next: 13
 - [#10 2026-12-08T22:27:14Z session:spectral-fate-1207] Phase 5 started 2026-12-08 (spectral-fate-1207), Scott's go: census and plan in docs/architecture/LANGUAGE_MIGRATION.md (149 YAML models: 114 mechanical, 5 imports, 5 face refs, 25 hand); acceptance tool scripts/compare_models.py; converter v0 (TCAD-44) accepts 31/140 buildable. Also this session: tiacad describe (TCAD-41), default export checks (TCAD-42). Decisions open for Scott: volume_tol=, retire feature demos (TCAD-45), multi-axis move.
 - [#11 2026-12-11T04:25:41Z session:rainy-isobar-1208] 2026-12-10 (rainy-isobar-1208): language strengthened rather than migration advanced: where(a, b) edge selector, holes_in()/cylinders_in() feature checks, closed-void default check, kernel errors with line and advice, ring(along=). Benchmark baseline in eval/silent_failure_bench (122/122). Recommended order now in docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md (evaluation TCAD-48 before more migration).
 - [#12 2026-12-11T05:06:18Z session:rainy-isobar-1208] 2026-12-10 plan review (rainy-isobar-1208): order adopted by Scott, evaluation before more migration. Gate written into spec 20.2 and LANGUAGE_MIGRATION.md; TCAD-44 held. TCAD-48 found not runnable/fair as set up (TiaCAD-only grader, self-shared hole measurement, no build123d, build123d-starting edit tasks, no claim capture, no placement tasks): prep is TCAD-49. Filed the untracked phases: TCAD-50 phase-2 tail, TCAD-51 phase 4, TCAD-52 phase 7, TCAD-53 stress-test gaps, TCAD-54 volume_tol decision.
+- [#13 2026-12-11T07:30:22Z session:rainy-isobar-1208] Status 2026-12-10 (end of rainy-isobar-1208): phases 0-3 done; phase 5 (migration, TCAD-44) held behind the build123d evaluation. Evaluation prepared (TCAD-49 done); the run (TCAD-48) waits on Scott's model choice and spend approval. Open after it: TCAD-50 phase-2 tail, TCAD-51 phase 4, TCAD-52 phase 7 docs, TCAD-53 gaps, TCAD-54 volume_tol, TCAD-45 retire demos.
 
 
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
@@ -2651,8 +2652,9 @@ priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2026-12-11T05:05:12Z'
+updated: '2026-12-11T07:30:31Z'
 session: spectral-fate-1207
+depends_on: [TCAD-48]
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
@@ -2668,18 +2670,21 @@ notes_next: 3
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
 
 ```yaml
-status: backlog
+status: blocked
 priority: medium
+owner: scott
 effort: 1h
 tags: [language, migration]
 created: '2026-12-08T20:34:33Z'
-updated: '2026-12-08T20:34:33Z'
+updated: '2026-12-11T07:30:31Z'
 session: spectral-fate-1207
+depends_on: [TCAD-48]
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-11T07:30:31Z session:rainy-isobar-1208] Needs Scott's confirmation (retire the 20 demos instead of converting them) and is a migration step, so it also waits on the TCAD-48 result.
 
 
 ## TASK-TCAD-46 · Language: ring() turns only about the vertical, and its axis=/along= hints loop
@@ -2728,12 +2733,12 @@ notes_next: 2
 
 ```yaml
 status: blocked
-priority: medium
+priority: high
 owner: scott
-effort: 1d
+effort: 2h
 tags: [language, evaluation]
 created: '2026-12-11T01:57:04Z'
-updated: '2026-12-11T05:47:13Z'
+updated: '2026-12-11T07:30:22Z'
 session: rainy-isobar-1208
 depends_on: [TCAD-49]
 notes_next: 3
@@ -2741,7 +2746,7 @@ notes_next: 3
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-- [#1 2026-12-11T01:57:07Z session:rainy-isobar-1208] Needs Scott's approval of model(s) and budget: fresh sub-agents write the 13 tasks in TiaCAD and in build123d (equal tools: build, measure, describe/verify), graded by scripts/grade_silent_failure_bench.py; silent-failure rate and success per side. Decision rule in docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md.
+- [#1 2026-12-11T01:57:07Z session:rainy-isobar-1208] Method: the benchmark's own harness (vendored in eval/silent_failure_bench/upstream/) runs both arms with the same model, claim contract and measurement; agents are API calls made by run_eval.py, not Claude Code sub-agents. 16 tasks (13 published + 3 placement), single_shot and tool_use, 3 seeds: 96 attempts per arm. Silent-failure and success rates per arm; decision rule in eval/silent_failure_bench/PROTOCOL.md.
 - [#2 2026-12-11T05:47:13Z session:rainy-isobar-1208] 2026-12-10: prep done (TCAD-49). Protocol: eval/silent_failure_bench/PROTOCOL.md. Needs Scott: confirm model (claude-haiku-5-5 proposed: a strong model is at the build123d ceiling on these tasks) and approve the pilot (build123d arm, 1 seed, 32 attempts, cents), then the full run (both arms, 3 seeds, est. about $2 on Haiku 5.5). API key: tia secrets get anthropic:api_key; pip install anthropic into .venv-build123d.
 
 
@@ -2829,8 +2834,9 @@ priority: medium
 effort: 1d
 tags: [language, docs]
 created: '2026-12-11T05:05:07Z'
-updated: '2026-12-11T05:05:07Z'
+updated: '2026-12-11T07:30:31Z'
 session: rainy-isobar-1208
+depends_on: [TCAD-48]
 parent: TCAD-38
 links:
   references:
