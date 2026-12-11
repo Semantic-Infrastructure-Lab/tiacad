@@ -97,6 +97,8 @@ checked against the actual current file layout.*
 | [TIACAD_LANGUAGE_GOALS](architecture/TIACAD_LANGUAGE_GOALS.md) | What the language is for, its users (agents write, humans review), ranked goals, how features are judged | Advanced |
 | [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | Spec of the text language that replaces YAML (implemented through phase 3: the production sticker tray is written in it; migration is phase 5) | Advanced |
 | [LANGUAGE_MIGRATION](architecture/LANGUAGE_MIGRATION.md) | Moving the YAML models to the language: census, converter mapping (`tiacad convert`), acceptance by `scripts/compare_models.py`, order and open decisions | Advanced |
+| [LANGUAGE_STRENGTH_RESEARCH](architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md) | What makes the language strongest: outside evidence, stress test, `where()`, feature checks, the evaluation plan (recommendation) | Advanced |
+| [eval/silent_failure_bench](../eval/silent_failure_bench/README.md) | A published CAD benchmark's 13 tasks written in TiaCAD, with a grader; baseline for the agent evaluation (TCAD-48) | Advanced |
 | [TIACAD_LANGUAGE_V2](architecture/TIACAD_LANGUAGE_V2.md) | Why the vocabulary is as it is (side words, labelled sizes, tilt/turn, drill): rules, measurements, the writer's view and the decisions, all accepted and implemented | Advanced |
 | [LANGUAGE_SIMPLIFICATION_2026-12-07](architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md) | Language review: measured problems, syntax experiment, prototype results | Advanced |
 | [ARCHITECTURE_NEXT_STEPS](architecture/ARCHITECTURE_NEXT_STEPS.md) | Near-term architecture plan | Intermediate |

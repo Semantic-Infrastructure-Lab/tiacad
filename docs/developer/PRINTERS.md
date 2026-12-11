@@ -15,13 +15,14 @@ beth_topics:
 
 Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with its own nozzle, so choosing a color also chooses a nozzle.
 
-### Where things stand (2026-12-08)
+### Where things stand (2026-12-10)
 
 - Numbered trays 1-48 were made in black (one 48-tray drawer). Black filament then ran out.
 - Tray numbering continues at 49, with a goal of about 150. Blue (slot 4, 0.4 nozzle) was used for the first tray 49 attempts; on 2026-12-07 Scott switched tray 49 to black on slot 3 (0.8 nozzle).
 - The rimmed design's 1.0 mm walls are confirmed fine by a print; with no prime tower the white number is acceptable. It is the tray going forward: `examples/sticker_drawer/sticker_tray_numbered.tiacad` (TiaCAD language), which `tray_batch.py` builds by default, so the commands below need no `--model`. It builds the same solid as the retired `sticker_tray_rim.yaml`; a re-run of trays 51-52 from it gave identical STL volumes and bounding boxes and 55.85 g, with the slicer's time estimate 41 s longer (1 h 24 m 43 s against 1 h 24 m 2 s) because the digit pockets' walls are triangulated from the other end.
 - Decided 2026-12-07: no prime tower; 3 bottom layers instead of 4 (ramp top stays at 4), after tray 50 printed fine. The current command is "Same rimmed tray in black" below plus `--process bottom_shell_layers=3`.
-- Trays 49-52 are printed. Trays 53-67 are the first 15-tray plate (3 x 5, `--count 15 --center-on-bed`), printing since 2026-12-08: its first layer did not touch the purge strip. If the plate finishes well, 15 becomes the standard plate; 12 (3 x 4) is the proven fallback.
+- Trays 1-112 are printed and judged good. 15 per plate (3 x 5, `--count 15 --center-on-bed`) is the standard plate since trays 53-67; 12 (3 x 4) is the fallback. Trays 113-127 are sliced and on the USB stick; after them come 128-142, then 143-150 if 150 stays the goal.
+- **Current plate command** (black body on slot 3 with the 0.8 nozzle, white number, 3 bottom layers, number depth 0.84): `env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py --first N --count 15 --center-on-bed --body-slot 3 --body-nozzle 0.8 --set inlay=0.84 --process wall_loops=1 --process outer_wall_line_width=125% --process inner_wall_line_width=125% --process wall_generator=arachne --process bottom_shell_layers=3 --tag rim465_08black_bot3_inlay084_15c` (10 h 25 m, 419 g a plate). Copy `sliced/plate_1.gcode` to the stick as `trays_NNN-MMM_15PLATE_RIM_BLACK_slot3_08_bot3_inlay084.gcode` and `cmp` it.
 - Number depth is 0.84 (3 layers) from tray 83: with an even count (0.56) OrcaSlicer's alternating head order prints the black around the digits after the white in the final layer; an odd count ends on white (checked in the G-code: last tool T1). Pass `--set inlay=0.84` on the 0.8 body nozzle.
 - Next steps are tracked in TCAD-17 (`tt show TCAD-17`).
 
