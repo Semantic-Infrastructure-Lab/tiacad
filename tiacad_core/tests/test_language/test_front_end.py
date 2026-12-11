@@ -6,6 +6,7 @@ of the same model, against the version 1 prototype, or by hand (spec section 18;
 docs/architecture/TIACAD_LANGUAGE_V2.md section 5). negative/ holds models that must fail, each
 with a message that names the fix or a failed expect()."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -367,3 +368,60 @@ def test_kernel_failure_names_the_line_and_what_to_try(tmp_path):
 def test_keyword_hints_name_a_keyword_the_function_takes(tmp_path, text, message):
     with pytest.raises(TiaCADParserError, match=message):
         load_model(write(tmp_path, text))
+
+
+
+def test_closed_void_is_a_default_failure(tmp_path):
+    """A cutter entirely inside the part: valid, one solid, right outside size, and wrong."""
+    p = write(tmp_path, f"b = box(width=20, depth=20, height=20)\nv = b - {CUBE}\nexport(v)\n")
+    (check, message), = _failures(load_model(p))
+    assert check == "void" and "1 closed void" in message
+
+
+# ---- holes_in(): checked from the finished geometry ------------------------------------------------
+
+PLATE = ("plate = box(width=60, depth=40, height=6, left=0, front=0, bottom=0)\n"
+         "part = plate - drill(plate.top, d=4.5, at=[[10, 10, 0], [50, 10, 0]])"
+         " - drill(plate.top, d=8, at=[10, 10, 0], depth=2)\n")
+
+
+def _contract(tmp_path, checks):
+    return check_contract(load_model(write(tmp_path, PLATE + checks + "export(part)\n")))
+
+
+@pytest.mark.parametrize("checks", [
+    "expect(holes_in(part, d=4.5, count=2, through=True, along=top))\n",
+    "expect(holes_in(part, d=4.5, at=[[10, 10, 0], [50, 10, 99]]))\n",      # along the axis is ignored
+    "expect(holes_in(part, d=8, count=1, through=False, depth=2))\n",        # the counterbore
+])
+def test_holes_as_built_pass(tmp_path, checks):
+    result = _contract(tmp_path, checks)
+    assert result.ok, result.summary()
+
+
+@pytest.mark.parametrize("checks, message", [
+    ("expect(holes_in(part, d=4.5, count=3))\n", r"2 holes of d 4.5, expected 3"),
+    ("expect(holes_in(part, d=4.5, at=[[10, 10, 0], [50, 12, 0]]))\n", r"no hole of d 4.5 at \[50, 12, 0\] \(nearest axis 2.000 away\)"),
+    ("expect(holes_in(part, d=8, through=True))\n", r"expected through"),
+    ("expect(holes_in(part, d=8, depth=3))\n", r"depth 2, expected 3"),
+    ("expect(holes_in(part, d=2.25, count=2))\n", r"0 holes of d 2.25.*holes found: d 8 blind"),   # radius for diameter
+    ("expect(holes_in(part, d=4.5, count=2, along=right))\n", r"0 holes of d 4.5 along X, expected 2"),
+])
+def test_holes_that_differ_fail_and_list_what_was_found(tmp_path, checks, message):
+    result = _contract(tmp_path, checks)
+    assert not result.ok
+    assert re.search(message, result.summary(), re.S), result.summary()
+
+
+def test_a_rounded_inside_corner_is_not_a_hole(tmp_path):
+    from tiacad_core.language.evaluator import run
+    from tiacad_core.language.features import find_holes
+    env, _ = run(write(tmp_path, "b = box(width=30, depth=30, height=10, bottom=0)\n"
+                                 "pocket = fillet(box(width=20, depth=20, height=6, top=10), r=3, edges=vertical)\n"
+                                 "tray = b - pocket\n"))
+    assert find_holes(env['tray'].shape) == []
+
+
+def test_holes_in_is_only_a_check(tmp_path):
+    with pytest.raises(TiaCADParserError, match=r"holes_in\(\) is a check; use it inside expect"):
+        load_model(write(tmp_path, f"a = {CUBE}\nh = holes_in(a, d=3)\n"))

@@ -46,7 +46,7 @@ def _appearance(opts: Dict[str, Any], where: str) -> Dict[str, Any]:
 SIDE_CHECKS = {"left", "right", "front", "back", "bottom", "top", "cx", "cy", "cz"}
 PIECE_CHECKS = {"volume", "bbox", "solids", "watertight", "thickness_min", "tol"} | SIDE_CHECKS
 RELATION_CHECKS = {"clearance": {"min", "max", "tol"}, "coaxial": {"tol"}, "no_overlap": {"tol"},
-                   "touching": {"tol"}}
+                   "touching": {"tol"}, "holes_in": set()}     # holes_in() takes its options itself
 
 
 def _solids_spec(value, where):

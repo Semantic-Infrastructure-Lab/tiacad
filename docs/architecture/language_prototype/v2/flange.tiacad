@@ -21,4 +21,6 @@ flange = bored - holes
 expect(body, volume=60796.476)               # plate + hub 60,569.9 plus the blend
 expect(bored, volume=48090.829)              # one 1 mm chamfer: 38.8 mm^3 of the bore's two ends
 expect(flange, bbox=[80, 80, 28], solids=1)
+expect(holes_in(flange, d=24, count=1, through=True, at=[0, 0, 0]))                                 # the bore
+expect(holes_in(flange, d=6.5, through=True, at=[[30, 0, 0], [0, 30, 0], [-30, 0, 0], [0, -30, 0]]))  # bolt circle
 export(flange)

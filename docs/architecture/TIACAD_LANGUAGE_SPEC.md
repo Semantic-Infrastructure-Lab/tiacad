@@ -421,7 +421,8 @@ would pass by checking nothing. *(implemented)*
 
 **Every exported piece is checked with no `expect` needed:** it is a valid solid with volume above
 zero, it has no membrane or slit thinner than 0.05 mm (opposite-facing flat faces that overlap; a
-cutter 1 µm short of a face leaves one), and it is one solid unless an `expect` gives `solids=`.
+cutter 1 µm short of a face leaves one), it has no closed void sealed inside (a cutter placed
+entirely within the part), and it is one solid unless an `expect` gives `solids=`.
 `solids=` takes a count or a range, `solids=[1, 3]`, for a piece whose count follows a parameter (a
 number's digits). A join whose result is empty (`a & b` with no shared volume, or a cut that removes
 everything) is an error at its line. *(implemented, TCAD-42)*
@@ -439,6 +440,23 @@ expect(touching(pcb, standoffs))                      # the solids touch: 0 apar
 expect(clearance(divider, bin), min=0.2, max=0.2)     # true minimum distance between solids
 expect(no_overlap(bolt_in, bracket))                  # no shared volume
 ```
+
+**Holes are checked from the finished geometry**, not from how the model made them:
+
+```python
+expect(holes_in(flange, d=6.5, through=True, at=[[30, 0, 0], [0, 30, 0], [-30, 0, 0], [0, -30, 0]]))
+expect(holes_in(base, d=8, count=2, through=False, depth=2.5, along=top))     # counterbores
+```
+
+`holes_in(piece, d=, count=, at=, through=, depth=, along=, tol=0.1)` finds every hole of diameter
+`d`: cylindrical faces whose surface faces their own axis and wraps the full 360°, so a rounded
+inside corner is not a hole and a hole made by `drill`, by subtracting a cylinder or by a revolve is
+found alike. `at` lists points the axes pass through (the coordinate along the axis is ignored, as
+for `drill`); `count` defaults to the number of points. *Through* means a rod just under `d` along
+the whole axis meets no material, so a counterbore is blind and its pilot hole through. A failure
+lists every hole found. On the flange golden it catches a bolt circle's diameter used as its radius
+and cutters 1 mm short, neither of which changes the outside box or fails any other check.
+*(implemented)*
 
 Prefer relations to numbers: `expect(touching(pcb, standoffs))` states what was meant, while
 `volume=9600` is a number copied from a build. `tol=` overrides the default tolerance (0.1 mm for
@@ -531,7 +549,9 @@ The commands stay: `build`, `check`, `verify`, `section`, `render`, `audit`, `wa
 - `describe FILE -p NAME [--json]` describes a piece in words: sides, size, centre, volume, solids,
   marks; for a join, what each step removed or added and which sides of the part a cutter reached
   (a cutter that removes nothing, an addition inside the part and one that floats are flagged); and
-  whether it touches, overlaps or clears the other exported pieces outside its own lineage.
+  whether it touches, overlaps or clears the other exported pieces outside its own lineage. It lists
+  the piece's holes (diameter, through or blind and how deep, which way, where the axis runs) and
+  flags a cut that seals a void inside the part.
   *(implemented, TCAD-41; on the pcb golden it showed the screws ending 0.5 mm inside a PCB with no
   holes, which none of its six contracts checks)*
 

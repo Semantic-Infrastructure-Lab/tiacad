@@ -13,7 +13,7 @@ beth_topics:
 # What would make the TiaCAD language strongest
 
 Research of 2026-12-10, judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
-**Status: recommendation, not yet accepted.** Steps A and B were done the same day (see "Path"). It would change the order in
+**Status: recommendation, not yet accepted.** Steps A and B, and the holes half of C, were done the same day (see "Path"). It would change the order in
 [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20.2 and
 [LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md).
 
@@ -97,7 +97,7 @@ corners, which lie on the cutter alone.
 |---|---|---|
 | A | Line numbers on kernel failures, `ring()` about any side word, honest hints | The three stress-test failures read correctly. *Done 2026-12-10 (TCAD-46, TCAD-47).* |
 | B | `where(a, b)` edge selector | The flange and bracket are written as intended; untested cases above have goldens. *Done 2026-12-10: spec section 10, golden `language_prototype/v2/flange.tiacad`, tests in `test_front_end.py`.* |
-| C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check |
+| C | Feature checks (`expect` holes: size, position, through) and `check --json` | The silent-failure benchmark's requirements can each be written as a check. *Holes done 2026-12-10: `expect(holes_in(...))`, holes in `describe`, a closed-void default check. JSON already existed (`tiacad verify --json`). Not yet checked against the benchmark's 122 checks; slots, pockets and bosses have no feature check.* |
 | D | Evaluation: the benchmark's [13 tasks and 122 checks](https://github.com/rodriguescarson/cad-silent-failure-bench), plus a few edit tasks; fresh agents, TiaCAD and build123d with equal tools | A number for each, on silent failures and success |
 | E | Resume migration: retire the demos, convert only what a test or a user needs | YAML parser deleted |
 

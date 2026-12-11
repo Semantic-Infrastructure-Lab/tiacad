@@ -382,7 +382,7 @@ def _solids_violation(part, expected) -> Optional[ContractViolation]:
 def _check_defaults(part, one_solid: bool) -> List[ContractViolation]:
     """What every exported language piece must be, with no expect() needed (TIACAD_LANGUAGE_V2.md
     section 8 item 2): a valid solid with volume above zero, one solid unless an expect() says how
-    many, and no membrane or slit thinner than 0.05 mm (R10)."""
+    many, no membrane or slit thinner than 0.05 mm (R10), and no closed void sealed inside."""
     from ..validation.membranes import MEMBRANE_LIMIT, find_thin_features
     require_cadquery_part(part, "Default checks")
     shapes = part.geometry.vals()
@@ -401,9 +401,15 @@ def _check_defaults(part, one_solid: bool) -> List[ContractViolation]:
         if v is not None:
             violations.append(ContractViolation(
                 'solids', v.message + "; if that is meant, say so with expect(piece, solids=N)"))
-    for thin in (t for s in shapes for t in find_thin_features(s)):
+    thin_found = [t for s in shapes for t in find_thin_features(s)]
+    for thin in thin_found:
         violations.append(ContractViolation(
             thin.kind, f"{thin.describe()}: thinner than {MEMBRANE_LIMIT} mm (a cutter short of a face?)"))
+    voids = sum(len(sol.Shells()) - 1 for s in shapes for sol in s.Solids())
+    if voids and not thin_found:            # a cutter just short of a face seals a void too; say it once
+        violations.append(ContractViolation(
+            'void', f"{voids} closed void(s) inside: a cutter lies entirely inside the part, so nothing "
+                    f"opens it to the outside (`tiacad describe` names the step)"))
     return violations
 
 
@@ -425,7 +431,9 @@ def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResu
             except Exception as e:
                 violations.append(ContractViolation(kind, f"{where} {entry['label']}: could not measure: {e}"))
                 continue
-            if kind == 'clearance':
+            if kind == 'holes_in':             # a list of problems, empty when the holes are as stated
+                violations.extend(ContractViolation(kind, f"{where} {entry['label']}: {p}") for p in got)
+            elif kind == 'clearance':
                 tol = entry.get('tol', DEFAULT_LENGTH_TOL)
                 if 'min' in entry and got < entry['min'] - tol:
                     violations.append(ContractViolation(kind, f"{where} {entry['label']}: {got:.4f} < min {entry['min']}"))

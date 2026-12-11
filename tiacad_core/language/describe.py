@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional
 import cadquery as cq
 
 from .evaluator import BB, ModelError, Piece, run
+from .features import find_holes
 
 SIDES = ("left", "right", "front", "back", "bottom", "top")
 _EPS = 1e-6
@@ -73,6 +74,10 @@ def _step(op, acc, term, label) -> Dict[str, Any]:
                                           + (f" ({_r(gap)} mm away)" if gap > _EPS else " (it only touches)"))
         else:
             entry.update(volume=_r(_volume(removed)), region=_box(removed), reaches=_reached(removed, acc))
+            after = _bool(acc, term, "-")
+            if after is not None and any(len(sol.Shells()) > 1 for sol in _solids(after)):
+                entry["note"] = (f"leaves a closed void: {label} is entirely inside the part, so nothing "
+                                 f"opens it to the outside")
     elif op == "+":
         added = _bool(term, acc, "-")
         gap = acc.distance(term)
@@ -130,6 +135,7 @@ def describe(path, name: str, overrides: Optional[Dict[str, Any]] = None) -> Dic
         "marks": {k: [_r(c) for c in piece.mark(k)] for k in sorted(piece.marks)},
         "steps": [],
         "neighbours": [],
+        "holes": [h.describe() for h in find_holes(shape)],
     }
 
     chain = _chain(node)
@@ -171,6 +177,8 @@ def format_description(d: Dict[str, Any]) -> str:
     ]
     if d["marks"]:
         lines.append("  marks    " + "  ".join(f"{k} [{', '.join(f'{c:g}' for c in p)}]" for k, p in d["marks"].items()))
+    for i, h in enumerate(d.get("holes", [])):
+        lines.append(("  holes    " if i == 0 else "           ") + h)
     if d["steps"]:
         lines.append("  built from:")
         for st in d["steps"]:
@@ -185,8 +193,8 @@ def format_description(d: Dict[str, Any]) -> str:
                          f" z {_span(r, 'bottom', 'top')}")
             if st.get("reaches"):
                 text += f", reaching the part's {', '.join(st['reaches'])}"
-            elif st["op"] == "-" and "region" in st:
-                text += ", inside the part (reaches no side)"
+            elif st["op"] == "-" and "region" in st and "note" not in st:
+                text += ", opening through a face inside the part's outline (no side of its box)"
             lines.append(text)
             if "note" in st:
                 lines.append(f"      ! {st['note']}")

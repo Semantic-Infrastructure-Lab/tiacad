@@ -1,0 +1,134 @@
+"""Features measured on a finished solid, independent of how the model built them.
+
+A hole is found from the geometry alone: cylindrical faces whose material lies outside the cylinder
+(the surface faces its own axis), grouped by axis line and diameter, that wrap the full 360 degrees.
+So a hole made by drill(), by subtracting a cylinder, or by a revolve is found the same way, and a
+rounded inside corner (a quarter cylinder) is not a hole. This is what expect(holes_in(...)) checks and
+what `tiacad describe` lists: a check written as literal numbers against the result, so a model that
+puts a hole in the wrong place, the wrong size, or stops it short fails whatever code made it.
+"""
+
+import math
+from dataclasses import dataclass
+from typing import List, Optional
+
+import cadquery as cq
+
+_TOL = 1e-3                     # mm and radians: grouping faces into one hole
+_AXES = {'Z': ('bottom', 'top'), 'X': ('left', 'right'), 'Y': ('front', 'back')}
+
+
+@dataclass
+class Hole:
+    d: float
+    axis: cq.Vector             # unit direction, sign normalised (first non-zero component > 0)
+    point: cq.Vector            # on the axis, at the middle of the hole's length
+    depth: float                # length of the cylindrical wall along the axis
+    through: bool               # a rod just under d along the whole axis meets no material
+
+    def axis_word(self) -> Optional[str]:
+        """'Z' for a hole running bottom to top, and so on; None when not along a world axis."""
+        for name, v in (('X', (1, 0, 0)), ('Y', (0, 1, 0)), ('Z', (0, 0, 1))):
+            if abs(abs(self.axis.dot(cq.Vector(*v))) - 1) < _TOL:
+                return name
+        return None
+
+    def off_axis(self, p) -> float:
+        """Distance from point p to this hole's axis line (its coordinate along the axis is ignored)."""
+        v = cq.Vector(*p) - self.point
+        return (v - self.axis * v.dot(self.axis)).Length
+
+    def describe(self) -> str:
+        word = self.axis_word()
+        runs = f"{_AXES[word][0]} to {_AXES[word][1]}" if word else \
+            "along [" + ", ".join(f"{c:.3g}" for c in self.axis.toTuple()) + "]"
+        kind = "through" if self.through else f"blind, {self.depth:.4g} deep"
+        at = [round(c, 3) for c in self.point.toTuple()]
+        return f"d {self.d:.4g} {kind}, {runs}, axis through {at}"
+
+
+def _signed(v: cq.Vector) -> cq.Vector:
+    for c in v.toTuple():
+        if abs(c) > _TOL:
+            return v if c > 0 else -v
+    return v
+
+
+def _cylinder_of(face):
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_Cylinder
+    s = BRepAdaptor_Surface(face.wrapped)
+    if s.GetType() != GeomAbs_Cylinder:
+        return None
+    c = s.Cylinder()
+    loc, dirn = c.Axis().Location(), c.Axis().Direction()
+    u0, u1, v0, v1 = s.FirstUParameter(), s.LastUParameter(), s.FirstVParameter(), s.LastVParameter()
+    p = s.Value((u0 + u1) / 2, (v0 + v1) / 2)
+    return (cq.Vector(loc.X(), loc.Y(), loc.Z()), cq.Vector(dirn.X(), dirn.Y(), dirn.Z()),
+            c.Radius(), u1 - u0, cq.Vector(p.X(), p.Y(), p.Z()))
+
+
+def _through(shape, point, axis, r) -> bool:
+    bb = shape.BoundingBox()
+    span = 2 * bb.DiagonalLength + 1
+    rod = cq.Solid.makeCylinder(r * 0.98, span, point - axis * (span / 2), axis)
+    common = shape.intersect(rod)
+    return not common.Solids() or common.Volume() < 1e-6
+
+
+def find_holes(shape) -> List[Hole]:
+    groups = {}
+    for face in shape.Faces():
+        cyl = _cylinder_of(face)
+        if cyl is None:
+            continue
+        loc, dirn, r, sweep, p = cyl
+        axis = _signed(dirn.normalized())
+        radial = (p - loc) - axis * (p - loc).dot(axis)
+        if face.normalAt(p).dot(radial) >= 0:          # material inside the cylinder: a boss, not a hole
+            continue
+        foot = loc - axis * loc.dot(axis)              # where the axis line crosses the plane through 0
+        key = tuple(round(c, 3) for c in axis.toTuple() + foot.toTuple()) + (round(r, 3),)
+        ts = [(e.positionAt(t) - loc).dot(axis) for e in face.Edges() for t in (0.0, 0.5, 1.0)]
+        g = groups.setdefault(key, {'axis': axis, 'loc': loc, 'r': r, 'sweep': 0.0, 'lo': math.inf, 'hi': -math.inf})
+        g['sweep'] += sweep
+        g['lo'], g['hi'] = min(g['lo'], *ts), max(g['hi'], *ts)
+    holes = []
+    for g in groups.values():
+        if g['sweep'] < 2 * math.pi - _TOL:             # part of a circle: a rounded corner or a slot end
+            continue
+        mid = g['loc'] + g['axis'] * ((g['lo'] + g['hi']) / 2)
+        holes.append(Hole(d=2 * g['r'], axis=g['axis'], point=mid, depth=g['hi'] - g['lo'],
+                          through=_through(shape, mid, g['axis'], g['r'])))
+    holes.sort(key=lambda h: (-h.d, h.point.x, h.point.y, h.point.z))
+    return holes
+
+
+def check_holes(shape, d: float, count: Optional[int] = None, at=None, through: Optional[bool] = None,
+                depth: Optional[float] = None, axis: Optional[str] = None, tol: float = 0.1) -> List[str]:
+    """Problems with the holes of diameter d in `shape`; an empty list when they are as stated.
+    `at` is a list of points the holes' axes pass through (the coordinate along the axis is
+    ignored, as for drill(at=)); `axis` is 'X', 'Y' or 'Z'."""
+    found = find_holes(shape)
+    match = [h for h in found if abs(h.d - d) <= tol and (axis is None or h.axis_word() == axis)]
+    problems = []
+    want = len(at) if at is not None and count is None else count
+    if want is not None and len(match) != want:
+        problems.append(f"{len(match)} holes of d {d:g}{' along ' + axis if axis else ''}, expected {want}")
+    if at is not None:
+        free = list(match)
+        for p in at:
+            best = min(free, key=lambda h: h.off_axis(p), default=None)
+            if best is None or best.off_axis(p) > tol:
+                near = f" (nearest axis {best.off_axis(p):.3f} away)" if best else ""
+                problems.append(f"no hole of d {d:g} at {list(p)}{near}")
+            else:
+                free.remove(best)
+    for h in match:
+        if through is not None and h.through != through:
+            problems.append(f"hole {h.describe()}: expected {'through' if through else 'blind'}")
+        if depth is not None and not h.through and abs(h.depth - depth) > tol:
+            problems.append(f"hole {h.describe()}: depth {h.depth:.4g}, expected {depth:g}")
+    if problems:
+        problems.append("holes found: " + ("; ".join(h.describe() for h in found) if found else "none"))
+    return problems

@@ -27,4 +27,5 @@ expect(touching(pcb, standoffs))
 expect(no_overlap(screws, drilled))
 expect(no_overlap(screws, pcb))
 expect(clearance(screws, drilled), min=0.2, max=0.2)      # 0.2 mm all round in the 3.4 mm holes
+expect(holes_in(drilled, d=3.4, through=True, at=[[38, 30, 0], [-38, 30, 0], [38, -30, 0], [-38, -30, 0]]))
 export(drilled, standoffs, pcb, screws)

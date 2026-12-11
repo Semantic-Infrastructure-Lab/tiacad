@@ -618,6 +618,23 @@ def no_overlap(a, b):
     return Relation('no_overlap', lambda: a.shape.intersect(b.shape).Volume())
 
 
+def holes_in(piece, d, count=None, at=None, through=None, depth=None, along=None, tol=0.1):
+    """Checks the holes of diameter d in the finished piece, found from its geometry (not from how
+    it was built): how many (`count`), where their axes pass (`at`, points; the coordinate along the
+    axis is ignored, as for drill), `through=True`/`False`, `depth` of a blind hole, and the axis as
+    a side word (`along=top` for holes running bottom to top). Only valid inside expect()."""
+    from .features import check_holes
+    if not isinstance(piece, Piece):
+        raise ModelError(f"holes_in() checks a piece; got {_what(piece)}")
+    axis = _dir(along, 'along').name if along is not None else None
+    pts = None
+    if at is not None:
+        pts = at if at and isinstance(at[0], (list, tuple)) else [at]
+        if any(len(p) != 3 for p in pts): raise ModelError("holes_in at= takes points [x, y, z]")
+    return Relation('holes_in', lambda: check_holes(piece.shape, d, count=count, at=pts, through=through,
+                                                 depth=depth, axis=axis, tol=tol))
+
+
 def parallel(axis): return Selector('|' + axis.name)
 
 
@@ -764,9 +781,9 @@ def hull(*pieces):
 
 FUNCS = {f.__name__: f for f in (
     box, inset, cylinder, cone, sphere, torus, mark, place, move, tilt, turn, mirror, row, ring, copies,
-    drill, shell, offset, fillet, chamfer, where, coaxial, touching, clearance, no_overlap, parallel,
+    drill, shell, offset, fillet, chamfer, where, coaxial, touching, clearance, no_overlap, holes_in, parallel,
     polygon, rect, circle, ellipse, ngon, slot, line, arc, path, text, extrude, revolve, sweep, loft, hull)}
-RELATIONS = ('coaxial', 'touching', 'clearance', 'no_overlap')
+RELATIONS = ('coaxial', 'touching', 'clearance', 'no_overlap', 'holes_in')
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
         'cos': lambda a: math.cos(math.radians(a)), 'atan': lambda v: math.degrees(math.atan(v)),
         'sqrt': math.sqrt, 'min': min, 'max': max, 'abs': abs, 'round': round,
@@ -790,7 +807,7 @@ HINTS = {
     'cube': 'box(width=, depth=, height=)', 'union': 'a + b', 'difference': 'a - b', 'intersection': 'a & b',
     'linear_extrude': 'extrude(profile, length)', 'rotate_extrude': 'revolve(profile, axis=Z)',
     'square': 'rect(plane, width=, depth=, ...)', 'face': 'a side of the piece: plate.top, outer.front',
-    'flush': 'touching(a, b)', 'hole': 'drill(plate.top, d=, at=...)',
+    'flush': 'touching(a, b)', 'hole': 'drill(plate.top, d=, at=...) to make one; expect(holes_in(p, d=, count=)) to check them',
     'linear_pattern': 'row(p, count=, spacing=, toward=right)',
     'polar_pattern': 'ring(p, count=)', 'circular_pattern': 'ring(p, count=)',
     # keywords
@@ -860,6 +877,15 @@ def _vec_op(a, b, op):
     if isinstance(a, list) and len(a) == 3: a = Point(a)
     if isinstance(b, list) and len(b) == 3: b = Point(b)
     return op(a, b)
+
+
+def _check_label(node):
+    """How a failed check names itself: the call without list arguments (a long at=[...] list adds
+    nothing, since the message names the point that failed)."""
+    if isinstance(node, ast.Call):
+        node = ast.Call(func=node.func, args=node.args,
+                        keywords=[k for k in node.keywords if not isinstance(k.value, ast.List)])
+    return ast.unparse(node)
 
 
 def _input_names(node):
@@ -1002,7 +1028,7 @@ def run(path, overrides=None):
             exports.extend((a.id if isinstance(a, ast.Name) else '?', ev(a), opts) for a in call.args)
         elif call is not None and getattr(call.func, 'id', '') == 'expect':
             target = call.args[0]
-            label = target.id if isinstance(target, ast.Name) else ast.unparse(target)
+            label = target.id if isinstance(target, ast.Name) else _check_label(target)
             checks.append((st.lineno, label, ev(target), {k.arg: ev(k.value) for k in call.keywords}))
         else:
             fail(st, f"{type(st).__name__} is not part of the language")
