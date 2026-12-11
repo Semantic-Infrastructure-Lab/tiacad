@@ -2733,26 +2733,27 @@ owner: scott
 effort: 1d
 tags: [language, evaluation]
 created: '2026-12-11T01:57:04Z'
-updated: '2026-12-11T05:05:12Z'
+updated: '2026-12-11T05:47:13Z'
 session: rainy-isobar-1208
 depends_on: [TCAD-49]
-notes_next: 2
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T01:57:07Z session:rainy-isobar-1208] Needs Scott's approval of model(s) and budget: fresh sub-agents write the 13 tasks in TiaCAD and in build123d (equal tools: build, measure, describe/verify), graded by scripts/grade_silent_failure_bench.py; silent-failure rate and success per side. Decision rule in docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md.
+- [#2 2026-12-11T05:47:13Z session:rainy-isobar-1208] 2026-12-10: prep done (TCAD-49). Protocol: eval/silent_failure_bench/PROTOCOL.md. Needs Scott: confirm model (claude-haiku-5-5 proposed: a strong model is at the build123d ceiling on these tasks) and approve the pilot (build123d arm, 1 seed, 32 attempts, cents), then the full run (both arms, 3 seeds, est. about $2 on Haiku 5.5). API key: tia secrets get anthropic:api_key; pip install anthropic into .venv-build123d.
 
 
 ## TASK-TCAD-49 · Prepare the TCAD-48 evaluation: neutral STEP grader, build123d venv, grader checked on the reference solutions, TiaCAD starts for edit tasks, claim-recording brief, placement tasks, threshold fixed in advance
 
 ```yaml
-status: backlog
+status: done
 priority: high
 effort: 4h
 tags: [language, evaluation]
 created: '2026-12-11T05:04:53Z'
-updated: '2026-12-11T05:04:53Z'
+updated: '2026-12-11T05:47:13Z'
 session: rainy-isobar-1208
 parent: TCAD-38
 links:
@@ -2761,13 +2762,16 @@ links:
   - eval/silent_failure_bench/README.md
   blocks:
   - TCAD-48
+  commits:
+  - 56b52db98777c5c93af4f986ca8117259143a483
+notes_next: 2
 ```
 
 TCAD-48 is not runnable or fair as set up (review 2026-12-10). (1) scripts/grade_silent_failure_bench.py loads .tiacad only: grade exported STEP from both sides with one measurement. (2) build123d is not installed: separate venv. (3) Holes/cylinders are measured with tiacad_core.language.features, the code the TiaCAD agent self-checks with: validate it against the benchmark's own extractor and ref_solutions (not copied yet), or use theirs. (4) T4-bushing-bore-edit and T4-flange-8bolt-edit start from build123d code: write equivalent TiaCAD starting models before any run. (5) Silent failure = agent claims done and grader fails: the brief must record each final claim. (6) The 13 tasks are turned/drilled parts: add 3-5 tasks exercising placement, joins and fillets after a join (enclosure + lid, filleted bracket) with checks written before either side runs. (7) Fix the decision threshold in advance; 13x3 runs make a 1-2 failure difference noise. No agents or model cost in this task.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-11T05:47:13Z session:rainy-isobar-1208] Harness, 16 tasks, measurement checks and PROTOCOL.md. Findings: the benchmark ships its harness, so both arms use it unchanged; build123d 0.14 breaks its extractor (pinned 0.11.1, same OCP as TiaCAD); Sonnet 4.6 is at the ceiling with build123d on these tasks (39/39 with feedback), so the run uses a small model after a ceiling pilot; TiaCAD's feature finder missed an inside fillet.
 
 
 ## TASK-TCAD-50 · Language phase-2 tail: one 3MF holding several export()s, assembly touch/overlap report in check, reference generated from the function table, debug bundle and differential tester for language files
@@ -2845,13 +2849,13 @@ status: future
 priority: medium
 tags: [language]
 created: '2026-12-11T05:05:08Z'
-updated: '2026-12-11T05:05:12Z'
+updated: '2026-12-11T05:47:13Z'
 session: rainy-isobar-1208
 links:
   references:
   - docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md
   - KNOWN_LIMITATIONS.md
-notes_next: 2
+notes_next: 3
 ```
 
 Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it. Record the forcing model here before building any of these. Computed outlines: a vetted std/ component, not programming in model files (research doc, last paragraph).
@@ -2859,6 +2863,7 @@ Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it.
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] No forcing model yet.
+- [#2 2026-12-11T05:47:13Z session:rainy-isobar-1208] 2026-12-10 forcing case: eval/silent_failure_bench/models/T3-bracket-fillet.tiacad. No check word states a fillet (an inside round is a concave partial cylinder: not a hole, not an outward cylinder) and describe does not list it; only the volume checks it (1.07% for R5 x 60). Deliberately not built before the TCAD-48 run, so the language is not tuned to a task it is measured on.
 
 
 ## TASK-TCAD-54 · Decide: volume_tol= keyword in expect() (14 YAML models with tight volume tolerances; the benchmark's +-8% volume ranges)
