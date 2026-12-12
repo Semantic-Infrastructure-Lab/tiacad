@@ -929,7 +929,9 @@ def run(path, overrides=None):
     try:
         tree = ast.parse(src, path)
     except SyntaxError as e:
-        raise ModelError(f"{path}:{e.lineno}: not valid TiaCAD syntax: {e.msg}")
+        line = (e.text or '') if e.lineno else ''
+        tip = "; ${...} is the YAML format's template: write the expression plainly (width=w)" if '${' in line else ''
+        raise ModelError(f"{path}:{e.lineno}: not valid TiaCAD syntax: {e.msg}{tip}")
     env, lines, exports, checks, deps, nodes = {}, {}, [], [], {}, {}
 
     def fail(node, msg):

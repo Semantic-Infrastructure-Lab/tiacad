@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 YAML, LANGUAGE = "yaml", "tiacad"
 _UNIT = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)(mm|cm|in|ft)\b')   # 9.5in is a number, not a syntax error
+_LANGUAGE_LINE = re.compile(r'^(?:[A-Za-z_]\w*\s*=(?!=)|(?:export|expect)\s*\()', re.M)
 
 
 def detect_format(text: str) -> str:
@@ -30,7 +31,10 @@ def detect_format(text: str) -> str:
     try:
         tree = ast.parse(_UNIT.sub(r'(\1)', text))
     except SyntaxError:
-        return YAML
+        # Not Python: a YAML model, or a language model with a typo. A language statement starts a
+        # line with `name =` or `export(`/`expect(`; a top-level YAML key ends in `:` instead. Sending
+        # a mistyped language file to the YAML parser gave errors with no line (TCAD-56).
+        return LANGUAGE if _LANGUAGE_LINE.search(text) else YAML
     for node in tree.body:
         if isinstance(node, ast.AnnAssign):
             continue

@@ -34,6 +34,38 @@ def test_language_is_detected_as_language(text):
     assert detect_format(text) == LANGUAGE
 
 
+@pytest.mark.parametrize("text", [
+    "plate = box(width=10, depth=10, height=2\nexport(plate)\n",         # missing parenthesis
+    '"""A model."""\nW = 10\nplate = box(width=W, depth=10 height=2)\n',  # missing comma
+    "w = 10\nb = box(width=${w}, depth=2, height=3)\n",                     # YAML template habit
+    "export(box(width=1, depth=1, height=1)\n",
+])
+def test_language_with_a_syntax_error_is_still_language(text):
+    """TCAD-56: these went to the YAML parser and failed with no line number."""
+    assert detect_format(text) == LANGUAGE
+
+
+@pytest.mark.parametrize("text", [
+    "parts:\n  a:\n    primitive: box\n   size: [1, 2, 3]\n",   # bad indentation
+    "parts:\n  a:\n    size: ['${w}', 2, 3]\n    origin: [0, 0\n",  # unclosed bracket
+    "parameters:\n  w: 10\nparts:\n  a: {primitive: box, size: [${w}, 1, 1]}\n",
+])
+def test_broken_yaml_is_still_yaml(text):
+    assert detect_format(text) == YAML
+
+
+@pytest.mark.parametrize("source, message", [
+    ("plate = box(width=10, depth=10, height=2\nexport(plate)\n", r"m\.tiacad:1: not valid TiaCAD syntax"),
+    ("W = 10\nplate = box(width=W, depth=10 height=2)\n", r"m\.tiacad:2: not valid TiaCAD syntax"),
+    ("w = 10\nb = box(width=${w}, depth=2, height=3)\n", r"m\.tiacad:2: .*write the expression plainly"),
+])
+def test_syntax_error_in_a_language_file_names_the_line(tmp_path, source, message):
+    model = tmp_path / "m.tiacad"
+    model.write_text(source)
+    with pytest.raises(TiaCADParserError, match=message):
+        load_model(model)
+
+
 def test_format_comes_from_content_not_extension():
     """examples/validation/*.tiacad files are YAML and .yaml files are YAML; the language models
     that have migrated are .tiacad files found by their content, not their extension."""
