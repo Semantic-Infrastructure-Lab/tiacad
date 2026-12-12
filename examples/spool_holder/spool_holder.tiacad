@@ -1,0 +1,53 @@
+"""Filament spool holder base. Two wheel holders (each 1 in wide, 6.5-7 in long) stand upright in
+slots, one under each flange of the spool, so they cannot flop over. The spool axis runs left to
+right across the slots, so the slot spacing is the spool's width: the left holder always sits in the
+left slot, the right holder in the middle slot for the 1 lb spool (2.5 in wide) or the right slot for
+the 3 lb spool (4 in wide). Each slot is 1 in deep in a raised housing on a thin plate. No shim is
+needed. Units mm. The two 'unit' pieces are stand-ins for the real wheel holders (fit check only,
+not exported)."""
+inch = 25.4
+unit_w = 1 * inch       # wheel holder width, left to right
+unit_l = 7 * inch       # wheel holder length, front to back (the longer of 6.5-7 in)
+unit_h = 50.0           # ASSUMED standing height of a wheel holder (stand-in only; measure it)
+width_1lb = 2.5 * inch  # 1 lb spool width = holder centre to centre
+width_3lb = 4 * inch    # 3 lb spool width = holder centre to centre
+clear = 0.25            # slip fit per side
+wall = 5.0              # housing wall around each slot
+slot_depth = 1 * inch   # how far a holder sits down in its slot
+floor = 6.0             # plate thickness, and the floor under each holder
+margin = 10.0           # plate beyond the housings
+
+slot_w = unit_w + 2 * clear
+slot_l = unit_l + 2 * clear
+house_w = slot_w + 2 * wall
+house_l = slot_l + 2 * wall
+house_h = floor + slot_depth
+
+x_left = margin + house_w / 2          # centre of the left slot
+x_mid = x_left + width_1lb             # right holder for the 1 lb spool
+x_right = x_left + width_3lb           # right holder for the 3 lb spool
+
+plate = box(width=width_3lb + house_w + 2 * margin, depth=house_l + 2 * margin, height=floor,
+            left=0, front=0, bottom=0)
+house_left = box(cx=x_left, width=house_w, cy=plate.cy, depth=house_l, bottom=0, height=house_h)
+house_right = box(left=x_mid - house_w / 2, right=x_right + house_w / 2, cy=plate.cy, depth=house_l,
+                  bottom=0, height=house_h)
+slot_left = box(cx=x_left, width=slot_w, cy=plate.cy, depth=slot_l, bottom=floor, top=house_h)
+slot_mid = box(cx=x_mid, width=slot_w, cy=plate.cy, depth=slot_l, bottom=floor, top=house_h)
+slot_right = box(cx=x_right, width=slot_w, cy=plate.cy, depth=slot_l, bottom=floor, top=house_h)
+base = plate + house_left + house_right - slot_left - slot_mid - slot_right
+
+# 3 lb layout shown; swap unit_right to x_mid for the 1 lb spool.
+unit_left = box(cx=x_left, width=unit_w, cy=plate.cy, depth=unit_l, bottom=floor, height=unit_h)
+unit_right = box(cx=x_right, width=unit_w, cy=plate.cy, depth=unit_l, bottom=floor, height=unit_h)
+unit_right_1lb = box(cx=x_mid, width=unit_w, cy=plate.cy, depth=unit_l, bottom=floor, height=unit_h)
+
+expect(base, bbox=[157.5, 208.3, 31.4], volume=370586.1, solids=1)
+expect(slot_mid, bbox=[25.9, 178.3, 25.4])
+expect(unit_left, left=15.25)           # fixed numbers: holders 101.6 (3 lb) or 63.5 (1 lb) apart
+expect(unit_right, left=116.85)
+expect(unit_right_1lb, left=78.75)
+expect(no_overlap(base, unit_left))
+expect(no_overlap(base, unit_right))
+expect(no_overlap(base, unit_right_1lb))
+export(base, color="black")

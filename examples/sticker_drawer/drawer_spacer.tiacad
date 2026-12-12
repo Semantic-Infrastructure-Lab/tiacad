@@ -1,0 +1,39 @@
+"""Sticker drawer spacer: sits at the back of a drawer so the trays sit further forward, where they
+are easy to reach. It fills 19.25 in left to right and 2.125 in front to back. It only has to stop
+the bottom of the trays (a tray's back wall is solid up to about 33 mm), so it is 0.75 in tall.
+
+Nobody sees it and the trays only push it backward, so it is a comb: a front wall that the trays
+push on, with end walls and ribs running back from it whose ends meet the back of the drawer. No
+back wall, top, bottom or infill. It is longer than any printer bed here (Creator 5 Pro: 256 mm),
+so each spacer is two halves that butt together, held in line by the drawer.
+
+Printing: each half lies on its front wall, so the ribs stand up as fins and nothing bridges.
+-p plate is all eight halves (four spacers) on one plate. Units mm (inches converted)."""
+W = 19.25in        # left to right, the full spacer
+D = 2.125in        # front to back
+H = 0.75in         # height: anything up to about 33 mm meets a tray's solid back wall
+wall = 1.2         # front wall, end walls and ribs
+ribs = 4           # ribs between the end walls of each half, evenly spaced
+halves = 8         # four spacers
+gap = 5            # between halves on the print plate
+
+spacer = box(width=W, depth=D, height=H, left=0, front=0, bottom=0)
+outer = box(width=W / 2, depth=D, height=H, left=0, front=0, bottom=0)
+front_wall = box(left=0, width=outer.width, front=0, depth=wall, bottom=0, top=H)
+end_left = box(left=0, width=wall, front=0, back=outer.back, bottom=0, top=H)
+end_right = box(right=outer.right, width=wall, front=0, back=outer.back, bottom=0, top=H)
+pitch = (outer.width - wall) / (ribs + 1)
+one_rib = box(cx=wall / 2 + pitch, width=wall, front=0, back=outer.back, bottom=0, top=H)
+half = front_wall + end_left + end_right + row(one_rib, count=ribs, spacing=pitch, toward=right)
+
+# For printing: lean the top forward by 90 degrees, so the front wall lies on the bed.
+on_side = place(tilt(half, toward=front, by=90), left=0, front=0, bottom=0)
+foot = on_side & box(left=0, width=outer.width, front=0, depth=H, bottom=0, top=1)
+plate = row(on_side, count=halves, spacing=H + gap, toward=back)
+
+expect(spacer, bbox=[488.95, 53.975, 19.05])
+expect(half, bbox=[244.475, 53.975, 19.05], volume=12827.3, solids=1, watertight=True)
+expect(on_side, bbox=[244.475, 19.05, 53.975], solids=1)
+expect(foot, volume=4657.25)           # the bottom 1 mm is the whole front wall: it lies on the bed
+expect(plate, bbox=[244.475, 187.4, 53.975], solids=8)
+export(plate, color="white")

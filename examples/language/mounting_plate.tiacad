@@ -1,0 +1,25 @@
+"""Mounting plate with four corner holes and a central boss: the worked example in
+docs/user/LANGUAGE_QUICKSTART.md. Units mm."""
+W = 80              # left to right
+D = 60              # front to back
+T = 6               # plate thickness
+hole_d = 4.5        # M4 clearance
+inset_xy = 8        # hole centres in from each edge
+boss_d = 20
+boss_h = 10
+
+plate = box(width=W, depth=D, height=T, left=0, front=0, bottom=0)
+corners = [[plate.left + inset_xy, plate.front + inset_xy, plate.top],
+           [plate.right - inset_xy, plate.front + inset_xy, plate.top],
+           [plate.left + inset_xy, plate.back - inset_xy, plate.top],
+           [plate.right - inset_xy, plate.back - inset_xy, plate.top]]
+holes = drill(plate.top, d=hole_d, at=corners)
+boss = cylinder(d=boss_d, length=boss_h, start=plate.top.center)
+
+body = fillet(plate + boss, r=2, edges=where(boss, plate))
+mount = body - holes
+
+expect(mount, bbox=[80, 60, 16], volume=31616.23, solids=1, watertight=True)
+expect(holes_in(mount, d=4.5, through=True, at=[[8, 8, 0], [72, 8, 0], [8, 52, 0], [72, 52, 0]]))
+expect(cylinders_in(mount, d=20, length=8))
+export(mount, color="gray")

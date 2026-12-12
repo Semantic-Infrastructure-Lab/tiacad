@@ -142,6 +142,17 @@
     "part": "plate",
     "volume": 31999.999999999996
   },
+  "examples/language/mounting_plate.tiacad": {
+    "bbox": [
+      80.0,
+      60.0,
+      16.0
+    ],
+    "canonical_mesh_hash": "49932563f9c272f9a48c53488e06aacafa8df2c84a5effe1d00ec7595117e6e9",
+    "mesh_hash": "b5962996754f8b66897bb6e9eceedd3f62e8a97da046784aa72972b56f7446ed",
+    "part": "mount",
+    "volume": 31616.233954887528
+  },
   "examples/lego_brick_2x1.yaml": {
     "bbox": [
       16.0,
@@ -240,6 +251,28 @@
     "mesh_hash": "e2b54e2a3277ee44984f357a1f4cb1c09d52770c2cbfe322c7ec087f6388f0cd",
     "part": "hanger",
     "volume": 218561.75420374598
+  },
+  "examples/spool_holder/spool_holder.tiacad": {
+    "bbox": [
+      157.5,
+      208.29999999999998,
+      31.4
+    ],
+    "canonical_mesh_hash": "c86447d4f60c97ace22e9dcd7c8d8f4e71e757f396e68a6448354fea9777e210",
+    "mesh_hash": "6a6869198199065eb55ca7155824eb62429913a4f2042c8a5eec33c96db27c0d",
+    "part": "base",
+    "volume": 370586.104
+  },
+  "examples/sticker_drawer/drawer_spacer.tiacad": {
+    "bbox": [
+      488.95,
+      53.974999999999994,
+      19.049999999999997
+    ],
+    "canonical_mesh_hash": "6c55154633a996a9b337fb12020a8e07777c7556b9c26edc2f6e4b8f5da0d7be",
+    "mesh_hash": "f3cd4a4ba9fde2f63256dc139c684592251e946288f0d0a0b6a933622987b3c2",
+    "part": "spacer",
+    "volume": 502750.00256249984
   },
   "examples/sticker_drawer/fit_check.yaml": {
     "bbox": [

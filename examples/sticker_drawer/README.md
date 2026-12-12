@@ -104,6 +104,27 @@ Everything needed to reproduce a slice is tracked next to the model; only the ou
 
 New experiment: copy the nearest profile, change flags, state what changed in NOTE, slice, record the print result in Print history above.
 
+### Drawer spacer
+
+[drawer_spacer.tiacad](drawer_spacer.tiacad) sits at the back of a drawer so the trays sit further
+forward, where they are easy to reach. It is 19.25 in left to right, 2.125 in front to back and
+0.75 in tall (it only has to stop the trays' bottoms; their back wall is solid up to about 33 mm).
+Nobody sees it and the trays only push it backward, so it is a comb: a 1.2 mm front wall that the
+trays push on, with end walls and four ribs running back to the drawer's back wall; no back wall,
+top, bottom or infill. It is longer than the 256 mm bed, so each spacer is two halves that butt
+together. The halves print on their side (front wall on the bed, ribs as upright fins, nothing
+bridging), so `-p plate` puts all eight halves (four spacers) on one plate.
+
+Sliced 2026-12-12 in white on slot 2 with the 0.4 nozzle, 0.2 mm layers, 2 wall loops, no infill,
+3 bottom and 3 top layers, no tower: 4 h 06 m, 127 g for all four spacers, wall check OK, 34 mm clear
+of the purge line. **The top and bottom layers are needed:** lying flat, the 1.2 mm front wall is
+six layers with no walls through it, and with none it slices as an empty outline (75 g; the wall
+check, which only looks at outlines, passes it). Check a part that lies flat on its thinnest wall
+for solid fill in its G-code. Earlier versions: a 1.5 in solid block at 5% infill (7 h 09 m, 349 g
+for two spacers); a flat open frame with a back wall (2 h 08 m, 87 g for two). The slice script
+needs a second mesh, so a 2 mm cube on the same slot sits inside a half (as for the spool holder).
+G-code: `printing/out/drawer_spacer_comb_8halves_04white/`.
+
 ## Cost to print
 
 ### Geometry
