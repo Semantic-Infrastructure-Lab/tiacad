@@ -46,7 +46,7 @@ retired or rewritten by hand, the converter's mapping (`tiacad convert`), accept
 symmetric-difference volume (`scripts/compare_models.py`), coverage (`scripts/convert_corpus.py`)
 and the decisions still open.
 
-**[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md)** (adopted 2026-12-10: evaluate before migrating more)
+**[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md)** (steps A-C done; the evaluation step was dropped 2026-12-12)
 
 What would make the language strongest: outside evidence on agent-written CAD, a stress test of
 eight printable parts, `where(a, b)` and feature checks (both built), the adopted order of work, and what the evaluation needed before it could run fairly.

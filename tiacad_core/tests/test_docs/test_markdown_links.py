@@ -15,7 +15,8 @@ LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 def _active_markdown_files():
     yield ROOT / "README.md"
-    yield ROOT / "PROJECT.md"
+    yield ROOT / "ROADMAP.md"
+    yield ROOT / "BACKLOG.md"
 
     for path in sorted(DOCS.rglob("*.md")):
         rel = path.relative_to(ROOT).as_posix()

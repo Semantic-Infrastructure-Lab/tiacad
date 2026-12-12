@@ -13,10 +13,11 @@ beth_topics:
 # What would make the TiaCAD language strongest
 
 Research of 2026-12-10, judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
-**Status: the order is adopted (Scott, 2026-12-10).** Steps A to C are done (see "Path"); D, the
-evaluation, comes before more migration. [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section
-20.2 and [LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md) carry this gate. Before D can run it needs
-the preparation listed under "Before D runs" (TCAD-49, then the run itself, TCAD-48).
+**Status: steps A to C are done (see "Path"); D was prepared and then dropped (Scott, 2026-12-12).** The order
+adopted on 2026-12-10 put D, an evaluation against build123d, before more migration. The harness was
+built (TCAD-49), but Scott decided not to run it: the language is adopted on judgment and production
+use, so migration goes on (E) without the gate. TCAD-48 is rejected; the harness stays in
+`eval/silent_failure_bench/` if a measurement is ever wanted.
 
 ## Recommendation
 
@@ -110,7 +111,7 @@ are simple turned and drilled parts, so they test checking more than modelling; 
 parts (enclosures, brackets with fillets) are where the language's `where()` and placement words
 would be tested.
 
-**Decision rule for D:** if TiaCAD is not at least level with build123d on silent failures, stop
+**Decision rule for D (not applied: D was dropped, Scott, 2026-12-12):** if TiaCAD is not at least level with build123d on silent failures, stop
 adding vocabulary and find out why before migrating further. D costs model usage, so it needs a
 budget first. The benchmark's task files were copied unchanged; its code and reference solutions
 were not.

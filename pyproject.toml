@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tiacad"
 version = "3.1.2"
-description = "Declarative parametric CAD in YAML - Build 3D models with readable, explicit syntax"
+description = "Parametric CAD as short, checkable text files: the TiaCAD language (YAML models still load)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}

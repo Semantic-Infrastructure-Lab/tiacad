@@ -15,7 +15,7 @@ beth_topics:
 Written 2026-12-10, before any agent run, so that the result cannot shape the method. Changing
 anything below after a run has started means a new protocol version and a note saying why. Plan and
 reasoning: [LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](../../docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md)
-step D. Preparation: TCAD-49. The run: TCAD-48.
+step D. Preparation: TCAD-49. The run: TCAD-48, **rejected Scott, 2026-12-12: never run.**
 
 ## Question
 

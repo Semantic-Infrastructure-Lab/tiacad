@@ -23,7 +23,7 @@ def create_parser():
     """Create the argument parser"""
     parser = argparse.ArgumentParser(
         prog='tiacad',
-        description='TiaCAD - Declarative Parametric CAD in YAML',
+        description='TiaCAD - parametric CAD as short, checkable text files (the TiaCAD language; YAML models still load)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

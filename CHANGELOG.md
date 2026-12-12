@@ -7,12 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed - 2026-12-12 (the language is adopted; migration resumes; docs lead with it)
+
+Scott dropped the evaluation gate (TCAD-48 rejected), so converting the YAML models resumes (TCAD-44).
+The README, ROADMAP and documentation map now lead with the language, and
+`docs/user/LANGUAGE_QUICKSTART.md` is the starting point. A syntax error in a language file now
+reports its file and line instead of a YAML error (TCAD-56).
+
 ### Added - 2026-12-10 (language: edges where pieces meet, feature checks, an evaluation harness)
 
 `edges=where(a, b)` picks the seam where two pieces meet (`fillet(plate + hub, r=3, edges=where(hub, plate))`).
 `expect(holes_in(p, d=, count=, at=, through=, depth=, open=))` and `expect(cylinders_in(...))` check
 features on the finished solid; a sealed void fails the default checks; kernel failures name the
-line. `eval/silent_failure_bench/` runs a published CAD benchmark against build123d (PROTOCOL.md).
+line. `eval/silent_failure_bench/` prepares a published CAD benchmark against build123d (PROTOCOL.md; not run, see 2026-12-12).
 
 ### Changed - 2026-12-07 (the sticker tray is written in the TiaCAD language, TCAD-38 phase 3)
 

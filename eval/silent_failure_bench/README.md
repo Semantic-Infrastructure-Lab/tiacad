@@ -17,6 +17,10 @@ added for TiaCAD, the benchmark's own harness, and a TiaCAD arm for it. This is 
 fresh agents writing these parts in TiaCAD and in build123d, graded the same way. **How the run is
 done and judged, fixed before any run: [PROTOCOL.md](PROTOCOL.md).**
 
+> **Not run.** Scott, 2026-12-12: Scott decided not to run the evaluation (TCAD-48 rejected); the language is
+> adopted without it. Everything here is kept as built and checked (TCAD-49), in case a measurement is
+> wanted later. `.venv-build123d` is no longer needed and can be deleted.
+
 ## Contents
 
 | Path | What |

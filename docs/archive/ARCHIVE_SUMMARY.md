@@ -81,6 +81,11 @@ This directory contains **historical planning and tracking documents** from TiaC
 - [`ARCHITECTURE_REVIEW_2026-04-18.md`](ARCHITECTURE_REVIEW_2026-04-18.md) - senior-review pass covering the same findings from the same date
 - Both superseded by `BACKLOG.md`'s "Architecture debt" section, which re-verified every claim against current code on 2026-07-11 (session `weightless-universe-0711`) and is the accurate, dated source of truth. `docs/architecture/README.md` and `ARCHITECTURE_NEXT_STEPS.md` updated to point to `BACKLOG.md` instead.
 
+### Archived 2026-12-12 (README rewrite)
+
+- [`PROJECT.md`](PROJECT.md) - project status card frozen at "v3 complete" (July 2026); the README, ROADMAP and `TASKS.md` hold current status.
+- [`SIL_INTEGRATION.md`](SIL_INTEGRATION.md) - how TiaCAD fit the Semantic Infrastructure Lab's principles; the lab framing is no longer used.
+
 ---
 
 ## Why Archive These?

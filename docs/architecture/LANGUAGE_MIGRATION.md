@@ -148,13 +148,14 @@ goldens are rekeyed to the new paths, not regenerated, unless TCAD-37 changes th
 
 ## Order
 
-**Paused 2026-12-10:** nothing below resumes until the evaluation in
-[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md) step D has run
-(preparation TCAD-49, run TCAD-48) and its decision rule says go on. Converting models makes no new
-model possible; measuring the language comes first. TCAD-44 is held meanwhile.
+**Resumed Scott, 2026-12-12.** Migration was paused on 2026-12-10 behind an evaluation against build123d
+([LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md) step D). Scott
+dropped that gate: the language is adopted, and the evaluation (TCAD-48) will not run.
 
 1. Converter for the mechanical bucket, accepted file by file with `compare_models.py`; start with
-   `tiacad_core/stdlib/` and `examples/components/` so the imports bucket can follow.
+   `tiacad_core/stdlib/` and `examples/components/` so the imports bucket can follow, and convert
+   the YAML files named `.tiacad` (mostly `examples/validation/`, 36 files) early: they are what a
+   reader browsing for language examples finds first.
 2. The imports and face-reference buckets.
 3. The hand bucket: retire the feature demos (Scott to confirm, TCAD-45), rewrite the real parts.
 4. The YAML-reading code above, then the 35 test files with inline YAML.

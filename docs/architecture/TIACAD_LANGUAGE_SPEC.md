@@ -86,8 +86,10 @@ export(inlay, color="white")
 
 ## 3. Files and syntax
 
-- **Extension:** `.tiacad`. (Today's 26 `examples/validation/*.tiacad` files are YAML; they are
-  converted with everything else, so the extension is free once migration ends.)
+- **Extension:** `.tiacad` (kept over the version 1 prototype's `.tcad`, Scott 2026-12-12). 36
+  older files with this extension are still YAML, mostly `examples/validation/`; they are converted
+  early in the migration rather than renamed, and until then the tool tells the formats apart by
+  content.
 - **Syntax** is a subset of Python's expression grammar, parsed with Python's `ast` module. Python
   supplies line and column numbers; TiaCAD rejects every construct not listed here, with a message
   naming it (`For is not part of the language`).
@@ -433,6 +435,15 @@ everything) is an error at its line. *(implemented, TCAD-42)*
 volume and its relations: an arm tilted down instead of up passed every other check, and was hidden
 inside the assembly's overall box by the plate. `expect(arm_up, top=54.58)` fails it.
 
+**A surface fact is checked with a probe.** A height at a point (a ramp's angle, a floor's
+thickness at one place) is the `top` of the part intersected with a thin column there, so it is
+checked independently of the volume formula:
+
+```python
+probe = ramp & box(cx=5, width=0.2, cy=25, depth=0.2, bottom=0, top=100)
+expect(probe, top=9.099)                 # a 20 degree ramp is 9.099 high at y = 25
+```
+
 **Relations between pieces** are written as a check inside `expect`. They carry over the YAML
 format's `relations:` and `no_overlap:` contract keys (`testing/contracts.py`):
 
@@ -708,11 +719,9 @@ Each phase ends with the full test suite green and the sticker-tray production p
    accepted by the comparison harness: same volume and bbox as today, and its contracts pass. Then
    the 35 test files with inline YAML (`test_parser/` mostly retires with the parser; the rest are
    rewritten), and goldens are regenerated only where TCAD-37 changes geometry.
-   **Paused 2026-12-10 behind an evaluation gate.** Scott adopted the order in
-   [LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md): fresh agents
-   write the silent-failure benchmark in TiaCAD and in build123d first (preparation TCAD-49, run
-   TCAD-48). If TiaCAD is not at least level on silent failures, stop adding vocabulary and find out
-   why before migrating further; YAML still works meanwhile. The converter (TCAD-44) is held until then.
+   *Paused 2026-12-10 behind an evaluation against build123d
+   ([LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md) step D);
+   resumed Scott, 2026-12-12, when Scott dropped the gate (TCAD-48 rejected).* Next: the converter (TCAD-44).
 6. **Remove YAML.** Delete `parser/`, the YAML branch of `load_model`, `tiacad-schema.json` and
    `utils/yaml_context.py`. Keep a one-release `tiacad convert` command for anyone with private YAML
    models.
