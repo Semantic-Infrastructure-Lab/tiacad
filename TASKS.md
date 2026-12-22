@@ -3170,20 +3170,24 @@ _(no notes yet)_
 ## TASK-TCAD-68 · gcode_wall_check.py reports MISSING WALL on a sliced part with supports (a false alarm): support-only layer markers at offset z are picked as the layer to compare
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 1h
 tags: [printing, validation]
 created: '2026-12-22T00:27:33Z'
-updated: '2026-12-22T00:27:33Z'
+updated: '2026-12-22T01:27:01Z'
 session: primeval-satyr-1220
+links:
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 2026-12-21, a private mount model: sliced with enable_support=1. The ;Z: markers include support layers at slightly different z (0.557 vs 0.56), and check() picks the nearest marker, a support-only layer, so 45% coverage and 'WALLS MISSING: do not print'. Ignoring Support, Support interface and Support transition in IGNORED_TYPES gives 100% coverage, worst gap 0.59 mm. Fix that, and note in PRINTERS.md how to slice with supports (--process enable_support=1 support_type='normal(auto)' support_on_build_plate_only=1; slice_orca has no flag for it).
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:01Z session:azure-spectrum-1221] Support moves are ignored by prefix; the supported mount slice that raised the false alarm now passes. Test: test_support_only_layers_do_not_hide_the_walls.
 
 
 ## TASK-TCAD-69 · tiacad render of a model with several export()s shows helper pieces (display, probes) instead of the exports
@@ -3208,201 +3212,231 @@ _(no notes yet)_
 ## TASK-TCAD-70 · One general print command: model to checked G-code for any part, not just the sticker trays
 
 ```yaml
-status: backlog
+status: done
 priority: high
 effort: 2d
 tags: [printing, dx]
 created: '2026-12-22T01:19:09Z'
-updated: '2026-12-22T01:19:09Z'
+updated: '2026-12-22T01:27:02Z'
 session: azure-spectrum-1221
 links:
   references:
   - docs/developer/PRINTERS.md
   - scripts/slice_orca.py
   - scripts/tray_batch.py
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 Today each export is built by hand, centred, sliced with scripts/slice_orca.py, wall-checked by hand, renamed and copied to a USB stick. The tooling grew around the sticker trays. Wanted: one command that builds every export, centres the parts, slices from a small per-part print file, runs the checks and reports time, weight, support share and longest bridge. Found 2026-12-21 printing a small two-colour, then one-colour, mount. Network upload (port 8898) is out of scope: it needs LAN Only mode.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:02Z session:azure-spectrum-1221] scripts/print_part.py slice MODEL: contracts, all exports, centring, slice, checks, report, named G-code, optional --copy-to with compare. Docs: PRINTERS.md 'Printing any part'.
 
 
 ## TASK-TCAD-71 · slice_orca.py applies sticker-tray process settings to every part (5% gyroid infill, 2 wall loops, 'Sticker tray' profile name)
 
 ```yaml
-status: backlog
+status: done
 priority: high
 effort: 2h
 tags: [printing, bug]
 created: '2026-12-22T01:19:10Z'
-updated: '2026-12-22T01:19:10Z'
+updated: '2026-12-22T01:27:02Z'
 session: azure-spectrum-1221
 parent: TCAD-70
+links:
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 PROCESS_OVERRIDES is the tray recipe, so an unrelated part silently gets it. Make the defaults neutral (or per-part) and keep the tray values with tray_batch.py. Check tray G-code is unchanged.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:02Z session:azure-spectrum-1221] Tray recipe moved to tray_batch.py; tray 128 G-code identical before and after on both nozzles except date and profile-name comments.
 
 
 ## TASK-TCAD-72 · slice_orca.py cannot choose material: Generic PLA, SUNLU names, slot colours and the printer are fixed in the script, with no support option
 
 ```yaml
-status: backlog
+status: done
 priority: high
 effort: 4h
 tags: [printing]
 created: '2026-12-22T01:19:10Z'
-updated: '2026-12-22T01:19:10Z'
+updated: '2026-12-22T01:27:02Z'
 session: azure-spectrum-1221
 parent: TCAD-70
 links:
   relates_to:
   - TCAD-66
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 Needed: a per-part print file (material, nozzle, orientation, supports, colours). Blocks printing any part that will see heat, which needs PETG or ASA. --process overrides process settings only, not filament.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:02Z session:azure-spectrum-1221] --material PLA/PETG/ASA/ABS and --supports, or MODEL.print.toml. ASA sliced, not printed. The printer stays fixed: slice_orca.py is for the Creator 5 Pro only.
 
 
 ## TASK-TCAD-73 · Only tray_batch.py runs the wall check and purge-line guard: a part sliced with slice_orca.py gets neither
 
 ```yaml
-status: backlog
+status: done
 priority: high
 effort: 2h
 tags: [printing, validation]
 created: '2026-12-22T01:19:11Z'
-updated: '2026-12-22T01:19:11Z'
+updated: '2026-12-22T01:27:02Z'
 session: azure-spectrum-1221
 parent: TCAD-70
 links:
   relates_to:
   - TCAD-68
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 Move both into the slicing step so every part gets them.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:02Z session:azure-spectrum-1221] Both guards moved into slice_orca.py, so every slice gets them.
 
 
 ## TASK-TCAD-74 · Report support share and longest bridge after slicing
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [printing, validation]
 created: '2026-12-22T01:19:12Z'
-updated: '2026-12-22T01:19:12Z'
+updated: '2026-12-22T01:27:03Z'
 session: azure-spectrum-1221
 parent: TCAD-70
 links:
   relates_to:
   - TCAD-66
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 A part with about 24% of extrusion in support was only found to be painful after printing. A face-down re-orientation removed all of it and saved 5 g. Print these numbers from the G-code with time and weight.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:03Z session:azure-spectrum-1221] scripts/gcode_report.py, printed after every slice. The bridge figure is the longest single bridge line, including lines laid over supports.
 
 
 ## TASK-TCAD-75 · Slicing several export()s takes manual builds and, for two colours, manual centring with the same shift
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 4h
 tags: [printing, dx]
 created: '2026-12-22T01:19:13Z'
-updated: '2026-12-22T01:19:13Z'
+updated: '2026-12-22T01:27:03Z'
 session: azure-spectrum-1221
 parent: TCAD-70
 links:
   relates_to:
   - TCAD-50
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 Each export is built with -p, then moved to the bed centre by a throwaway script so the inlay stays aligned.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:03Z session:azure-spectrum-1221] print_part.py builds every export and moves them together; export colour picks the slot. Limit: two colours.
 
 
 ## TASK-TCAD-76 · slice_orca.py has no tests
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [printing, tests]
 created: '2026-12-22T01:19:14Z'
-updated: '2026-12-22T01:19:14Z'
+updated: '2026-12-22T01:27:03Z'
 session: azure-spectrum-1221
 parent: TCAD-70
+links:
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 Profile resolution, per-slot overrides and the one-mesh vs two-mesh command line (inlay optional since 756da2b) are untested. Test the generated command and JSON without running the slicer.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:03Z session:azure-spectrum-1221] tiacad_core/tests/test_scripts/test_printing.py, 20 tests, no slicer needed.
 
 
 ## TASK-TCAD-77 · slice_orca.py output under /tmp fails with a misleading 'No such file': the OrcaSlicer flatpak cannot see /tmp
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 30m
 tags: [printing, bug, dx]
 created: '2026-12-22T01:19:14Z'
-updated: '2026-12-22T01:19:14Z'
+updated: '2026-12-22T01:27:03Z'
 session: azure-spectrum-1221
 parent: TCAD-70
+links:
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 Refuse or explain: inputs and outputs must be somewhere the flatpak can read, such as under the home directory. The slice.log shows 'No such file: /tmp/.../mount.stl' for a file that exists.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:03Z session:azure-spectrum-1221] Folders the flatpak cannot see are refused with the reason.
 
 
 ## TASK-TCAD-78 · Print log: record model commit, settings, G-code name and the printed result
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [printing]
 created: '2026-12-22T01:19:15Z'
-updated: '2026-12-22T01:19:15Z'
+updated: '2026-12-22T01:27:03Z'
 session: azure-spectrum-1221
 links:
   references:
   - docs/developer/PRINTERS.md
   relates_to:
   - TCAD-70
+  commits:
+  - 613c600efd6786809fa2c671729d662b1d941055
+notes_next: 2
 ```
 
 Results live in a tray-focused table or task notes, with nothing linking them to what was sliced. slice_print.sh has slice_log.tsv for PrusaSlicer; the OrcaSlicer path has none.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:27:03Z session:azure-spectrum-1221] print_log.tsv next to the model, and print_part.py result to record the outcome. tray_batch.py does not write it.
 
 
 ## TASK-TCAD-79 · Calibration print for clearance and hole size, per material and nozzle, with the measured numbers kept in the docs
