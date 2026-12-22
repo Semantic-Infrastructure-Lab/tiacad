@@ -92,7 +92,7 @@ export(inlay, color="white")
   content.
 - **Syntax** is a subset of Python's expression grammar, parsed with Python's `ast` module. Python
   supplies line and column numbers; TiaCAD rejects every construct not listed here, with a message
-  naming it (`For is not part of the language`).
+  naming it (`'for' is not part of the language; repeat a piece with row(), ring() or copies()`).
 - **Statements:** an assignment `name = expression`; `export(...)`; `expect(...)`; and an optional
   string on the first line, which becomes the model's description.
 - **Booleans** are `True` and `False`.

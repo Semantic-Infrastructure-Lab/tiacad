@@ -107,7 +107,7 @@ def test_language_file_loads_through_the_language_front_end(tmp_path):
 def test_a_loop_is_routed_to_the_language_so_it_gets_the_language_error(tmp_path):
     model = tmp_path / "loop.tiacad"
     model.write_text("for i in [1]:\n    a = i\n")
-    with pytest.raises(TiaCADParserError, match="For is not part of the language"):
+    with pytest.raises(TiaCADParserError, match="'for' is not part of the language"):
         load_model(model)
 
 

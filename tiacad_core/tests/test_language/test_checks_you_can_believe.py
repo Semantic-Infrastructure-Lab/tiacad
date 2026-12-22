@@ -38,7 +38,7 @@ def warnings(doc):
 def test_a_sound_model_has_no_warnings(model):
     doc = load_model(str(REPO / model))
     assert [i.message for i in warnings(doc)] == []
-    assert doc.lost_additions() == []
+    assert doc.model_warnings() == []
 
 
 def test_a_piece_nothing_reads_is_flagged_once(load):
@@ -75,14 +75,14 @@ def test_render_rejects_a_part_that_does_not_exist(tmp_path, capsys):
 
 @pytest.mark.parametrize("join", ["part = outer + rib - cavity\n", "solid = outer + rib\npart = solid - cavity\n"])
 def test_a_later_cut_that_removes_an_addition_is_reported(load, join):
-    [message] = load(HOLLOW + join + "export(part)\n").lost_additions()
+    [message] = load(HOLLOW + join + "export(part)\n").model_warnings()
     assert "(part): '- cavity' removes all of rib" in message
 
 
 def test_cutting_first_or_cutting_part_of_an_addition_is_fine(load):
-    assert load(HOLLOW + "part = outer - cavity + rib\nexport(part)\n").lost_additions() == []
+    assert load(HOLLOW + "part = outer - cavity + rib\nexport(part)\n").model_warnings() == []
     assert load(HOLLOW + "slot = box(width=4, depth=30, height=30, cx=10, cy=10)\n"
-                         "part = outer - cavity + rib - slot\nexport(part)\n").lost_additions() == []
+                         "part = outer - cavity + rib - slot\nexport(part)\n").model_warnings() == []
 
 
 def test_verify_and_describe_show_it(tmp_path, capsys):

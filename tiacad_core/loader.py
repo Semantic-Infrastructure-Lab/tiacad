@@ -63,6 +63,8 @@ def load_model(
         fmt = detect_file_format(path)
     except FileNotFoundError:
         raise TiaCADParserError(f"File not found: {path}", file_path=path)
+    if not Path(path).read_text(encoding="utf-8").strip():
+        raise TiaCADParserError(f"{path}: the file is empty", file_path=path)
     if fmt == LANGUAGE:
         from .language import build_document
         return build_document(path, param_overrides=param_overrides)

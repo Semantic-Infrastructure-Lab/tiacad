@@ -163,6 +163,11 @@ def cmd_build(args):
         total_time = time.time() - start_time
         _print_build_success(output_file, parse_time, export_time, total_time)
 
+        exports = doc.export_config.get('exports') or []
+        if len(exports) > 1 and not args.part and output_file.suffix.lower() != '.3mf':
+            print_warning(f"{output_file.suffix} holds one piece: this is {exports[0]}. The model also exports "
+                          f"{', '.join(exports[1:])}; build each with -p NAME, or write a .3mf")
+
         if output_file.suffix.lower() == '.stl':
             _check_stl_watertight(output_file)
 

@@ -17,7 +17,7 @@ from ..document import TiaCADDocument
 from ..geometry import get_default_backend
 from ..part import Part, PartRegistry
 from .describe import lost_additions
-from .evaluator import V1_BOUNDS, ModelError, Piece, Relation, run
+from .evaluator import V1_BOUNDS, ModelError, Piece, Relation, no_overlap, run
 
 __all__ = ["build_document", "ModelError"]
 
@@ -68,6 +68,27 @@ def _default_entries(exported, explicit, lines):
             for name in exported]
 
 
+def _overlap_entries(path, exports, lines):
+    """Two exported pieces may touch, never share volume: both would be printed in the same place.
+    export(..., may_overlap=[["screw", "plate"]]) declares a pair that is meant to (spec section 12)."""
+    names = [name for name, _, _ in exports]
+    allowed = set()
+    for name, _, opts in exports:
+        for pair in opts.get("may_overlap", []):
+            if not isinstance(pair, (list, tuple)) or len(pair) != 2 or not set(pair) <= set(names):
+                raise ModelError(f"{path}:{lines[name]}: may_overlap= takes pairs of exported names, "
+                                 f'such as [["screw", "plate"]]; got {pair!r} (exports: {names})')
+            allowed.add(frozenset(pair))
+    entries = []
+    for i, (a, piece_a, _) in enumerate(exports):
+        for b, piece_b, _ in exports[i + 1:]:
+            if frozenset((a, b)) not in allowed:
+                relation = no_overlap(piece_a, piece_b)
+                entries.append({"relation": "no_overlap", "measure": relation.measure, "where": relation.where, "tol": 0.01,
+                                "line": lines[b], "label": f"exports {a} and {b} (meant? may_overlap=[[\"{a}\", \"{b}\"]])"})
+    return entries
+
+
 def _contract_entries(path, checks, registry):
     """expect(...) statements -> the entries testing/contracts.py checks (spec section 13)."""
     entries = []
@@ -84,11 +105,16 @@ def _contract_entries(path, checks, registry):
             continue
         if not isinstance(value, Piece) or label not in registry:
             raise ModelError(f"{where}: expect() checks a named piece or a relation such as clearance(a, b)")
+        if not kw:
+            raise ModelError(f"{where}: expect({label}) checks nothing; add bbox=, solids=, volume=, a side such as top=, ...")
         bad = set(kw) - PIECE_CHECKS
         if bad:
             near = {"components": "solids", "thickness": "thickness_min", "size": "bbox", **V1_BOUNDS}
             hint = "".join(f"; did you mean '{near[b]}'?" for b in bad if b in near)
             raise ModelError(f"{where}: expect() has no {sorted(bad)}{hint}; it takes {sorted(PIECE_CHECKS)}")
+        size = kw.get("bbox", [0, 0, 0])
+        if not isinstance(size, (list, tuple)) or len(size) != 3 or not all(isinstance(v, (int, float)) for v in size):
+            raise ModelError(f"{where}: bbox= takes three numbers [width, depth, height]; got {size!r}")
         entry = {"final": label, "line": line}
         for key in ("volume", "bbox", "watertight"):
             if key in kw:
@@ -109,6 +135,13 @@ def _contract_entries(path, checks, registry):
 EXPORT_OPTIONS = {"color", "material", "may_overlap"}
 
 
+def _self_fulfilling(env) -> list:
+    """expect() numbers taken from the model's own names: the check moves with the mistake it should catch (TCAD-12)."""
+    return [f"line {line}: this expect() takes its numbers from {', '.join(names)}, so it passes whatever "
+            f"{'they are' if len(names) > 1 else 'it is'}; write the numbers out"
+            for line, names in env["__check_reads__"].items() if names]
+
+
 def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> TiaCADDocument:
     path = str(path)
     env, exports = run(path, param_overrides)
@@ -123,12 +156,10 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
 
     exported = []
     for name, _piece, opts in exports:
-        where = f"{path}: export({name})"
+        where = f"{path}:{env['__export_lines__'][name]}: export({name})"
         unknown = set(opts) - EXPORT_OPTIONS
         if unknown:
             raise ModelError(f"{where} has no option {sorted(unknown)}; options are {sorted(EXPORT_OPTIONS)}")
-        if name == "?" or name not in registry:
-            raise ModelError(f"{where}: export() takes piece names, so each exported piece has a name")
         registry.get(name).metadata.update(_appearance(opts, where))
         exported.append(name)
     if not exported and registry.list_parts():
@@ -148,9 +179,9 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
         parameters=parameters,
         parts=registry,
         export_config={"default_part": exported[0], "exports": exported} if exported else {},
-        expect=entries + _default_entries(exported, entries, lines),
+        expect=entries + _default_entries(exported, entries, lines) + _overlap_entries(path, exports, env["__export_lines__"]),
         file_path=path,
         dependencies=dependencies,
         read_names=env["__read__"],
-        lost_additions=lambda: lost_additions(env),
+        model_warnings=lambda: lost_additions(env) + _self_fulfilling(env),
     )

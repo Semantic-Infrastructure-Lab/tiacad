@@ -68,7 +68,7 @@ class TiaCADDocument:
                  graph: Optional['ModelGraph'] = None,
                  dependencies: Optional[Dict[str, List[str]]] = None,
                  read_names: Optional[Set[str]] = None,
-                 lost_additions: Optional[Callable[[], List[str]]] = None):
+                 model_warnings: Optional[Callable[[], List[str]]] = None):
         """
         Initialize TiaCAD document.
 
@@ -87,7 +87,7 @@ class TiaCADDocument:
             dependencies: Optional {part name: names it is built from}. A front end that knows
                 its dependencies directly passes them; YAML documents derive them from operations.
             read_names: Language models only: every name some expression, check or export reads
-            lost_additions: Language models only: finds added pieces a later cut removes whole (describe.py)
+            model_warnings: Language models only: finds what builds but is probably a mistake, as messages
         """
         self.metadata = metadata
         self.parameters = parameters
@@ -102,7 +102,7 @@ class TiaCADDocument:
         self.graph = graph
         self.dependencies = dependencies
         self.read_names = read_names
-        self.lost_additions = lost_additions or list
+        self.model_warnings = model_warnings or list
 
     def default_part_name(self, explicit: Optional[str] = None) -> str:
         """The part export and contracts use when none is named: export's default_part, else the last
@@ -194,7 +194,7 @@ class TiaCADDocument:
 
         Args:
             output_path: Path to output .3mf file
-            part_name: Part to export (if None, exports all parts)
+            part_name: Part to export (if None: a language model's exports, or every part of a YAML model)
 
         Raises:
             TiaCADParserError: If export fails
@@ -217,13 +217,15 @@ class TiaCADDocument:
                 temp_registry.add(part.clone(part_name))
                 export_3mf(temp_registry, output_path, self.metadata)
                 logger.info(f"Exported part '{part_name}' to {output_path}")
+            elif self.export_config.get("exports"):
+                # A language model: what it exports, not the cutters and halves it is built from
+                chosen = PartRegistry()
+                for name in self.export_config["exports"]:
+                    chosen.add(self.parts.get(name))
+                export_3mf(chosen, output_path, self.metadata)
             else:
-                # Export all parts with materials
+                # YAML: all parts with materials
                 export_3mf(self.parts, output_path, self.metadata)
-
-            logger.info(
-                f"Exported {len(self.parts.list_parts())} parts to {output_path} (3MF)"
-            )
 
         except ImportError as e:
             raise TiaCADParserError(

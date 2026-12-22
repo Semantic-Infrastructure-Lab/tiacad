@@ -41,7 +41,7 @@ def cmd_verify(args):
             traceback.print_exc()
         return 1
 
-    lost = doc.lost_additions()
+    lost = doc.model_warnings()
     for message in lost:
         print_warning(message)
 

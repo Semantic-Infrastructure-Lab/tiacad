@@ -80,7 +80,7 @@ def write(tmp_path, text, name="m.tiacad"):
     (f"cavity = {CUBE}\nb = cavty - cavity\n", r"m.tiacad:2: unknown name 'cavty'; did you mean 'cavity'"),
     ("a = box(widht=10, depth=10, height=10)\n", r"m.tiacad:1: box\(\) has no 'widht'; did you mean 'width'"),
     ("a = 1\na = 2\n", r"m.tiacad:2: 'a' is already defined \(line 1\)"),
-    ("for i in [1]:\n    a = i\n", r"m.tiacad:1: For is not part of the language"),
+    ("for i in [1]:\n    a = i\n", r"m.tiacad:1: 'for' is not part of the language; repeat a piece with row"),
     (f"a = {CUBE} + 3\n", r"cannot mix a piece and a number"),
     ("pi = 3\n", r"'pi' is a fixed built-in name"),
     (f"box = 3\na = {CUBE}\n", r"'box' is your name \(line 1\), so the built-in box\(\) can't be used"),
@@ -338,7 +338,7 @@ def test_where_follows_a_curved_seam(tmp_path):
     ("a = box(width=2, depth=2, height=2, left=10)\nb = box(width=2, depth=2, height=2, left=20)\n"
      "c = fillet(a + b, r=0.5, edges=where(a, b))\n",
      r"m.tiacad:3: no edges match where\(\.\.\.\); do the two pieces meet in this one"),
-    (f"a = {CUBE}\nc = fillet(a, r=1, edges=where(a, 3))\n", r"m.tiacad:2: where\(\) takes two pieces; the second is 3"),
+    (f"a = {CUBE}\nc = fillet(a, r=1, edges=where(a, 3))\n", r"m.tiacad:2: where\(\): b needs a piece, got 3"),
 ])
 def test_where_errors(tmp_path, text, message):
     with pytest.raises(TiaCADParserError, match=message):

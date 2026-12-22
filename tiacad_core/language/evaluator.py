@@ -7,7 +7,7 @@ with one meaning each (front faces the viewer, -Y), sizes labelled by axis word,
 `on=` and marks, rotation by what moves (`tilt`, `turn`), and features that return pieces (`drill`).
 docs/architecture/language_prototype/v2/proto_v2.py is the frozen prototype it was ported from.
 """
-import ast, difflib, math, os, re
+import ast, difflib, inspect, math, os, re
 import cadquery as cq
 
 from ..utils.exceptions import TiaCADParserError
@@ -88,6 +88,7 @@ RESERVED_MARKS = set(PIECE_ATTRS) | {'on'}
 def _sel(s):
     if isinstance(s, Selector): return s
     if isinstance(s, Axis): return Selector(('>' if s.sign > 0 else '<') + s.name, label=repr(s))
+    if isinstance(s, str) and s in SHADOWABLE: raise ModelError(f"edges= takes the word itself, without quotes: edges={s}")
     raise ModelError(f"edges= needs an edge selector (top, vertical, circles, all, ...), got {_what(s)}")
 
 
@@ -254,6 +255,19 @@ class Profile:
     def __sub__(self, o): return self._join(o, 'cut')
 
 
+def _crossing(pts):
+    """The first two sides of a closed outline that cross, as text, or None."""
+    n = len(pts)
+    def side(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    def name(i): return f"side {i + 1} ({list(pts[i])} to {list(pts[(i + 1) % n])})"
+    for i in range(n):
+        for j in range(i + 2, n - (i == 0)):
+            a, b, c, d = pts[i], pts[i + 1], pts[j], pts[(j + 1) % n]
+            if side(a, b, c) * side(a, b, d) < -1e-12 and side(c, d, a) * side(c, d, b) < -1e-12:
+                return name(i), name(j)
+    return None
+
+
 def _face_from_points(frame, pts):
     return cq.Face.makeFromWires(cq.Wire.makePolygon([frame.world(p) for p in pts], close=True))
 
@@ -274,6 +288,7 @@ def _axis_extent(axis, given):
     elif lo is not None: hi = lo + size if size is not None else 2 * c - lo
     elif hi is not None: lo = hi - size if size is not None else 2 * c - hi
     else: lo, hi = c - size / 2, c + size / 2
+    if size is not None and size <= 0: raise ModelError(f"{size_k}={size:g} must be above 0")
     if hi - lo <= 0:
         raise ModelError(f"{lo_k} {lo:g} must be below {hi_k} {hi:g}")
     return lo, hi
@@ -281,7 +296,7 @@ def _axis_extent(axis, given):
 
 # ---- the function table (keyword names are checked against these signatures) ---------------
 
-def box(width=None, depth=None, height=None, left=None, right=None, front=None, back=None,
+def box(*, width=None, depth=None, height=None, left=None, right=None, front=None, back=None,
         bottom=None, top=None, cx=None, cy=None, cz=None):
     """Every axis by its own words: two of low side, high side, size, centre. Nothing positional."""
     g = dict(width=width, depth=depth, height=height, left=left, right=right, front=front, back=back,
@@ -308,6 +323,13 @@ def inset(piece, wall, floor=None, roof=None, open=()):
                back=b.ymax - t['back'], bottom=b.zmin + t['bottom'], top=b.zmax - t['top'])
 
 
+def _radius(fn, d, r, names=('d', 'r')):
+    """A round size is given once, as a diameter or as a radius."""
+    if (d is None) == (r is None):
+        raise ModelError(f"{fn}() needs {names[0]}= or {names[1]}=" + (", not both" if d is not None else ""))
+    return r if r is not None else d / 2
+
+
 def _start(length, along, start, center):
     if start is not None and center is not None: raise ModelError("give start= or center=, not both")
     if start is not None: return Point(start).vec()
@@ -322,7 +344,7 @@ def _ends(s, e):
 def cylinder(length, d=None, r=None, along=top, start=None, center=None):
     """Grows from `start` toward `along` (a side word). Marked `start` and `end`, the axis ends."""
     _dir(along, 'along')
-    r = r if r is not None else d / 2
+    r = _radius('cylinder', d, r)
     s = _start(length, along, start, center); v = along.vec()
     return Piece(cq.Solid.makeCylinder(r, length, s, v), _ends(s, s + v * length))
 
@@ -330,8 +352,8 @@ def cylinder(length, d=None, r=None, along=top, start=None, center=None):
 def cone(length, d1=None, d2=None, r1=None, r2=None, along=top, start=None, center=None):
     """d2=0 (or r2=0) gives a point. Marked start and end like a cylinder."""
     _dir(along, 'along')
-    r1 = r1 if r1 is not None else d1 / 2
-    r2 = r2 if r2 is not None else d2 / 2
+    r1, r2 = _radius('cone', d1, r1, ('d1', 'r1')), _radius('cone', d2, r2, ('d2', 'r2'))
+    if r1 == r2: raise ModelError("cone(): both ends are the same size; that is a cylinder()")
     s = _start(length, along, start, center); v = along.vec()
     return Piece(cq.Solid.makeCone(r1, r2, length, s, v), _ends(s, s + v * length))
 
@@ -343,7 +365,8 @@ def torus(major, minor, center=(0, 0, 0)):
 
 
 def sphere(d=None, r=None, center=(0, 0, 0)):
-    r = r if r is not None else d / 2
+    """A ball around `center`."""
+    r = _radius('sphere', d, r)
     return Piece(cq.Solid.makeSphere(r, Point(center).vec(), angleDegrees1=-90))
 
 
@@ -462,6 +485,7 @@ def drill(side, d, at=None, depth=THROUGH):
     """A round cutter going into `side` (plate.top), at one world point or a list of points. The side
     sets the coordinate along its own axis; depth is a length or `through` (the whole piece)."""
     s = _real_side(side, 'drill'); n = s.dir; inward = -n
+    if depth is not THROUGH and _kind_problem(SIZE, depth): raise ModelError(f"drill(): depth needs a length above 0, or `through`; got {_what(depth)}")
     axis = 'XYZ'.index(n.name)
     pts = [s.piece.bb().center.toTuple()] if at is None else (at if at and isinstance(at[0], (list, tuple)) else [at])
     length = getattr(s.piece.bb(), BB[AXES[n.name][2]]) if depth is THROUGH else depth
@@ -605,8 +629,14 @@ def _finish_edges(piece, edges, word, size):
                          f"{name}={fits:g}. Use that or less, or fewer edges (edges=where(a, b), edges=top)")
 
 
-def fillet(piece, r, edges=ALL): return _finish_edges(piece, edges, 'fillet', r)
-def chamfer(piece, d, edges=ALL): return _finish_edges(piece, edges, 'chamfer', d)
+def fillet(piece, r, edges=ALL):
+    """Round edges to radius r."""
+    return _finish_edges(piece, edges, 'fillet', r)
+
+
+def chamfer(piece, d, edges=ALL):
+    """Bevel edges at 45 degrees, d along each face."""
+    return _finish_edges(piece, edges, 'chamfer', d)
 
 
 # ---- relations: only inside expect(...) ------------------------------------------------------
@@ -685,17 +715,27 @@ def cylinders_in(piece, d, count=None, length=None, at=None, along=None, tol=0.1
                                                             at=pts, axis=axis, tol=tol))
 
 
-def parallel(axis): return Selector('|' + axis.name)
+def parallel(axis):
+    """The edges that run along a world axis: parallel(X)."""
+    if not isinstance(axis, Axis): raise ModelError(f"parallel() takes a world axis X, Y or Z, got {_what(axis)}")
+    return Selector('|' + axis.name, label=f"parallel({axis.name})")
 
 
 # ---- profiles: on a named plane (XY, YZ, XZ) or on a side of a piece -------------------------
 
 def polygon(plane, *points, at=0):
+    """A closed outline through [x, y] points in the plane's two world axes."""
+    if len(points) < 3: raise ModelError(f"polygon() needs at least 3 points, got {len(points)}")
+    if any(not isinstance(p, (list, tuple)) or len(p) != 2 for p in points):
+        raise ModelError("polygon() takes 2D points [x, y] in the plane's two world axes")
+    crossing = _crossing(points)
+    if crossing: raise ModelError(f"polygon(): the outline crosses itself between {crossing[0]} and {crossing[1]}; "
+                                  f"list the points in order around it")
     f = _frame(plane, at)
     return Profile(f, lambda: _face_from_points(f, points))
 
 
-def rect(plane, width=None, depth=None, height=None, left=None, right=None, front=None, back=None,
+def rect(plane, *, width=None, depth=None, height=None, left=None, right=None, front=None, back=None,
          bottom=None, top=None, cx=None, cy=None, cz=None, at=0):
     """A rectangle by the same side words as box(), for the two axes in its plane (world values)."""
     g = dict(width=width, depth=depth, height=height, left=left, right=right, front=front, back=back,
@@ -717,7 +757,7 @@ def rect(plane, width=None, depth=None, height=None, left=None, right=None, fron
 
 def circle(plane, d=None, r=None, center=None, at=0):
     """On a side: center is a world point on that side (default the face centre). On XY/YZ/XZ: 2D."""
-    r = r if r is not None else d / 2
+    r = _radius('circle', d, r)
     if isinstance(plane, Side):
         f = _side_frame(plane, center)
         return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.plane.origin, f.plane.zDir)))
@@ -726,6 +766,7 @@ def circle(plane, d=None, r=None, center=None, at=0):
 
 
 def ellipse(plane, rx, ry, center=(0, 0), rotation=0, at=0):
+    """An ellipse: rx and ry are its half-widths along the plane's two axes, turned by `rotation` degrees."""
     f = _frame(plane, at)
     return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeEllipse(
         rx, ry, f.world(center), f.plane.zDir, f.plane.xDir, rotation_angle=rotation)))
@@ -761,8 +802,14 @@ class Segment:
     def __init__(self, kind, *pts): self.kind, self.pts = kind, pts
 
 
-def line(to): return Segment('line', to)
-def arc(through, to): return Segment('arc', through, to)
+def line(to):
+    """A straight segment of a path(), to the point [x, y]."""
+    return Segment('line', to)
+
+
+def arc(through, to):
+    """A circular segment of a path(), passing `through` one point and ending at `to`."""
+    return Segment('arc', through, to)
 
 
 def path(plane, start, *segments, at=0):
@@ -804,17 +851,23 @@ def extrude(profile, length, taper=0):
 
 
 def revolve(profile, axis=Z, angle=360, about=(0, 0, 0)):
+    """Spin a profile around a world axis through `about`. The profile must stay on one side of the axis."""
+    if not isinstance(axis, Axis) or isinstance(axis, Dir): raise ModelError(f"revolve() axis= is a world axis X, Y or Z, got {_what(axis)}")
     o = Point(about).vec()
     return Piece(cq.Solid.revolve(profile.face(), angle, o, o + axis.vec()))
 
 
 def sweep(profile, path):
+    """Carry a profile along a list of points; corners are mitred."""
+    if not isinstance(path, (list, tuple)) or len(path) < 2: raise ModelError("sweep() path= needs a list of at least 2 points")
     w = cq.Wire.makePolygon([Point(p).vec() for p in path])
     f = profile.face()
     return Piece(cq.Solid.sweep(f.outerWire(), f.innerWires(), w, makeSolid=True, transitionMode='right'))
 
 
 def loft(*profiles, ruled=False):
+    """Blend between profiles on parallel planes; ruled=True joins them with straight lines."""
+    if len(profiles) < 2: raise ModelError(f"loft() needs at least 2 profiles, got {len(profiles)}")
     return Piece(cq.Solid.makeLoft([p.face().outerWire() for p in profiles], ruled))
 
 
@@ -834,6 +887,93 @@ FUNCS = {f.__name__: f for f in (
     drill, shell, offset, fillet, chamfer, where, coaxial, touching, clearance, no_overlap, holes_in, cylinders_in, parallel,
     polygon, rect, circle, ellipse, ngon, slot, line, arc, path, text, extrude, revolve, sweep, loft, hull)}
 RELATIONS = ('coaxial', 'touching', 'clearance', 'no_overlap', 'holes_in', 'cylinders_in')
+
+# What each argument must be, by name; "function.argument" where a word means something else there.
+# run() checks every call against this before anything is built, and `tiacad help` prints it.
+NUMBER, SIZE, COUNT, TALLY, PIECE, PROFILE, LIST, POINT = 'number', 'size', 'count', 'tally', 'piece', 'profile', 'list', 'point'
+KIND_TEXT = {NUMBER: 'a number', SIZE: 'a number above 0', COUNT: 'a whole number, 1 or more',
+             TALLY: 'a whole number (0: there must be none)', PIECE: 'a piece',
+             PROFILE: 'a profile, such as rect(...) or circle(...)', LIST: 'a list', POINT: 'a point [x, y, z]'}
+ARG_KINDS = {
+    **{k: NUMBER for k in ('left right front back bottom top cx cy cz by spacing x y z at length taper angle rotation '
+                           'tol wall floor roof').split()},
+    **{k: SIZE for k in 'width depth height d r t size major minor rx ry'.split()},
+    'count': COUNT, 'sides': COUNT, 'piece': PIECE, 'a': PIECE, 'b': PIECE, 'pieces': PIECE,
+    'profile': PROFILE, 'profiles': PROFILE, 'offsets': LIST, 'about': POINT,
+    **{f'{f}.length': SIZE for f in ('cylinder', 'cone', 'cylinders_in')},
+    **{f'cone.{k}': NUMBER for k in ('d1', 'd2', 'r1', 'r2')},           # 0 is a point
+    **{f'{f}.center': POINT for f in ('cylinder', 'cone', 'sphere', 'torus', 'ring')},
+    **{f'{f}.start': POINT for f in ('cylinder', 'cone')},
+    **{f'{f}.open': LIST for f in ('inset', 'shell')},
+    'holes_in.count': TALLY, 'cylinders_in.count': TALLY, 'offset.d': NUMBER, 'drill.depth': None, 'drill.at': None, 'holes_in.at': None, 'cylinders_in.at': None,
+}
+
+
+def _kind_problem(kind, v):
+    """Why `v` is not this kind of value, or None."""
+    number = isinstance(v, (int, float)) and not isinstance(v, bool)
+    fits = {NUMBER: number, SIZE: number and v > 0, COUNT: number and v >= 1 and v == int(v), TALLY: number and v >= 0 and v == int(v),
+            PIECE: isinstance(v, Piece), PROFILE: isinstance(v, Profile), LIST: isinstance(v, (list, tuple)),
+            POINT: isinstance(v, (list, tuple)) and len(v) == 3}[kind]
+    if fits: return None
+    got = ('a piece' if isinstance(v, Piece) else 'a profile (extrude it first)' if isinstance(v, Profile) and kind == PIECE
+           else 'a profile' if isinstance(v, Profile) else 'a model read by use(); name the piece in it, such as part.body'
+           if isinstance(v, Namespace) else repr(v))
+    fix = f"; write [{v!r}]" if kind == LIST and isinstance(v, Dir) else ''
+    return f"needs {KIND_TEXT[kind]}, got {got}{fix}"
+
+
+def _check_args(name, fn, args, kw):
+    """Missing, extra and wrong-kind arguments, in this language's words instead of Python's."""
+    sig = inspect.signature(fn)
+    takes = ', '.join(p.name for p in sig.parameters.values() if p.kind is not p.VAR_KEYWORD)
+    try:
+        given = sig.bind(*args, **kw)
+    except TypeError:
+        missing = [p.name for p in list(sig.parameters.values())[len(args):]
+                   if p.default is p.empty and p.kind is p.POSITIONAL_OR_KEYWORD and p.name not in kw]
+        if missing: raise ModelError(f"{name}() needs {' and '.join(k + '=' for k in missing)}; it takes {takes}")
+        twice = [k for k in list(sig.parameters)[:len(args)] if k in kw]
+        if twice: raise ModelError(f"{name}() is given {twice[0]} twice")
+        plain = [p.name for p in sig.parameters.values() if p.kind is p.POSITIONAL_OR_KEYWORD]
+        raise ModelError(f"{name}() has {len(args)} values without a label, but takes "
+                         + (f"at most {len(plain)} ({', '.join(plain)})" if plain else "none") + f"; label them: {takes}")
+    for p in sig.parameters.values():
+        kind = ARG_KINDS.get(f'{name}.{p.name}', ARG_KINDS.get(p.name))
+        if kind is None or p.name not in given.arguments: continue
+        value = given.arguments[p.name]
+        for v in value if p.kind is p.VAR_POSITIONAL else [value]:
+            why = None if v is None and p.default is None else _kind_problem(kind, v)
+            if why: raise ModelError(f"{name}(): {p.name} {why}")
+
+
+# Python the language leaves out, and what to write instead (spec section 15).
+NOT_IN_LANGUAGE = {
+    **dict.fromkeys(('For', 'While', 'ListComp', 'GeneratorExp'), 'repeat a piece with row(), ring() or copies()'),
+    **dict.fromkeys(('If', 'IfExp', 'Compare', 'BoolOp'), 'a model has no conditions; use a parameter, or a second file with use()'),
+    **dict.fromkeys(('FunctionDef', 'Lambda', 'ClassDef'), 'put the reusable part in its own file and read it with use("./part.tiacad", size=5)'),
+    **dict.fromkeys(('Import', 'ImportFrom'), 'read another model with use("./part.tiacad")'),
+    'AugAssign': 'a name is given once; use a new name for the changed value',
+    'AnnAssign': 'write name = value', 'Dict': 'give each number its own name',
+    'JoinedStr': 'text() takes a number as it is: text(plate.top, number, size=6)',
+}
+
+
+def not_in_language(node):
+    kind = type(node).__name__
+    if isinstance(node, ast.Assign): return "write one name per line: name = value"
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        word = node.func.attr
+        return (f"there are no methods; write {word}({ast.unparse(node.func.value)}, ...)" if word in FUNCS
+                else f"there are no methods, so '.{word}(...)' has no meaning") + (hint(word) if word not in FUNCS else "")
+    advice = NOT_IN_LANGUAGE.get(kind)
+    word = {'For': "'for'", 'While': "'while'", 'If': "'if'", 'IfExp': "'if'", 'Compare': 'a comparison', 'BoolOp': "'and'/'or'",
+            'ListComp': 'a list comprehension', 'GeneratorExp': 'a generator', 'FunctionDef': "'def'", 'Lambda': "'lambda'",
+            'ClassDef': "'class'", 'Import': "'import'", 'ImportFrom': "'import'", 'AugAssign': "changing a name ('+=')",
+            'AnnAssign': 'name: value', 'Dict': 'a dictionary', 'JoinedStr': 'an f-string'}.get(kind, kind)
+    return f"{word} is not part of the language" + (f"; {advice}" if advice else "")
+
+
 MATH = {'tan': lambda a: math.tan(math.radians(a)), 'sin': lambda a: math.sin(math.radians(a)),
         'cos': lambda a: math.cos(math.radians(a)), 'atan': lambda v: math.degrees(math.atan(v)),
         'sqrt': math.sqrt, 'min': min, 'max': max, 'abs': abs, 'round': round,
@@ -843,7 +983,7 @@ UNITS = {'mm': 1.0, 'cm': 10.0, 'in': 25.4, 'ft': 304.8}
 FIXED = {'True': True, 'False': False, 'XY': 'XY', 'YZ': 'YZ', 'XZ': 'XZ', 'X': X, 'Y': Y, 'Z': Z,
          'pi': math.pi, **{f'_unit_{u}': v for u, v in UNITS.items()}}
 # Words a model may reuse as its own names (a piece called `top` or `ring`); see run().
-SHADOWABLE = {**DIRS, 'all': ALL, 'circles': Selector('%CIRCLE'), 'vertical': Selector('|Z'),
+SHADOWABLE = {**DIRS, 'all': ALL, 'circles': Selector('%CIRCLE', label='circles'), 'vertical': Selector('|Z', label='vertical'),
               'through': THROUGH}
 UNIT_RE = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)(mm|cm|in|ft)\b')
 STATEMENTS = ('export', 'expect')
@@ -909,10 +1049,12 @@ KERNEL_ADVICE = {
 
 def _is_kernel_error(e):
     """Failures raised by OpenCascade itself (StdFail_NotDone, Standard_Failure, ...), not our code."""
-    return type(e).__module__.startswith('OCP')
+    return type(e).__module__.startswith('OCP') or type(e).__name__.startswith(('Standard_', 'StdFail_')) \
+        or 'TopoDS' in str(e)
 
 
 def kernel_message(what, e):
+    if not _is_kernel_error(e): return f"{what}(): {e or type(e).__name__}"
     advice = KERNEL_ADVICE.get(what)
     return (f"{what}: the geometry kernel could not do this ({e})"
             + (f"; {advice}" if advice else "; check that the pieces overlap or touch as intended"))
@@ -966,12 +1108,17 @@ def run(path, overrides=None):
         tip = "; ${...} is the YAML format's template: write the expression plainly (width=w)" if '${' in line else ''
         raise ModelError(f"{path}:{e.lineno}: not valid TiaCAD syntax: {e.msg}{tip}")
     env, lines, exports, checks, deps, nodes = {}, {}, [], [], {}, {}
+    export_lines, check_reads = {}, {}
+    later = {t.id: st.lineno for st in reversed(tree.body) if isinstance(st, ast.Assign)
+             for t in st.targets if isinstance(t, ast.Name)}
 
     def fail(node, msg):
         raise ModelError(f"{path}:{node.lineno}: {msg}")
 
     def lookup(n, name, table, what):
         if name in table: return table[name]
+        if what == 'name' and name in later:
+            fail(n, f"'{name}' is defined on line {later[name]}; a name has to be defined before it is used")
         if name in HINTS: fail(n, f"unknown {what} '{name}'" + hint(name))
         near = difflib.get_close_matches(name, [k for k in table if not k.startswith('_')], 1)
         fail(n, f"unknown {what} '{name}'" + (f"; did you mean '{near[0]}'?" if near else ""))
@@ -990,6 +1137,7 @@ def run(path, overrides=None):
         if isinstance(n, ast.List): return [ev(e) for e in n.elts]
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
             v = ev(n.operand)
+            if isinstance(v, (Piece, Profile)): fail(n, "a piece has no negative; subtract it from another piece: a - b")
             if isinstance(v, list): v = Point(v)
             return -v if isinstance(n.op, ast.USub) else +v
         if isinstance(n, ast.Name):
@@ -1019,17 +1167,19 @@ def run(path, overrides=None):
             a, b = ev(n.left), ev(n.right)
             ops = {ast.Add: lambda x, y: x + y, ast.Sub: lambda x, y: x - y, ast.Mult: lambda x, y: x * y,
                    ast.Div: lambda x, y: x / y, ast.BitAnd: lambda x, y: x & y, ast.Pow: lambda x, y: x ** y}
-            if type(n.op) not in ops: fail(n, "operator not allowed")
+            if type(n.op) not in ops: fail(n, "the operators are + - * / ** and & (pieces: + - &)")
             solid = (Piece, Profile)
-            if isinstance(a, solid) != isinstance(b, solid): fail(n, "cannot mix a piece and a number")
+            if isinstance(a, solid) != isinstance(b, solid): fail(n, "cannot mix a piece and a number (to repeat a piece, use row(), ring() or copies())")
             if isinstance(a, solid) and type(n.op) not in (ast.Add, ast.Sub, ast.BitAnd):
                 fail(n, "pieces join with + (union), - (subtract) or & (intersect)")
             try:
                 return _vec_op(a, b, ops[type(n.op)])
             except ModelError as e:
-                fail(n, str(e))
+                fail(n, f"{e}, in {ast.unparse(n)}")
+            except ZeroDivisionError:
+                fail(n, f"division by zero, in {ast.unparse(n)}")
             except Exception as e:
-                if not _is_kernel_error(e): raise
+                if not isinstance(a, solid): fail(n, f"cannot work out {ast.unparse(n)}: {e}")
                 join = {ast.Add: 'a join (+)', ast.Sub: 'a subtract (-)', ast.BitAnd: 'an intersect (&)'}
                 fail(n, kernel_message(join.get(type(n.op), 'this join'), e))
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
@@ -1038,23 +1188,35 @@ def run(path, overrides=None):
             if name in env and (name in FUNCS or name in MATH or name == 'use'):
                 fail(n, f"'{name}' is your name (line {lines[name]}), so the built-in {name}() can't be "
                         f"used in this file; rename yours")
-            kw = {k.arg: ev(k.value) for k in n.keywords}
+            kw = keywords(n, name)
             args = [ev(a) for a in n.args]
             if name == 'use':
-                sub_env, _ = run(os.path.join(os.path.dirname(path), args[0]), kw)
+                if len(args) != 1 or not isinstance(args[0], str):
+                    fail(n, 'use() takes one file name and that model\'s parameters: use("./part.tiacad", size=5)')
+                target = os.path.join(os.path.dirname(path), args[0])
+                if not os.path.isfile(target):
+                    fail(n, f"use(): no file {args[0]!r} next to this model (looked for {target})")
+                sub_env, _ = run(target, kw)
                 return Namespace(args[0], sub_env)
             fn = FUNCS.get(name) or MATH.get(name) or lookup(n, name, {**FUNCS, **MATH}, 'function')
             if name in FUNCS: check_kw(n, name, fn, kw)
             try:
+                if name in FUNCS: _check_args(name, fn, args, kw)
                 return fn(*args, **kw)
             except ModelError as e:
                 fail(n, str(e))
             except TypeError as e:
                 fail(n, f"{name}(): {e}")
             except Exception as e:
-                if not _is_kernel_error(e): raise
                 fail(n, kernel_message(name, e))
-        fail(n, f"{type(n).__name__} is not part of the language")
+        fail(n, not_in_language(n))
+
+    def keywords(call, name):
+        given = [k.arg for k in call.keywords]
+        if None in given: fail(call, f"{name}(): ** is not part of the language")
+        twice = [k for k in given if given.count(k) > 1]
+        if twice: fail(call, f"{name}() is given {twice[0]}= twice")
+        return {k.arg: ev(k.value) for k in call.keywords}
 
     if tree.body and isinstance(tree.body[0], ast.Expr) and isinstance(tree.body[0].value, ast.Constant) \
             and isinstance(tree.body[0].value.value, str):
@@ -1077,19 +1239,36 @@ def run(path, overrides=None):
             lines[name] = st.lineno
             nodes[name] = st.value
         elif call is not None and getattr(call.func, 'id', '') == 'export':
-            opts = {k.arg: ev(k.value) for k in call.keywords}
-            exports.extend((a.id if isinstance(a, ast.Name) else '?', ev(a), opts) for a in call.args)
+            opts = keywords(call, 'export')
+            if not call.args: fail(st, "export() needs a piece: export(plate)")
+            for a in call.args:
+                piece = ev(a)
+                if not isinstance(piece, Piece):
+                    fail(st, f"export() takes pieces; {ast.unparse(a)} is not one"
+                             + (" (write the name without quotes)" if isinstance(piece, str)
+                                else " (it is a profile: extrude it first)" if isinstance(piece, Profile) else ""))
+                if not isinstance(a, ast.Name):
+                    fail(st, f"export() takes piece names, so each exported piece has a name; write part = {ast.unparse(a)}, then export(part)")
+                if any(a.id == name for name, _, _ in exports): fail(st, f"'{a.id}' is exported twice")
+                exports.append((a.id, piece, opts))
+                export_lines[a.id] = st.lineno
         elif call is not None and getattr(call.func, 'id', '') == 'expect':
+            if len(call.args) != 1:
+                fail(st, "expect() takes one piece or relation, then labelled checks: expect(plate, bbox=[80, 60, 6])")
             target = call.args[0]
             label = target.id if isinstance(target, ast.Name) else _check_label(target)
-            checks.append((st.lineno, label, ev(target), {k.arg: ev(k.value) for k in call.keywords}))
+            checks.append((st.lineno, label, ev(target), keywords(call, 'expect')))
+            check_reads[st.lineno] = sorted({n.id for k in call.keywords for n in ast.walk(k.value) if isinstance(n, ast.Name)
+                                             and not isinstance(env.get(n.id), Piece) and n.id in env})
         else:
-            fail(st, f"{type(st).__name__} is not part of the language")
+            fail(st, not_in_language(st.value if isinstance(st, ast.Expr) else st))
     if overrides:
         raise ModelError(f"{path}: no parameter named {sorted(overrides)} to override")
     env['__checks__'] = checks
     env['__deps__'] = deps
     env['__lines__'] = lines
+    env['__export_lines__'] = export_lines
+    env['__check_reads__'] = check_reads        # line -> parameters an expect() takes its numbers from
     env['__read__'] = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
     env['__nodes__'] = nodes        # name -> its expression, for describe (language/describe.py)
     env['__eval__'] = ev            # evaluates an expression node against the finished names
