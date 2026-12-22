@@ -1,3 +1,5 @@
+# KNOWN WRONG (TCAD-37): the beam sits inside the plate and the arms float off it; only the plate is exported and checked.
+# Its checks pass anyway. Correct version: ../docs/architecture/language_prototype/v2/guitar.tiacad
 metadata:
   name: Guitar Hanger with Named Points (v3.0)
   description: Wall-mounted guitar hanger demonstrating v3.0 spatial references and auto-generated anchors

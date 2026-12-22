@@ -94,6 +94,47 @@ def _step(op, acc, term, label) -> Dict[str, Any]:
     return entry
 
 
+def _within(inner, outer) -> bool:
+    """`outer` covers all of `inner`. The boxes decide most pairs without a boolean."""
+    i, o = inner.BoundingBox(), outer.BoundingBox()
+    if any(getattr(i, k + "min") < getattr(o, k + "min") - _EPS or getattr(i, k + "max") > getattr(o, k + "max") + _EPS
+           for k in "xyz"):
+        return False
+    return _bool(inner, outer, "-") is None
+
+
+def _additions(node, nodes) -> List[ast.AST]:
+    """The terms joined with + to make this expression, following a name it starts from back to its own join."""
+    chain = _chain(node)
+    first = chain[0][1]
+    found = _additions(nodes[first.id], nodes) if isinstance(first, ast.Name) and first.id in nodes else []
+    if len(chain) > 1 and chain[1][0] == "+":
+        found.append(first)
+    return found + [term for op, term in chain if op == "+"]
+
+
+def lost_additions(env) -> List[str]:
+    """Pieces added with + that a later - removes whole: `body + rim - cavity` where the cavity covers the rim."""
+    nodes, ev, messages = env["__nodes__"], env["__eval__"], []
+    for name, node in nodes.items():
+        if not isinstance(env[name], Piece):
+            continue
+        chain = _chain(node)
+        added = _additions(chain[0][1], nodes)
+        if len(chain) > 1 and chain[1][0] == "+":
+            added.append(chain[0][1])
+        for op, term in chain[1:]:
+            if op == "+":
+                added.append(term)
+            elif op == "-":
+                cutter = ev(term)
+                for piece in added:
+                    if _within(ev(piece).shape, cutter.shape):
+                        messages.append(f"line {env['__lines__'][name]} ({name}): '- {ast.unparse(term)}' removes all of "
+                                        f"{ast.unparse(piece)}, which was added before it; cut first, then add")
+    return messages
+
+
 def _lineage(deps: Dict[str, List[str]], name: str) -> set:
     """Every piece `name` is built from, and every piece built from it."""
     def closure(start, edges):
@@ -135,6 +176,7 @@ def describe(path, name: str, overrides: Optional[Dict[str, Any]] = None) -> Dic
         "marks": {k: [_r(c) for c in piece.mark(k)] for k in sorted(piece.marks)},
         "steps": [],
         "neighbours": [],
+        "lost": [m for m in lost_additions(env) if f"({name})" in m],
         "holes": [h.describe() for h in find_holes(shape)],
         "cylinders": [c.describe() for c in find_cylinders(shape)],
     }
@@ -200,6 +242,7 @@ def format_description(d: Dict[str, Any]) -> str:
             lines.append(text)
             if "note" in st:
                 lines.append(f"      ! {st['note']}")
+    lines += [f"  ! {message}" for message in d["lost"]]
     for n in d["neighbours"]:
         if n["relation"] == "overlaps":
             lines.append(f"  overlaps {n['piece']} by {n['volume']:,.3f} mm^3")

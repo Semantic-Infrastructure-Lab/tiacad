@@ -1,3 +1,5 @@
+# KNOWN WRONG (TCAD-37): the plate and PCB stand on edge beside the standoffs (box size is [x, y, z]).
+# Its checks pass anyway. Correct version: ../docs/architecture/language_prototype/v2/pcb.tiacad
 schema_version: "3.0"
 
 # PCB Standoff Assembly

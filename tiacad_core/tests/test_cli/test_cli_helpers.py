@@ -469,7 +469,7 @@ def test_cmd_render_writes_png(tmp_path, capsys):
     assert rc == 0
     assert "Trust render written" in captured.out
     assert "Validation passed: 0 errors, 0 warnings, 0 info" in captured.out
-    mock_render.assert_called_once_with(fake_doc, str(output_path), title="box", issues=fake_issues)
+    mock_render.assert_called_once_with(fake_doc, str(output_path), title="box", issues=fake_issues, names=None)
 
 
 def test_cmd_render_prints_validation_failure(tmp_path, capsys):
@@ -525,7 +525,7 @@ def test_cmd_render_no_markers_omits_issue_annotations(tmp_path):
         rc = cmd_render(args)
 
     assert rc == 0
-    mock_render.assert_called_once_with(fake_doc, str(output_path), title="box", issues=None)
+    mock_render.assert_called_once_with(fake_doc, str(output_path), title="box", issues=None, names=None)
 
 
 def test_cmd_render_section_writes_section_png(tmp_path, capsys):
@@ -544,7 +544,7 @@ def test_cmd_render_section_writes_section_png(tmp_path, capsys):
 
     assert rc == 0
     assert "Section render written" in capsys.readouterr().out
-    mock_section.assert_called_once_with(fake_doc, str(expected.resolve()), "y", 12.5, title="box")
+    mock_section.assert_called_once_with(fake_doc, str(expected.resolve()), "y", 12.5, title="box", names=None)
 
 
 def test_cmd_render_section_rejects_bad_spec(tmp_path, capsys):

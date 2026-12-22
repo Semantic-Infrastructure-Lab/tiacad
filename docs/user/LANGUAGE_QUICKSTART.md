@@ -106,13 +106,32 @@ intent: `holes_in(...)`, `cylinders_in(...)`, `touching(a, b)`, `clearance(a, b,
 voids or membranes).
 
 **Not in the language, on purpose:** loops, `if`, functions, reassigning a name. Repeat with
-`row()`, `ring()`, `copies()`; reuse a model with `use("other.tiacad", param=value)`.
+`row()`, `ring()`, `copies()`; reuse a model with `use()`.
+
+**`use()` reads another model.** Two patterns replace most copy and paste:
+
+```python
+dims = use("./dims.tiacad")                        # a file of numbers only, shared by several models
+lid = box(width=dims.box_w, depth=dims.box_d, height=2)
+
+tight = use("./stub.tiacad", clr=0.2).stub         # one component, built three times
+loose = place(use("./stub.tiacad", clr=0.6).stub, left=tight.right + 5)
+```
+
+Numbers that two parts must agree on belong in one shared file, so changing one cannot leave the other behind.
 
 ## When something is wrong
 
 Errors name the file and line and say what to write instead, including for words from OpenSCAD,
 CadQuery and the old YAML format (`size=`, `rotate`, `.z1`, `translate`, `difference`). A misspelled
-keyword or `expect` key is an error, never ignored.
+keyword or `expect` key is an error, never ignored. A fillet or chamfer that is too large says what size fits.
+
+`verify` also warns when a later cut removes all of something added before it (`body + rib - cavity`): cut first,
+then add. If `thickness_min` reports almost 0 mm, look for a knife edge at that point before doubting the check. The
+usual cause is a cut that stops at a wall and leaves the foot of a rounded inside corner standing.
+
+`render` draws what the model exports. `render FILE -p housing -p display` draws the named pieces instead, to see a
+part with what goes in it.
 
 ## Real models to read
 

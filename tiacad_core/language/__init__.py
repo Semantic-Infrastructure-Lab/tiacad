@@ -16,6 +16,7 @@ import cadquery as cq
 from ..document import TiaCADDocument
 from ..geometry import get_default_backend
 from ..part import Part, PartRegistry
+from .describe import lost_additions
 from .evaluator import V1_BOUNDS, ModelError, Piece, Relation, run
 
 __all__ = ["build_document", "ModelError"]
@@ -79,7 +80,7 @@ def _contract_entries(path, checks, registry):
                 raise ModelError(f"{where}: expect({value.kind}(...)) has no {sorted(bad)}; it takes {sorted(allowed)}")
             if value.kind == "clearance" and not ({"min", "max"} & set(kw)):
                 raise ModelError(f"{where}: expect(clearance(...)) needs min= and/or max=")
-            entries.append({"relation": value.kind, "measure": value.measure, "line": line, "label": label, **kw})
+            entries.append({"relation": value.kind, "measure": value.measure, "where": value.where, "line": line, "label": label, **kw})
             continue
         if not isinstance(value, Piece) or label not in registry:
             raise ModelError(f"{where}: expect() checks a named piece or a relation such as clearance(a, b)")
@@ -150,4 +151,6 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
         expect=entries + _default_entries(exported, entries, lines),
         file_path=path,
         dependencies=dependencies,
+        read_names=env["__read__"],
+        lost_additions=lambda: lost_additions(env),
     )

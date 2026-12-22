@@ -357,7 +357,7 @@ def test_ring_along_a_side_word_turns_about_that_axis(tmp_path):
 
 def test_kernel_failure_names_the_line_and_what_to_try(tmp_path):
     with pytest.raises(TiaCADParserError,
-                       match=r"m.tiacad:2: fillet: the geometry kernel could not do this .*try a smaller r"):
+                       match=r"m.tiacad:2: fillet: r=20 is too large for these edges; .* about r=4\.9"):
         load_model(write(tmp_path, f"a = {CUBE}\nb = fillet(a, r=20, edges=vertical)\n"))
 
 

@@ -578,14 +578,43 @@ def offset(piece, d):
     return Piece(out, piece.marks)
 
 
-def fillet(piece, r, edges=ALL): return Piece(_edges(piece, edges).fillet(r), piece.marks)
-def chamfer(piece, d, edges=ALL): return Piece(_edges(piece, edges).chamfer(d), piece.marks)
+def _largest_that_fits(make, asked):
+    """The largest size below `asked` the kernel can make, rounded down to 0.01; None when even a small one fails."""
+    low, high = 0.0, asked
+    for _ in range(8):
+        middle = (low + high) / 2
+        try:
+            fits = make(middle).val().isValid()
+        except Exception:
+            fits = False
+        low, high = (middle, high) if fits else (low, middle)
+    return math.floor(low * 100) / 100 or None
+
+
+def _finish_edges(piece, edges, word, size):
+    """fillet or chamfer; when the kernel gives up, say which size would have worked."""
+    make = getattr(_edges(piece, edges), word)
+    try:
+        return Piece(make(size), piece.marks)
+    except Exception as e:
+        if not _is_kernel_error(e): raise
+        name = {'fillet': 'r', 'chamfer': 'd'}[word]
+        fits = _largest_that_fits(make, size)
+        if fits is None: raise ModelError(kernel_message(word, e))
+        raise ModelError(f"{word}: {name}={size:g} is too large for these edges; the largest that works here is about "
+                         f"{name}={fits:g}. Use that or less, or fewer edges (edges=where(a, b), edges=top)")
+
+
+def fillet(piece, r, edges=ALL): return _finish_edges(piece, edges, 'fillet', r)
+def chamfer(piece, d, edges=ALL): return _finish_edges(piece, edges, 'chamfer', d)
 
 
 # ---- relations: only inside expect(...) ------------------------------------------------------
 
 class Relation:
-    def __init__(self, kind, measure): self.kind, self.measure = kind, measure
+    def __init__(self, kind, measure, where=None):
+        self.kind, self.measure = kind, measure
+        self.where = where          # for a failure message: the box of what is wrong, as text
 
 
 def _axis_of(piece, fn):
@@ -615,7 +644,10 @@ def clearance(a, b):
 
 def no_overlap(a, b):
     """The volume the two solids share."""
-    return Relation('no_overlap', lambda: a.shape.intersect(b.shape).Volume())
+    def where():
+        box = a.shape.intersect(b.shape).BoundingBox()
+        return ', '.join(f"{axis} {getattr(box, axis + 'min'):.2f} to {getattr(box, axis + 'max'):.2f}" for axis in 'xyz')
+    return Relation('no_overlap', lambda: a.shape.intersect(b.shape).Volume(), where)
 
 
 def holes_in(piece, d, count=None, at=None, through=None, depth=None, along=None, open=None, tol=0.1):
@@ -836,6 +868,7 @@ HINTS = {
     **{f'inset.{k}': 'thicknesses: wall=, floor= (bottom), roof= (top), open=[top] for a side with none'
        for k in ('by', 'left', 'right', 'front', 'back', 'bottom', 'top')},
     **{f'move.{k}': 'move(p, toward=right, by=5)' for k in ('x', 'y', 'z')},
+    **{f'{f}.height': 'length= (and along= for its direction, along=top by default)' for f in ('cylinder', 'cone')},
     **{f'{f}.axis': 'toward= with a side word (toward=back)' for f in ('row', 'move')},
 }
 V1_BOUNDS = {'x0': 'left', 'x1': 'right', 'y0': 'front', 'y1': 'back', 'z0': 'bottom', 'z1': 'top'}
@@ -1057,6 +1090,7 @@ def run(path, overrides=None):
     env['__checks__'] = checks
     env['__deps__'] = deps
     env['__lines__'] = lines
+    env['__read__'] = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
     env['__nodes__'] = nodes        # name -> its expression, for describe (language/describe.py)
     env['__eval__'] = ev            # evaluates an expression node against the finished names
     return env, exports

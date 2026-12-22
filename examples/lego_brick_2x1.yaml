@@ -1,3 +1,5 @@
+# KNOWN WRONG (TCAD-37): the brick is built on its side, with its studs on a side face.
+# Its checks pass anyway. Correct version: ../docs/architecture/language_prototype/v2/lego.tiacad
 # ============================================================================
 # PARAMETRIC LEGO BRICK - 2x1 (2 Studs)
 # LEARNING OBJECTIVE: Advanced parametric design with patterns

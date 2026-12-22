@@ -153,12 +153,16 @@ def _hex_to_rgb_float(hex_color: str):
     return tuple(int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4))
 
 
+_DARKEST = 0.4      # a part's brightest channel is drawn at least this bright, so edges and shading show
+
+
 def _part_color(metadata: dict, palette_index: int) -> tuple:
     """Return (r, g, b) float tuple for a part."""
     if "color" in metadata and metadata["color"]:
         rgba = metadata["color"]
         if isinstance(rgba, (tuple, list)) and len(rgba) >= 3:
-            return tuple(float(v) for v in rgba[:3])
+            lift = max(0.0, _DARKEST - max(rgba[:3]))      # black would draw as a flat silhouette
+            return tuple(float(v) + lift for v in rgba[:3])
     return _hex_to_rgb_float(PART_PALETTE[palette_index % len(PART_PALETTE)])
 
 
@@ -200,7 +204,12 @@ def _maybe_start_xvfb() -> None:
 
 
 def _collect_visible_part_names(doc) -> list[str]:
-    """Return visible part names for trust rendering."""
+    """Return visible part names for trust rendering: what a language model exports, else what no other part uses.
+
+    An export can itself be used, by a probe or a mirrored copy, so "unused" alone would hide the real part."""
+    exports = (getattr(doc, "export_config", None) or {}).get("exports")
+    if exports:
+        return list(exports)
     part_names = doc.parts.list_parts()
     consumed = doc.consumed_part_names()
 
@@ -216,10 +225,10 @@ def _collect_visible_part_names(doc) -> list[str]:
     return visible_names
 
 
-def _collect_parts_data(doc) -> list[tuple[str, pv.PolyData, tuple]]:
-    """Collect visible part render data for trust rendering."""
+def _collect_parts_data(doc, names: Optional[List[str]] = None) -> list[tuple[str, pv.PolyData, tuple]]:
+    """Collect render data for the named parts, or the visible ones."""
     parts_data = []
-    visible_names = _collect_visible_part_names(doc)
+    visible_names = names or _collect_visible_part_names(doc)
     logger.debug("Trust render parts: %s", visible_names)
 
     for index, name in enumerate(visible_names):
@@ -310,7 +319,7 @@ def _build_component_data(doc, names: list, palette_offset: int = 0):
     return data
 
 
-def _collect_render_data(doc) -> tuple[list, list]:
+def _collect_render_data(doc, names: Optional[List[str]] = None) -> tuple[list, list]:
     """
     Return (solids, voids) render tuples.
 
@@ -320,7 +329,10 @@ def _collect_render_data(doc) -> tuple[list, list]:
     (shown in the X-Ray panel), so part identity AND cutouts stay visible instead
     of collapsing into one flat-colored solid. Otherwise fall back to plain
     visible-part rendering (already-separate multi-part scenes, single primitives).
+    `names` draws just those parts, whole.
     """
+    if names:
+        return _collect_parts_data(doc, names), []
     visible = _collect_visible_part_names(doc)
     if len(visible) == 1 and visible[0] in (doc.operations or {}):
         additive, subtractive = _collect_component_parts(doc)
@@ -598,6 +610,7 @@ def render_trust(
     width: int = 2200,
     height: int = 1000,
     issues: Optional[List[ValidationIssue]] = None,
+    names: Optional[List[str]] = None,
 ) -> str:
     """
     Render a TiaCADDocument to an 8-panel trust PNG.
@@ -620,12 +633,13 @@ def render_trust(
             Only issues with a `world_position` are drawn; each is projected
             through every panel's own camera, so it lands in the correct spot
             in each view (isometric, ortho, X-ray) rather than one fixed panel.
+        names: Draw these parts instead of the ones the model exports.
 
     Returns:
         Absolute path to the written PNG
     """
     _maybe_start_xvfb()
-    parts_data, voids_data = _collect_render_data(doc)
+    parts_data, voids_data = _collect_render_data(doc, names)
 
     if not parts_data:
         raise ValueError("No renderable geometry found in document")
@@ -848,6 +862,7 @@ def render_section(
     title: Optional[str] = None,
     width: int = 1400,
     height: int = 800,
+    names: Optional[List[str]] = None,
 ) -> str:
     """Render a cutaway of the document at `axis=value`, viewed from the +axis side.
 
@@ -859,7 +874,7 @@ def render_section(
         Absolute path to the written PNG
     """
     _maybe_start_xvfb()
-    parts_data, voids_data = _collect_render_data(doc)
+    parts_data, voids_data = _collect_render_data(doc, names)
     if not parts_data:
         raise ValueError("No renderable geometry found in document")
 

@@ -12,6 +12,15 @@ def _resolve_render_output_path(input_file: Path, output_arg: str | None, suffix
     return Path(output_arg).resolve() if output_arg else input_file.with_name(f"{input_file.stem}{suffix}.png").resolve()
 
 
+def _named_parts(args, doc):
+    """The -p names, checked, or None for the model's own choice."""
+    names = getattr(args, "part", None)
+    for name in names or []:
+        if not doc.parts.exists(name):
+            raise ValueError(f"no part named '{name}'; parts are {', '.join(doc.parts.list_parts())}")
+    return names
+
+
 def _render_section(args, input_file: Path) -> int:
     """Handle `tiacad render --section AXIS=VALUE`: write one capped cutaway PNG."""
     from ..loader import load_model
@@ -25,7 +34,8 @@ def _render_section(args, input_file: Path) -> int:
             input_file, args.output, suffix="_section" + _override_tag(overrides))
         doc = load_model(
             str(input_file), validate_schema=args.validate_schema, param_overrides=overrides)
-        written_path = render_section(doc, str(output_path), axis, value, title=input_file.stem)
+        written_path = render_section(doc, str(output_path), axis, value, title=input_file.stem,
+                                      names=_named_parts(args, doc))
         print_success(f"Section render written to {Colors.CYAN}{written_path}{Colors.RESET}")
         return 0
     except Exception as e:
@@ -60,6 +70,7 @@ def cmd_render(args):
         written_path = render_trust(
             doc, str(output_path), title=input_file.stem,
             issues=None if getattr(args, "no_markers", False) else report.issues,
+            names=_named_parts(args, doc),
         )
         print_success(f"Trust render written to {Colors.CYAN}{written_path}{Colors.RESET}")
 

@@ -30,6 +30,8 @@ class MissingPositionRule(ValidationRule):
     def check(self, document) -> List[ValidationIssue]:
         """Find unpositioned parts in the document."""
         issues = []
+        if isinstance(getattr(document, 'read_names', None), set):
+            return issues       # a language model places pieces as it makes them; UnusedPartsRule finds the dead ones
 
         # Get all defined base parts (not operations)
         all_parts = self._get_all_parts(document)

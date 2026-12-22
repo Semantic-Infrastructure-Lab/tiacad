@@ -441,8 +441,11 @@ def _check_language_contract(doc, entries: List[Dict[str, Any]]) -> ContractResu
                     violations.append(ContractViolation(kind, f"{where} {entry['label']}: {got:.4f} > max {entry['max']}"))
             else:
                 tol = entry.get('tol', DEFAULT_VOLUME_TOL if kind == 'no_overlap' else DEFAULT_LENGTH_TOL)
-                if got > tol:
-                    violations.append(ContractViolation(kind, f"{where} {entry['label']}: off by {got:.4f} (tol {tol})"))
+                if got > tol and kind == 'no_overlap':
+                    violations.append(ContractViolation(kind, f"{where} {entry['label']}: they share {got:.4f} mm^3 "
+                                                              f"(allowed {tol:g}) at {entry['where']()}"))
+                elif got > tol:
+                    violations.append(ContractViolation(kind, f"{where} {entry['label']}: off by {got:.4f} mm (tol {tol})"))
         elif entry.get('defaults'):
             for v in _check_defaults(doc.parts.get(entry['final']), entry['one_solid']):
                 violations.append(ContractViolation(v.check, f"{where} ({entry['final']}, exported): {v.message}"))

@@ -151,6 +151,10 @@ class ValidationRule(ABC):
         must go through `_get_operation_attr` rather than `hasattr`/`getattr`
         directly (those always miss on a dict and silently return nothing).
         """
+        read_names = getattr(document, 'read_names', None)
+        if isinstance(read_names, set):         # a language model: its expressions, not operations, use pieces
+            return set(read_names)
+
         used_parts = set()
 
         operations = getattr(document, 'operations', None)

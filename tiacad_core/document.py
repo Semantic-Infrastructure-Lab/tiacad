@@ -5,7 +5,7 @@ renders, the watcher) reads only this. See docs/architecture/TIACAD_LANGUAGE_SPE
 """
 
 import logging
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set
 
 from .backend_support import require_cadquery_part
 from .part import PartRegistry
@@ -66,7 +66,9 @@ class TiaCADDocument:
                  yaml_string: Optional[str] = None,
                  file_path: Optional[str] = None,
                  graph: Optional['ModelGraph'] = None,
-                 dependencies: Optional[Dict[str, List[str]]] = None):
+                 dependencies: Optional[Dict[str, List[str]]] = None,
+                 read_names: Optional[Set[str]] = None,
+                 lost_additions: Optional[Callable[[], List[str]]] = None):
         """
         Initialize TiaCAD document.
 
@@ -84,6 +86,8 @@ class TiaCADDocument:
             graph: Optional dependency graph (for incremental rebuilds)
             dependencies: Optional {part name: names it is built from}. A front end that knows
                 its dependencies directly passes them; YAML documents derive them from operations.
+            read_names: Language models only: every name some expression, check or export reads
+            lost_additions: Language models only: finds added pieces a later cut removes whole (describe.py)
         """
         self.metadata = metadata
         self.parameters = parameters
@@ -97,6 +101,8 @@ class TiaCADDocument:
         self.file_path = file_path
         self.graph = graph
         self.dependencies = dependencies
+        self.read_names = read_names
+        self.lost_additions = lost_additions or list
 
     def default_part_name(self, explicit: Optional[str] = None) -> str:
         """The part export and contracts use when none is named: export's default_part, else the last

@@ -41,6 +41,10 @@ def cmd_verify(args):
             traceback.print_exc()
         return 1
 
+    lost = doc.lost_additions()
+    for message in lost:
+        print_warning(message)
+
     if result.ok:
         print_success(result.summary())
     else:
@@ -53,6 +57,7 @@ def cmd_verify(args):
             'file': str(input_file),
             'ok': result.ok,
             'part_name': result.part_name,
+            'warnings': lost,
             'violations': [
                 {'check': v.check, 'message': v.message} for v in result.violations
             ],

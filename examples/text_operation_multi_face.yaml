@@ -1,3 +1,5 @@
+# KNOWN WRONG (TCAD-37): each label sits on the previous label's bounding box, so FRONT and RIGHT hang off the cube.
+# Its checks pass anyway. Correct version: ../docs/architecture/language_prototype/v2/labels.tiacad
 schema_version: 3.0
 
 # Multi-face text example

@@ -431,6 +431,9 @@ entirely within the part), and it is one solid unless an `expect` gives `solids=
 number's digits). A join whose result is empty (`a & b` with no shared volume, or a cut that removes
 everything) is an error at its line. *(implemented, TCAD-42)*
 
+**A later cut that removes all of an earlier addition is a warning** in `verify` and `describe`:
+`body + rib - cavity` where the cavity covers the rib. It does not fail the contract. *(implemented, TCAD-30)*
+
 **Side words catch what sizes cannot.** A part turned the wrong way keeps its bounding-box size, its
 volume and its relations: an arm tilted down instead of up passed every other check, and was hidden
 inside the assembly's overall box by the plate. `expect(arm_up, top=54.58)` fails it.
