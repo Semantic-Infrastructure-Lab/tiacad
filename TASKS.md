@@ -2669,13 +2669,13 @@ priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2026-12-12T21:19:27Z'
+updated: '2026-12-22T05:52:25Z'
 session: spectral-fate-1207
 depends_on: [TCAD-48]
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 4
+notes_next: 5
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2683,6 +2683,7 @@ notes_next: 4
 - [#1 2026-12-08T20:52:33Z session:spectral-fate-1207] v0 committed 2026-12-08 (spectral-fate-1207): 31/140 buildable models accepted, 0 mismatches. First blockers: sketches 24, operation types 23 (pattern, finishing, text, hull), expect.tol volume 14 (decision for Scott in LANGUAGE_MIGRATION.md), constraints 8, imports 7, references 6, reference translates ~11. Run: scripts/convert_corpus.py [-v].
 - [#2 2026-12-11T05:05:12Z session:rainy-isobar-1208] 2026-12-10: migration paused behind the evaluation gate (TCAD-49 prep, TCAD-48 run); LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md, spec 20.2.
 - [#3 2026-12-12T21:19:27Z session:platinum-glow-1211] Unparked 2026-12-12: TCAD-48 rejected (Scott), so migration resumes; order in LANGUAGE_MIGRATION.md.
+- [#4 2026-12-22T05:52:25Z session:azure-spectrum-1221] 2026-12-21: the language now rejects more (repeated keywords, d= with r=, unlabelled box sizes, expect with nothing to check); all converter tests still pass.
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
@@ -2799,27 +2800,28 @@ TCAD-48 is not runnable or fair as set up (review 2026-12-10). (1) scripts/grade
 - [#1 2026-12-11T05:47:13Z session:rainy-isobar-1208] Harness, 16 tasks, measurement checks and PROTOCOL.md. Findings: the benchmark ships its harness, so both arms use it unchanged; build123d 0.14 breaks its extractor (pinned 0.11.1, same OCP as TiaCAD); Sonnet 4.6 is at the ceiling with build123d on these tasks (39/39 with feedback), so the run uses a small model after a ceiling pilot; TiaCAD's feature finder missed an inside fillet.
 
 
-## TASK-TCAD-50 · Language phase-2 tail: one 3MF holding several export()s, assembly touch/overlap report in check, reference generated from the function table, debug bundle and differential tester for language files
+## TASK-TCAD-50 · Language phase-2 tail: differential tester (testing/differential.py) and contracts.discover_models_with_expect still read YAML directly
 
 ```yaml
 status: backlog
 priority: medium
-effort: 1-2d
+effort: 3h
 tags: [language]
 created: '2026-12-11T05:05:06Z'
-updated: '2026-12-11T05:05:06Z'
+updated: '2026-12-22T05:52:25Z'
 session: rainy-isobar-1208
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_SPEC.md
+notes_next: 2
 ```
 
 Left open when phase 2 closed (spec section 20.2, phase 2 'Still open'; TCAD-38 note 5). Also phase-1 leftovers: cli/_common.py's default part ignores export's choice; contracts.discover_models_with_expect and testing/differential.py read YAML directly.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T05:52:25Z session:azure-spectrum-1221] 2026-12-21 (dcce1df, 4852fcb): done here: a 3MF holds the exports (it held every named piece, cutters included), exports that share volume fail unless may_overlap, reference generated from the function table, debug bundle for language files. Left: testing/differential.py and contracts.discover_models_with_expect still read YAML directly.
 
 
 ## TASK-TCAD-51 · Language phase 4: incremental build (watch, debug, build cache) on the AST name graph
@@ -2830,13 +2832,13 @@ priority: medium
 effort: 2d
 tags: [language]
 created: '2026-12-11T05:05:07Z'
-updated: '2026-12-11T05:05:12Z'
+updated: '2026-12-22T05:52:25Z'
 session: rainy-isobar-1208
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_SPEC.md
-notes_next: 2
+notes_next: 3
 ```
 
 Spec section 20.2 phase 4: an edit rebuilds the changed name and the names downstream of it. watcher.py and dag/ still use YAML import tracking. Not started; comes after the evaluation gate (TCAD-48).
@@ -2844,29 +2846,33 @@ Spec section 20.2 phase 4: an edit rebuilds the changed name and the names downs
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] After the evaluation gate (TCAD-48).
+- [#2 2026-12-22T05:52:25Z session:azure-spectrum-1221] 2026-12-21: watch now rebuilds a language model whole on each save and runs its checks, following use() files. This task is about doing it incrementally; whole rebuilds take well under a second on today's models.
 
 
 ## TASK-TCAD-52 · Language phase 7: LANGUAGE_REFERENCE.md (partly generated from the function table) replaces YAML_REFERENCE; rewrite TUTORIAL, EXAMPLES_GUIDE, GLOSSARY; trim the project card's YAML syntax traps
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 1d
 tags: [language, docs]
 created: '2026-12-11T05:05:07Z'
-updated: '2026-12-12T21:19:28Z'
+updated: '2026-12-22T05:52:25Z'
 session: rainy-isobar-1208
 depends_on: [TCAD-48]
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_SPEC.md
-notes_next: 2
+  commits:
+  - 4852fcbaed65d5727090dec2a5bc94889da73f61
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-12T21:19:28Z session:platinum-glow-1211] 2026-12-12: no longer waits on TCAD-48 (rejected); the language is adopted, so the reference can be written.
+- [#2 2026-12-22T05:52:25Z session:azure-spectrum-1221] LANGUAGE_REFERENCE.md is generated from tiacad_core/language/reference.py (also tiacad help); TUTORIAL, GLOSSARY, CLI.md rewritten; EXAMPLES_GUIDE replaced by examples/README.md and examples/language/README.md; project card updated. YAML_REFERENCE stays until TCAD-38 phase 6.
 
 
 ## TASK-TCAD-53 · Language gaps from the 2026-12-10 stress test, each waiting for a real model: where() misses a cut's inner corners, no slot/pocket/boss feature checks, sweep follows polylines only, no computed outlines (involute gear)
