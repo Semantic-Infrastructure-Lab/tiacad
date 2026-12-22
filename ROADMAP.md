@@ -1,6 +1,6 @@
 # TiaCAD Roadmap
 
-**Last updated:** 2026-12-12. This file holds the direction and the order of work. Individual tasks
+**Last updated:** 2026-12-21. This file holds the direction and the order of work. Individual tasks
 live in [TASKS.md](TASKS.md) (`tt list`, `tt list --actionable`); what shipped is in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -45,17 +45,14 @@ Delete `tiacad_core/parser/`, the YAML branch of `load_model`, the schema and th
 
 ### 3. Language documentation (phase 7)
 
-`docs/user/LANGUAGE_REFERENCE.md`, partly generated from the function table (TCAD-52), replaces
-YAML_REFERENCE; the tutorial, examples guide and glossary are rewritten for the language.
-[LANGUAGE_QUICKSTART.md](docs/user/LANGUAGE_QUICKSTART.md) covers new users until then.
+Done 2026-12-21 (TCAD-52): [LANGUAGE_REFERENCE.md](docs/user/LANGUAGE_REFERENCE.md) is generated from the
+code and is also `tiacad help`; the tutorial, glossary and examples index are written for the language.
+YAML_REFERENCE goes when YAML does.
 
 ### Alongside
 
-- A syntax error in a language file is misread as YAML and reported without a line (TCAD-56); the
-  commonest mistake should get the clearest error.
-- Language tooling still open from phase 2: several exports in one 3MF, the assembly touch/overlap
-  report in `check`, debug bundles for language files (TCAD-50).
-- A warning when a later subtraction removes something added earlier (TCAD-30).
+- Language tooling still open from phase 2: debug bundles and the differential tester for language
+  files (TCAD-50).
 - Language gaps from the stress test, each added when a real model needs it (TCAD-53).
 - Incremental build on the language's name graph: `watch`, `debug`, a build cache (TCAD-51, future).
 - Printing: the numbered sticker trays (TCAD-17) and the spool holder (TCAD-55).

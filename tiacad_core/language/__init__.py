@@ -8,6 +8,7 @@ first `export(...)` names the default part; colours and materials go into Part m
 the 3MF exporter reads them. Spec: docs/architecture/TIACAD_LANGUAGE_SPEC.md.
 """
 
+import ast
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -16,7 +17,7 @@ import cadquery as cq
 from ..document import TiaCADDocument
 from ..geometry import get_default_backend
 from ..part import Part, PartRegistry
-from .describe import lost_additions
+from .describe import idle_steps, lost_additions
 from .evaluator import V1_BOUNDS, ModelError, Piece, Relation, no_overlap, run
 
 __all__ = ["build_document", "ModelError"]
@@ -135,6 +136,15 @@ def _contract_entries(path, checks, registry):
 EXPORT_OPTIONS = {"color", "material", "may_overlap"}
 
 
+def _made_by(node) -> str:
+    """What a piece's expression does last, for listings: box, fillet, join, or the component it came from."""
+    if isinstance(node, ast.BinOp):
+        return "join"
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        return node.func.id
+    return "use" if isinstance(node, ast.Attribute) else "piece"
+
+
 def _self_fulfilling(env) -> list:
     """expect() numbers taken from the model's own names: the check moves with the mistake it should catch (TCAD-12)."""
     return [f"line {line}: this expect() takes its numbers from {', '.join(names)}, so it passes whatever "
@@ -152,7 +162,7 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
     for name, value in env.items():
         if isinstance(value, Piece) and not name.startswith("__"):
             registry.add(Part(name, cq.Workplane().add(value.shape), backend=backend,
-                              metadata={"source_line": lines.get(name)}))
+                              metadata={"source_line": lines.get(name), "operation_type": _made_by(env["__nodes__"][name])}))
 
     exported = []
     for name, _piece, opts in exports:
@@ -183,5 +193,8 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
         file_path=path,
         dependencies=dependencies,
         read_names=env["__read__"],
-        model_warnings=lambda: lost_additions(env) + _self_fulfilling(env),
+        sources={name: {"line": lines[name], "source": ast.unparse(node), "inputs": env["__deps__"][name]}
+                 for name, node in env["__nodes__"].items()},
+        evaluate=lambda text: env["__eval__"](ast.parse(text, mode="eval").body),
+        model_warnings=lambda: lost_additions(env) + idle_steps(env) + _self_fulfilling(env),
     )

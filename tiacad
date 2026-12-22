@@ -2,7 +2,7 @@
 """
 TiaCAD CLI entry point
 
-Makes it easy to run: ./tiacad build examples/plate.yaml
+Makes it easy to run: ./tiacad build examples/language/mounting_plate.tiacad
 Or install with: pip install -e . (then just 'tiacad')
 
 When the repo has a .venv, this launcher re-runs itself under it, so a checkout always uses
@@ -22,7 +22,9 @@ if (
     and os.path.realpath(sys.prefix) != os.path.realpath(_VENV)
     and not os.environ.get('TIACAD_NO_VENV')
 ):
-    os.execv(_VENV_PYTHON, [_VENV_PYTHON, os.path.abspath(__file__), *sys.argv[1:]])
+    # PYTHONPATH belongs to the interpreter that was left behind: its packages can shadow the venv's.
+    _env = {k: v for k, v in os.environ.items() if k != 'PYTHONPATH'}
+    os.execve(_VENV_PYTHON, [_VENV_PYTHON, os.path.abspath(__file__), *sys.argv[1:]], _env)
 
 # Add tiacad_core to path
 sys.path.insert(0, _HERE)

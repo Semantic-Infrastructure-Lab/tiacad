@@ -1,4 +1,4 @@
-"""Sticker bin divider: a 2 mm plate with a centred finger tab (sticker_divider.yaml)."""
+"""Sticker bin divider: a 2 mm plate with a centred finger tab."""
 div_w = 72.0      # bin interior 70.8 + 2 x 0.8 groove depth - 0.4 clearance
 div_t = 2.0
 div_h = 44.45     # 1.75 in

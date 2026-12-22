@@ -89,6 +89,50 @@ def _print_printability(mesh, args) -> None:
     print()
 
 
+def _validate_part(args, doc, part_name: str, parse_time: float) -> int:
+    """Mesh one part, report on it, and return 1 when it is not printable."""
+    import trimesh
+
+    from ..backend_support import require_cadquery_part
+    print_info(f"Validating part: {Colors.CYAN}{part_name}{Colors.RESET}")
+    part = doc.parts.get(part_name)
+    require_cadquery_part(part, "Geometry validation")
+
+    with tempfile.NamedTemporaryFile(suffix='.stl', delete=False) as tmp:
+        tmp_path = Path(tmp.name)
+
+    try:
+        export_start = time.time()
+        part.geometry.val().exportStl(str(tmp_path))
+        export_time = time.time() - export_start
+
+        mesh = trimesh.load(str(tmp_path))
+        from ..utils.mesh_repair import strip_degenerate_shards
+        mesh, shards_removed = strip_degenerate_shards(mesh)
+        if shards_removed:
+            print_info(
+                "Stripped degenerate pole-tessellation shard(s) from the mesh "
+                "before analysis (KNOWN_LIMITATIONS.md #19) — the results "
+                "below reflect the repaired geometry."
+            )
+
+        components = mesh.split(only_watertight=False)
+        stats = {
+            'vertices': len(mesh.vertices),
+            'faces': len(mesh.faces),
+            'volume': mesh.volume,
+            'watertight': mesh.is_watertight,
+            'components': len(components),
+        }
+        issues = _collect_geometry_issues(stats, components, args)
+        status = _print_geometry_outcome(stats, issues, parse_time, export_time)
+        _print_printability(mesh, args)
+        return status
+
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def cmd_validate_geometry(args):
     """
     Validate geometry of built parts for 3D printing.
@@ -102,10 +146,9 @@ def cmd_validate_geometry(args):
     Then reports advisory printability: build-volume fit (--bed), thinnest sampled
     wall (--min-wall) and overhang area (--overhang-angle). These never fail the run.
     """
-    from ..backend_support import require_cadquery_part
     from ..loader import load_model
     try:
-        import trimesh
+        import trimesh  # noqa: F401
     except ImportError:
         print_error("trimesh library required for geometry validation")
         print_info("Install with: pip install trimesh")
@@ -134,47 +177,11 @@ def cmd_validate_geometry(args):
         doc = load_model(str(input_file), param_overrides=overrides)
         parse_time = time.time() - start_time
 
-        part_name = _pick_part_to_validate(args, doc)
-        if part_name is None:
+        exports = doc.export_config.get('exports') or []
+        names = exports if exports and not args.part else [_pick_part_to_validate(args, doc)]
+        if names == [None]:
             return 1
-
-        print_info(f"Validating part: {Colors.CYAN}{part_name}{Colors.RESET}")
-        part = doc.parts.get(part_name)
-        require_cadquery_part(part, "Geometry validation")
-
-        with tempfile.NamedTemporaryFile(suffix='.stl', delete=False) as tmp:
-            tmp_path = Path(tmp.name)
-
-        try:
-            export_start = time.time()
-            part.geometry.val().exportStl(str(tmp_path))
-            export_time = time.time() - export_start
-
-            mesh = trimesh.load(str(tmp_path))
-            from ..utils.mesh_repair import strip_degenerate_shards
-            mesh, shards_removed = strip_degenerate_shards(mesh)
-            if shards_removed:
-                print_info(
-                    "Stripped degenerate pole-tessellation shard(s) from the mesh "
-                    "before analysis (KNOWN_LIMITATIONS.md #19) — the results "
-                    "below reflect the repaired geometry."
-                )
-
-            components = mesh.split(only_watertight=False)
-            stats = {
-                'vertices': len(mesh.vertices),
-                'faces': len(mesh.faces),
-                'volume': mesh.volume,
-                'watertight': mesh.is_watertight,
-                'components': len(components),
-            }
-            issues = _collect_geometry_issues(stats, components, args)
-            status = _print_geometry_outcome(stats, issues, parse_time, export_time)
-            _print_printability(mesh, args)
-            return status
-
-        finally:
-            tmp_path.unlink(missing_ok=True)
+        return max(_validate_part(args, doc, name, parse_time) for name in names)
 
     except Exception as e:
         print_error(f"Validation failed: {str(e)}")

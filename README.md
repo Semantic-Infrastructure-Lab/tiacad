@@ -60,17 +60,20 @@ python3 -m venv .venv
 ./tiacad build  examples/language/mounting_plate.tiacad -o plate.stl
 ```
 
-`./tiacad` re-runs itself under the repo's `.venv` when there is one. If your `PYTHONPATH` points at
-other Python packages, unset it for TiaCAD (`env -u PYTHONPATH ./tiacad ...`) so they cannot shadow
-the standard library.
+`./tiacad` re-runs itself under the repo's `.venv` when there is one, without your `PYTHONPATH`, so
+other packages cannot shadow its own. The scripts and tests are plain Python: run those with
+`env -u PYTHONPATH .venv/bin/python ...` if you have one set.
 
-Then read [docs/user/LANGUAGE_QUICKSTART.md](docs/user/LANGUAGE_QUICKSTART.md).
+Then read [docs/user/LANGUAGE_QUICKSTART.md](docs/user/LANGUAGE_QUICKSTART.md), or follow the
+[tutorial](docs/user/TUTORIAL.md). `./tiacad help` lists every word of the language and `./tiacad help fillet`
+explains one. Complete models: [examples/language/](examples/language/README.md).
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `build FILE [-p NAME] [-o OUT]` | Build to 3MF (default), STL or STEP; `-p` builds any named piece |
+| `help [WORD]` | Explain a word of the language, or list them all |
+| `build FILE [-p NAME] [-o OUT]` | Build what the model exports to 3MF (default), STL or STEP; `-p` builds any named piece |
 | `verify FILE` | Build and evaluate every `expect()`; exits non-zero on a failure (`--json` for tools) |
 | `check FILE` | Size and volume of every piece |
 | `describe FILE -p NAME` | A piece in words: sides, holes, rounds, what each join step removed or added |
@@ -88,6 +91,8 @@ Then read [docs/user/LANGUAGE_QUICKSTART.md](docs/user/LANGUAGE_QUICKSTART.md).
 | Read | For |
 |---|---|
 | [docs/user/LANGUAGE_QUICKSTART.md](docs/user/LANGUAGE_QUICKSTART.md) | Writing models in the language |
+| [docs/user/TUTORIAL.md](docs/user/TUTORIAL.md) | A part built step by step |
+| [docs/user/LANGUAGE_REFERENCE.md](docs/user/LANGUAGE_REFERENCE.md) | Every word, with an example of each |
 | [docs/architecture/TIACAD_LANGUAGE_SPEC.md](docs/architecture/TIACAD_LANGUAGE_SPEC.md) | The full language definition (sections 1-15) and its implementation plan (section 20) |
 | [docs/architecture/TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md) | Who the language is for and how features are judged |
 | [docs/developer/MODEL_VALIDATION.md](docs/developer/MODEL_VALIDATION.md) | How to check a model is right, not only that it builds |
@@ -105,7 +110,7 @@ tiacad_core/
   cli/                  commands
   testing/              contracts, determinism, differential tests
   tests/                the test suite
-examples/               models; language models are *.tiacad (see LANGUAGE_QUICKSTART.md)
+examples/               models (examples/README.md); start in examples/language/
 scripts/                tray batches, slicing, model comparison, migrations
 eval/                   a prepared, unrun evaluation against build123d
 docs/                   user, developer and architecture documentation

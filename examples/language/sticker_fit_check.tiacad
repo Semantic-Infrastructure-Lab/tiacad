@@ -1,10 +1,10 @@
-"""Two bins sharing a wall, a divider in bin A's first slot, a clip over the shared wall
-(fit_check.yaml + fit_check_clearance.yaml). Every placement is by a mark or a side."""
-bins = use("bin.tiacad")
+"""Two bins sharing a wall, a divider in bin A's first slot, a clip over the shared wall.
+Every placement is by a mark or a side."""
+bins = use("sticker_bin.tiacad")
 bin_a = bins.bin
 bin_b = place(bin_a, left=bin_a.right)                                 # side by side, sharing a wall
-divider = place(use("divider.tiacad").divider, foot=bin_a.slot1)       # seated in slot 1
-clip = place(use("clip.tiacad", wall=bins.wall).clip, seat=[bin_a.right, 27, bin_a.top])   # on the seam, 27 from the front
+divider = place(use("sticker_divider.tiacad").divider, foot=bin_a.slot1)       # seated in slot 1
+clip = place(use("sticker_clip.tiacad", wall=bins.wall).clip, seat=[bin_a.right, 27, bin_a.top])   # on the seam, 27 from the front
 
 assembly = bin_a + bin_b + divider + clip
 

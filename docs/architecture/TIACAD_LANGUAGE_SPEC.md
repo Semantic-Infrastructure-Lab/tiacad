@@ -13,9 +13,10 @@ beth_weight: 2.0
 
 # TiaCAD language specification
 
-**Status: implemented and in production use; YAML migration paused (2026-12-10).** `tiacad` reads
-language files through `tiacad_core/language/` (phases 0 to 3 of section 20 are done; phase 5 is
-paused behind an evaluation against build123d, section 20.2); YAML still works, and
+**Status: implemented and in production use; YAML models are being converted.** `tiacad` reads
+language files through `tiacad_core/language/` (phases 0 to 3 and 7 of section 20 are done; phase 5,
+the migration, is under way). To look up one word, use `tiacad help WORD` or
+[LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md). YAML still works, and
 [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes it. **What the language is for, who it
 serves and how features are judged: [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md); read it
 first.** The vocabulary in sections 5 to 10 and 13 is version 2 (side words, labelled sizes,
@@ -24,8 +25,8 @@ it is, and the measurements behind it, are in [TIACAD_LANGUAGE_V2.md](TIACAD_LAN
 first vocabulary's measurements are in
 [LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md). Features marked
 *(implemented)* run in `tiacad_core/language/`; the models in
-[language_prototype/v2/](language_prototype/v2/) are its goldens and the files in
-`language_prototype/v2/negative/` its error tests (`tiacad_core/tests/test_language/`).
+[examples/language/](../../examples/language/README.md) are its goldens and the files in
+[language_prototype/v2/negative/](language_prototype/v2/negative/) its error tests (`tiacad_core/tests/test_language/`).
 
 ## 1. Design rules
 
@@ -183,8 +184,8 @@ Version 1's `.x0 .x1 .y0 .y1 .z0 .z1 .w .l .h` answer with the side word to writ
 *(implemented)* Joins read left to right: `a - b + c` is `(a - b) + c`. **`&` binds more tightly than
 `+` and `-`** (Python's precedence), so write `a - (b & c)` with parentheses whenever `&` is mixed
 with other operators. `tiacad describe` reports each join step, including a cutter that removes
-nothing and an addition that adds nothing; a warning in `check` when a subtract removes all of a
-piece that an earlier `+` in the same expression added is not built yet (TCAD-30).
+nothing and an addition that adds nothing, and `verify` warns about both, and about a subtract that
+removes all of a piece an earlier `+` added (section 13).
 
 Joins of pieces that only touch (share a face) fuse into one solid; no overlap allowance is needed.
 **Cutters are written flush; nothing overshoots by a millimetre.** OCCT cuts exactly flush faces
@@ -402,10 +403,11 @@ export(inlay, color="white", material="pla")
 - `color=` takes a name (`"blue"`), a hex string (`"#0066CC"`) or `[r, g, b]` / `[r, g, b, a]`.
   `material=` takes a name from the materials library (`"aluminum"`, `"abs-black"`, ...). A palette
   is just names: `brand_blue = "#0066CC"`.
-- **Assemblies are checked.** When several pieces are exported, `tiacad check` reports any piece that
-  touches no other, and any two that overlap. A deliberate overlap is declared:
-  `export(screw, plate, may_overlap=[["screw", "plate"]])`. *(prototyped in version 1: on today's
-  guitar hanger it reports the beam lying entirely inside the plate; not yet in `check`)*
+- **Assemblies are checked.** Two exported pieces that share volume fail the contract, since both
+  would be made in the same place. A deliberate overlap is declared:
+  `export(screw, plate, may_overlap=[["screw", "plate"]])`. *(implemented)* Pieces that touch no
+  other are not reported: parts are often exported side by side to be printed. State what must meet
+  with `expect(touching(a, b))`.
 
 ## 13. Contracts
 
@@ -431,8 +433,10 @@ entirely within the part), and it is one solid unless an `expect` gives `solids=
 number's digits). A join whose result is empty (`a & b` with no shared volume, or a cut that removes
 everything) is an error at its line. *(implemented, TCAD-42)*
 
-**A later cut that removes all of an earlier addition is a warning** in `verify` and `describe`:
-`body + rib - cavity` where the cavity covers the rib. It does not fail the contract. *(implemented, TCAD-30)*
+**Some things build but are probably mistakes, and `verify` warns about them** without failing: a cut
+that removes nothing, an addition already inside the part, a later cut that removes all of an
+earlier addition (`body + rib - cavity` where the cavity covers the rib), and an `expect` whose
+numbers come from the model's own parameters. *(implemented)*
 
 **Side words catch what sizes cannot.** A part turned the wrong way keeps its bounding-box size, its
 volume and its relations: an arm tilted down instead of up passed every other check, and was hidden
@@ -502,10 +506,14 @@ n14_old_rotate.tiacad:1: unknown function 'rotate'; write tilt(p, toward=back, b
 n16_feature_on_tilted_side.tiacad:3: drill(): this piece has no flat face on its top side (is it tilted or rounded there?); make the feature before tilting, or place it with a mark
 n19_point_off_the_side.tiacad:2: the point [0.0, 0.0, 0.0] is not on this top side (z = 15); use the side itself as the z coordinate (piece.top)
 n20_expect_unknown_key.tiacad:2: expect() has no ['z1']; did you mean 'top'?; it takes [...]
-m.tiacad:2: fillet: the geometry kernel could not do this (BRep_API: command not done); r may be larger than a face next to one of these edges allows, ...; try a smaller r, or fewer edges (edges=where(a, b), edges=top)
+m.tiacad:2: fillet: r=20 is too large for these edges; the largest that works here is about r=4.92. Use that or less, ...
+m.tiacad:2: fillet() needs r=; it takes piece, r, edges (tiacad help fillet)
+m.tiacad:1: box(): width needs a number above 0, got '20'
 ```
 
-A failure inside the geometry kernel names the line and the call, and says what usually causes it
+Every argument is checked for presence and kind before the call (`ARG_KINDS` in `evaluator.py`, the
+table `tiacad help` prints from), and a keyword given twice is an error. A failure inside the
+geometry kernel names the line and the call, and says what usually causes it
 for that call (`fillet`, `chamfer`, `shell`, `offset`, `loft`, `sweep`, `revolve`, the joins).
 A keyword hint names a keyword the function takes: `ring(axis=)` answers `along=`, `row(axis=)`
 answers `toward=`.
@@ -728,9 +736,11 @@ Each phase ends with the full test suite green and the sticker-tray production p
 6. **Remove YAML.** Delete `parser/`, the YAML branch of `load_model`, `tiacad-schema.json` and
    `utils/yaml_context.py`. Keep a one-release `tiacad convert` command for anyone with private YAML
    models.
-7. **Docs** (TCAD-52). This spec becomes `docs/user/LANGUAGE_REFERENCE.md`, generated in part from the function
-   table, replacing YAML_REFERENCE. Rewrite TUTORIAL, EXAMPLES_GUIDE and GLOSSARY, and update the
-   project card's syntax traps (most of them disappear).
+7. **Docs** (TCAD-52). *Done 2026-12-21:* `docs/user/LANGUAGE_REFERENCE.md` is generated from
+   `tiacad_core/language/reference.py` and the function table (tests build every example and fail when
+   it is out of date), and is also `tiacad help`. TUTORIAL and GLOSSARY are rewritten, EXAMPLES_GUIDE
+   became `examples/README.md` and `examples/language/README.md`, and 18 goldens moved to
+   `examples/language/`. This spec stays as the rules and reasons. YAML_REFERENCE goes with phase 6.
 
 ### 20.3 Risks
 

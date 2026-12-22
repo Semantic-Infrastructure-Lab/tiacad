@@ -12,7 +12,8 @@ beth_topics:
 
 A TiaCAD model is a short text file (`.tiacad`) of named pieces joined with `+`, `-` and `&`,
 placed by their sides, with the checks that prove it right written in the same file. This page gets
-you from nothing to a checked, printable part. The full definition is
+you from nothing to a checked, printable part. To be walked through one, read [TUTORIAL.md](TUTORIAL.md). Any word is
+explained by `./tiacad help WORD` ([LANGUAGE_REFERENCE.md](LANGUAGE_REFERENCE.md) is the same text). The full definition is
 [TIACAD_LANGUAGE_SPEC.md](../architecture/TIACAD_LANGUAGE_SPEC.md) (sections 1-15); why the language
 looks the way it does is [TIACAD_LANGUAGE_GOALS.md](../architecture/TIACAD_LANGUAGE_GOALS.md).
 
@@ -103,7 +104,7 @@ are degrees.
 formulas over the model's own parameters, or a wrong change still passes. Prefer checks that state
 intent: `holes_in(...)`, `cylinders_in(...)`, `touching(a, b)`, `clearance(a, b, min=)`,
 `no_overlap(a, b)`. Every exported piece is also checked automatically (valid, one solid, no hidden
-voids or membranes).
+voids or membranes), and two exports may touch but not share volume.
 
 **Not in the language, on purpose:** loops, `if`, functions, reassigning a name. Repeat with
 `row()`, `ring()`, `copies()`; reuse a model with `use()`.
@@ -126,8 +127,9 @@ Errors name the file and line and say what to write instead, including for words
 CadQuery and the old YAML format (`size=`, `rotate`, `.z1`, `translate`, `difference`). A misspelled
 keyword or `expect` key is an error, never ignored. A fillet or chamfer that is too large says what size fits.
 
-`verify` also warns when a later cut removes all of something added before it (`body + rib - cavity`): cut first,
-then add. If `thickness_min` reports almost 0 mm, look for a knife edge at that point before doubting the check. The
+`verify` also warns about steps that build but are probably mistakes: a cut that misses the part, an addition that is
+already inside it, a later cut that removes all of something added before it (`body + rib - cavity`: cut first, then
+add), and an `expect` whose numbers come from the model's own parameters. If `thickness_min` reports almost 0 mm, look for a knife edge at that point before doubting the check. The
 usual cause is a cut that stops at a wall and leaves the foot of a rounded inside corner standing.
 
 `render` draws what the model exports. `render FILE -p housing -p display` draws the named pieces instead, to see a
@@ -135,10 +137,10 @@ part with what goes in it.
 
 ## Real models to read
 
-- [examples/language/mounting_plate.tiacad](../../examples/language/mounting_plate.tiacad): this page's example.
-- [examples/sticker_drawer/sticker_tray_numbered.tiacad](../../examples/sticker_drawer/sticker_tray_numbered.tiacad): the production sticker tray (profiles, a ramp, a rim, a two-colour number inlay).
-- [examples/spool_holder/spool_holder.tiacad](../../examples/spool_holder/spool_holder.tiacad): a printed base with slots for two wheel holders.
-- [docs/architecture/language_prototype/v2/](../architecture/language_prototype/v2/): the language's golden models and error cases.
+[examples/language/](../../examples/language/README.md) lists complete models by what they show. Start with
+[box_with_lid](../../examples/language/box_with_lid.tiacad): two parts that have to fit, checked closed and exported the way
+up they print. In production: [the sticker tray](../../examples/sticker_drawer/sticker_tray_numbered.tiacad) and
+[the spool holder](../../examples/spool_holder/spool_holder.tiacad).
 
 Files under `examples/validation/` with a `.tiacad` name are still in the old YAML format until
 they are converted ([LANGUAGE_MIGRATION.md](../architecture/LANGUAGE_MIGRATION.md)); the tool tells

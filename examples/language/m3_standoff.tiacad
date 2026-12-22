@@ -1,0 +1,11 @@
+"""M3 standoff, body approximated as a cylinder. Stands on z = 0. Attach to it by its marks `foot` and `seat`."""
+height = 10
+outer_d = 6.0
+bore_d = 3.2
+
+body = cylinder(d=outer_d, length=height, start=[0, 0, 0])
+standoff = mark(body - drill(body.top, d=bore_d), foot=body.bottom.center, seat=body.top.center)
+
+expect(standoff, bbox=[6, 6, 10], bottom=0, solids=1)
+expect(holes_in(standoff, d=3.2, through=True, at=[0, 0, 0]))
+export(standoff)

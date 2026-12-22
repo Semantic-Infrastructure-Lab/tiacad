@@ -65,7 +65,7 @@ def _print_watch_start(input_file: Path, export_path: Path | None) -> None:
 def _make_watch_rebuild_callback():
     """Create the CLI rebuild callback for watch mode."""
     def on_rebuild(result) -> None:
-        print(_format_watch_rebuild_line(result))
+        print(_format_watch_rebuild_line(result), flush=True)
 
     return on_rebuild
 

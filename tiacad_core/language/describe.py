@@ -135,6 +135,25 @@ def lost_additions(env) -> List[str]:
     return messages
 
 
+def idle_steps(env) -> List[str]:
+    """Join steps that change nothing: a cutter that misses the part, an addition already inside it."""
+    nodes, ev, messages = env["__nodes__"], env["__eval__"], []
+    for name, node in nodes.items():
+        chain = _chain(node)
+        if not isinstance(env[name], Piece) or len(chain) < 2:
+            continue
+        part = ev(chain[0][1])
+        for op, term in chain[1:]:
+            piece = ev(term)
+            where = f"line {env['__lines__'][name]} ({name})"
+            if op == "-" and _bool(part.shape, piece.shape, "&") is None:
+                messages.append(f"{where}: '- {ast.unparse(term)}' removes nothing; it does not reach the part")
+            elif op == "+" and _within(piece.shape, part.shape):
+                messages.append(f"{where}: '+ {ast.unparse(term)}' adds nothing; it is inside the part already")
+            part = part - piece if op == "-" else part + piece if op == "+" else part & piece
+    return messages
+
+
 def _lineage(deps: Dict[str, List[str]], name: str) -> set:
     """Every piece `name` is built from, and every piece built from it."""
     def closure(start, edges):

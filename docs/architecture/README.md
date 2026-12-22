@@ -56,7 +56,7 @@ eight printable parts, `where(a, b)` and feature checks (both built), the adopte
 Why the language's vocabulary is the way it is: six side words (front is -Y), labelled sizes
 (`box(width=, depth=, height=)`), placement by sides and marks (`place(pcb, on=standoffs)`,
 `place(divider, foot=bin.slot1)`), rotation by what moves (`tilt(p, toward=back, by=10)`), `drill`,
-and errors that name the fix. Its 21 models in `language_prototype/v2/` are the front end's goldens. The spec is the reference;
+and errors that name the fix. Its models are now `examples/language/`. The spec is the reference;
 read this for the reasoning, the measurements and the decisions (section 10, all accepted).
 
 **[LANGUAGE_SIMPLIFICATION_2026-12-07.md](LANGUAGE_SIMPLIFICATION_2026-12-07.md)**

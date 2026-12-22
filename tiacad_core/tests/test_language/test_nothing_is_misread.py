@@ -71,6 +71,19 @@ def test_zero_holes_can_be_expected(load):
     assert check_contract(doc).ok
 
 
+def test_a_side_does_not_move_when_the_piece_is_meshed():
+    """A thickness check meshed the box, its front went from 0 to -0.0009, and drill(outer.front) then failed."""
+    from tiacad_core.language import evaluator as ev
+    ball = ev.sphere(d=20)
+    ball.shape.tessellate(0.5)
+    assert float(ev.bound(ball, "top")) == pytest.approx(10, abs=1e-9)
+
+
+def test_drilling_a_rounded_box_after_hull_used_it(load):
+    load("a = fillet(box(width=80, depth=50, height=30, front=0), r=3, edges=vertical)\nh = hull(a, move(a, toward=top, by=5))\n"
+         "b = a - drill(a.front, d=5)\nexport(b)\n")
+
+
 # --- several exports ---
 
 TWO = "a = box(width=10, depth=10, height=10, left=0, front=0, bottom=0)\nb = box(width=10, depth=10, height=10, left={x}, front=0, bottom=0)\n"

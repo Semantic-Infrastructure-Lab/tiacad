@@ -1,5 +1,5 @@
-"""Saddle clip: an inverted U that drops over two touching bin walls (sticker_clip.yaml)."""
-wall = 1.6        # the bin's wall; fit_check passes it in
+"""Saddle clip: an inverted U that drops over two touching bin walls."""
+wall = 1.6        # the bin's wall; sticker_fit_check passes it in
 gap = 0.3         # total clearance between the legs and the two walls
 leg_t = 1.2
 leg_h = 8.0

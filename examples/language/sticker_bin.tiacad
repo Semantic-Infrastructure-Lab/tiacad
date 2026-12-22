@@ -1,4 +1,4 @@
-"""Sticker bin: an open box in thirds, with grooves for two dividers (sticker_bin.yaml, bin_C.tcad)."""
+"""Sticker bin: an open box in thirds, with grooves for two dividers."""
 W = 74.0          # 5 across the 381 mm drawer
 L = 236.0         # 2 deep in the 489 mm drawer
 H = 50.8

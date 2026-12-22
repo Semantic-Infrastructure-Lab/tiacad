@@ -61,7 +61,7 @@ recommendation is to **retire them, not rewrite them**: `constraints_{coaxial,fl
 `week5_frame_based_rotation`, `week5_assembly`, and the validation files `T4_constraint_*` (4),
 `T4_two_boxes_flush`, `N7_contradictory_constraints` (and `N1_bad_spatial_ref` from the face bucket).
 Each is replaced in spirit by a language golden or error test that already exists
-(`language_prototype/v2/`: marks, `on=`, `touching`, `coaxial`). Real parts are rewritten by hand:
+(`examples/language/`: marks, `on=`, `touching`, `coaxial`). Real parts are rewritten by hand:
 `simple_guitar_hanger`, `awesome_guitar_hanger`, `guitar_hanger_named_points` (TCAD-37),
 `chamfered_bracket`, `v3_bracket_mount`, `v3_simple_box`.
 

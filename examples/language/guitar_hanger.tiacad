@@ -1,6 +1,5 @@
 """Wall-mounted guitar hanger: a plate screwed to the wall, a beam across its face,
-two arms reaching forward from the beam with their tips raised so the guitar cannot slide off.
-Written from guitar_hanger_named_points.yaml's intent; that file's layout is broken (TCAD-37)."""
+two arms reaching forward from the beam with their tips raised so the guitar cannot slide off."""
 
 plate_w = 100
 plate_h = 75

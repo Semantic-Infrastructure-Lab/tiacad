@@ -48,7 +48,7 @@ Filament: SUNLU PLA, 1 kg reels. One spare nozzle: the 0.4 taken off tool 3.
 .venv/bin/python scripts/print_part.py result MODEL.tiacad GCODE_NAME "how it came out"
 ```
 
-It checks the model's contracts, builds every `export()`, centres them on the bed together, slices, and copies the G-code under a name that says material, color, slot and nozzle. An export's `color=` picks the slot loaded with that color. The model has to export each piece the way up it prints (`mirror(p, z=...)` turns a left-right symmetric part over). At most two colors, and only the larger one can be on the 0.8 nozzle.
+It checks the model's contracts, builds every `export()`, centres them on the bed together, slices, and copies the G-code under a name that says material, color, slot and nozzle. An export's `color=` picks the slot loaded with that color. The model has to export each piece the way up it prints (`tilt(p, toward=back, by=180)` turns a part over). At most two colors, and only the larger one can be on the 0.8 nozzle.
 
 How a part prints goes in `MODEL.print.toml` next to the model: material, supports, slots, OrcaSlicer settings. The keys are in the script's docstring and `examples/spool_holder/spool_holder.print.toml` is an example. Without one a part gets the official OrcaSlicer profile plus this printer's few fixed settings, PLA and no supports.
 

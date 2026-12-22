@@ -9,6 +9,7 @@ from .check import cmd_check
 from .convert import cmd_convert
 from .debug import cmd_debug
 from .describe import cmd_describe
+from .help import cmd_help
 from .info import cmd_info
 from .measure import cmd_measure
 from .render import cmd_render
@@ -27,18 +28,15 @@ def create_parser():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  tiacad build examples/rounded_mounting_plate.yaml                   # Outputs rounded_mounting_plate.3mf (modern format)
-  tiacad build examples/rounded_mounting_plate.yaml -o plate.stl      # Force STL output
-  tiacad build examples/bracket_with_hole.yaml -o bracket.step        # CAD exchange format
-  tiacad validate examples/*.yaml
-  tiacad info examples/bracket_with_hole.yaml
-  tiacad check examples/sticker_drawer/sticker_tray.yaml --set slot_l=90.6   # try a parameter value
-  tiacad debug examples/bracket_with_hole.yaml --bundle out/
-  tiacad render examples/bracket_with_hole.yaml                       # Outputs bracket_with_hole_trust.png (8-view inspection render)
+  tiacad help                                                  # every word of the language, by purpose
+  tiacad help fillet                                           # what one means, with an example
+  tiacad verify examples/language/mounting_plate.tiacad        # build it and check every expect()
+  tiacad describe examples/language/mounting_plate.tiacad -p mount   # the finished piece in words
+  tiacad build examples/language/mounting_plate.tiacad         # writes mounting_plate.3mf (-o plate.stl or .step)
+  tiacad build examples/language/mounting_plate.tiacad --set T=8     # try another value
+  tiacad render examples/language/mounting_plate.tiacad        # an 8-view picture
 
-Note: 3MF is the recommended format for 3D printing (multi-material, compact, modern).
-      STL is supported for legacy compatibility.
-
+New to the language: docs/user/LANGUAGE_QUICKSTART.md
 For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         """
     )
@@ -48,11 +46,17 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
 
     subparsers = parser.add_subparsers(dest='command', help='Available commands')
 
+    # Help command
+    help_parser = subparsers.add_parser('help', help='Explain a word of the TiaCAD language, or list them all')
+    help_parser.add_argument('word', nargs='*', help='A function, side word, check or unit, e.g. fillet, top, holes_in')
+    help_parser.add_argument('--markdown', action='store_true', help='Print the whole reference (docs/user/LANGUAGE_REFERENCE.md)')
+    help_parser.set_defaults(func=cmd_help)
+
     # Build command
     build_parser = subparsers.add_parser('build', help='Build a TiaCAD file to 3MF/STL/STEP (modern 3MF format recommended)')
     build_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
     build_parser.add_argument('-o', '--output', help='Output file (default: same name with .3mf extension - use .stl or .step to override)')
-    build_parser.add_argument('-p', '--part', help='Specific part to export (default: last operation)')
+    build_parser.add_argument('-p', '--part', help='Build this piece instead of what the model exports')
     build_parser.add_argument('-s', '--stats', action='store_true', help='Show build statistics')
     build_parser.add_argument('--validate-schema', action='store_true', help='Enable JSON schema validation')
     build_parser.add_argument('--show-deps', choices=['text', 'dot', 'both'], help='Show dependency graph (text summary or Graphviz DOT)')
@@ -77,7 +81,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         help='Validate geometry is printable (checks for disconnected parts, watertightness)'
     )
     validate_geom_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
-    validate_geom_parser.add_argument('-p', '--part', help='Specific part to validate (default: last operation)')
+    validate_geom_parser.add_argument('-p', '--part', help='Part to validate (default: every export)')
     validate_geom_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with component details')
     validate_geom_parser.add_argument('--bed', metavar='XxYxZ', help='Printer build volume in mm, e.g. 250x210x200: report whether the part fits (as modeled, or rotated)')
     validate_geom_parser.add_argument('--min-wall', type=float, metavar='MM', help='Warn when the thinnest sampled wall is below this (default 0.8)')
@@ -102,11 +106,11 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
     # Measure command
     measure_parser = subparsers.add_parser(
         'measure',
-        help='Measure distance, angle, and coaxial alignment between two named spatial references'
+        help='Measure the distance between two pieces, sides or marks (for YAML references, also angle and alignment)'
     )
     measure_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
-    measure_parser.add_argument('ref1', help="First reference spec, e.g. 'base.face_top'")
-    measure_parser.add_argument('ref2', help="Second reference spec, e.g. 'bracket.center'")
+    measure_parser.add_argument('ref1', help="A piece, side or point, e.g. plate, plate.top, bolt.start (YAML: 'base.face_top')")
+    measure_parser.add_argument('ref2', help="What to measure to, e.g. lid.bottom")
     measure_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
     measure_parser.add_argument('--json', action='store_true', help='Print machine-readable result JSON to stdout')
     measure_parser.set_defaults(func=cmd_measure)
@@ -159,7 +163,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
     # Watch command
     watch_parser = subparsers.add_parser(
         'watch',
-        help='Watch a file and rebuild on each save (incremental — reuses cached geometry)'
+        help='Rebuild and re-check a file on every save'
     )
     watch_parser.add_argument('input', help='Model file to watch (.tiacad or .yaml)')
     watch_parser.add_argument(
@@ -189,7 +193,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         help='Report where a part is solid (thin walls, floors, skins) at a plane or along a line'
     )
     section_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
-    section_parser.add_argument('-p', '--part', help='Specific part to probe (default: last operation)')
+    section_parser.add_argument('-p', '--part', help='Part to probe (default: the first export)')
     section_parser.add_argument('--plane', metavar='AXIS=VALUE', help='Scan the plane AXIS=VALUE (mm) along both in-plane axes and group solid thicknesses, e.g. y=79.5')
     section_parser.add_argument('--line', metavar='AXIS@A=V,B=V', help='List solid intervals along one line, e.g. x@y=79.5,z=25.4')
     section_parser.add_argument('--step', type=float, default=1.0, help='Spacing of scan lines for --plane, mm (default 1.0)')

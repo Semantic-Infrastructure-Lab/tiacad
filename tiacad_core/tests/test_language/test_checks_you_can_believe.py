@@ -75,7 +75,7 @@ def test_render_rejects_a_part_that_does_not_exist(tmp_path, capsys):
 
 @pytest.mark.parametrize("join", ["part = outer + rib - cavity\n", "solid = outer + rib\npart = solid - cavity\n"])
 def test_a_later_cut_that_removes_an_addition_is_reported(load, join):
-    [message] = load(HOLLOW + join + "export(part)\n").model_warnings()
+    [message] = [m for m in load(HOLLOW + join + "export(part)\n").model_warnings() if "removes all" in m]
     assert "(part): '- cavity' removes all of rib" in message
 
 
@@ -83,6 +83,13 @@ def test_cutting_first_or_cutting_part_of_an_addition_is_fine(load):
     assert load(HOLLOW + "part = outer - cavity + rib\nexport(part)\n").model_warnings() == []
     assert load(HOLLOW + "slot = box(width=4, depth=30, height=30, cx=10, cy=10)\n"
                          "part = outer - cavity + rib - slot\nexport(part)\n").model_warnings() == []
+
+
+def test_a_step_that_changes_nothing_is_reported(load):
+    doc = load(HOLLOW + "peg = box(width=2, depth=2, height=2, left=50)\nlump = box(width=2, depth=2, height=2, cx=10, cy=10, bottom=0)\n"
+                        "part = outer - peg + lump\nexport(part)\n")
+    missed, inside = doc.model_warnings()
+    assert "(part): '- peg' removes nothing" in missed and "(part): '+ lump' adds nothing" in inside
 
 
 def test_verify_and_describe_show_it(tmp_path, capsys):

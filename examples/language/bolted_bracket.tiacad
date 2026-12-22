@@ -1,4 +1,4 @@
-"""A bolt through a bracket that is tilted 30 degrees, placed by marks (T4_bolted_bracket.tiacad)."""
+"""A bolt through a bracket that is tilted 30 degrees, placed by marks."""
 lean = 30
 head_d = 12
 head_h = 4

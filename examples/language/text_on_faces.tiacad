@@ -1,4 +1,4 @@
-"""Text raised on three faces of a cube, and engraved on one (text_operation_multi_face.yaml)."""
+"""Text raised on three faces of a cube, and engraved on one."""
 cube = box(width=30, depth=30, height=30)
 labels = (extrude(text(cube.top, "TOP", size=6), 1)
           + extrude(text(cube.front, "FRONT", size=6), 1)

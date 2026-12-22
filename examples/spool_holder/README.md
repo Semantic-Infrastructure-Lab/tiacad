@@ -27,8 +27,8 @@ exported; their 50 mm height is a guess). Every size is a named parameter at the
 ## Build and view
 
 ```bash
-env -u PYTHONPATH ./tiacad verify examples/spool_holder/spool_holder.tiacad
-env -u PYTHONPATH ./tiacad build examples/spool_holder/spool_holder.tiacad -p base -o examples/spool_holder/spool_holder_base.stl
+./tiacad verify examples/spool_holder/spool_holder.tiacad
+./tiacad build examples/spool_holder/spool_holder.tiacad -p base -o examples/spool_holder/spool_holder_base.stl
 ```
 
 ## Print (Creator 5 Pro)

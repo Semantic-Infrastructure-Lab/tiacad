@@ -114,8 +114,18 @@ class Piece:
             shape = vals[0] if len(vals) == 1 else cq.Compound.makeCompound(vals)
         self.shape = shape
         self.marks = dict(marks or {})          # name -> cq.Vertex, transformed with the shape
+        self._bb = None
 
-    def bb(self): return self.shape.BoundingBox()
+    def bb(self):
+        """The bounding box of the exact shape. cadquery's own reads the mesh once a shape has one (a
+        thickness check or hull() makes it), which moved sides by a thousandth depending on what ran first."""
+        if self._bb is None:
+            from OCP.Bnd import Bnd_Box
+            from OCP.BRepBndLib import BRepBndLib
+            box = Bnd_Box()
+            BRepBndLib.AddOptimal_s(self.shape.wrapped, box, False, False)      # no mesh, no added tolerance
+            self._bb = cq.BoundBox(box)
+        return self._bb
     def wp(self): return cq.Workplane().add(self.shape)
     def __add__(self, o): return Piece(self.wp().union(o.wp()), self.marks)
     def __sub__(self, o): return _not_empty(Piece(self.wp().cut(o.wp()), self.marks), "removes all of the left piece")
@@ -932,12 +942,12 @@ def _check_args(name, fn, args, kw):
     except TypeError:
         missing = [p.name for p in list(sig.parameters.values())[len(args):]
                    if p.default is p.empty and p.kind is p.POSITIONAL_OR_KEYWORD and p.name not in kw]
-        if missing: raise ModelError(f"{name}() needs {' and '.join(k + '=' for k in missing)}; it takes {takes}")
+        if missing: raise ModelError(f"{name}() needs {' and '.join(k + '=' for k in missing)}; it takes {takes} (tiacad help {name})")
         twice = [k for k in list(sig.parameters)[:len(args)] if k in kw]
         if twice: raise ModelError(f"{name}() is given {twice[0]} twice")
         plain = [p.name for p in sig.parameters.values() if p.kind is p.POSITIONAL_OR_KEYWORD]
         raise ModelError(f"{name}() has {len(args)} values without a label, but takes "
-                         + (f"at most {len(plain)} ({', '.join(plain)})" if plain else "none") + f"; label them: {takes}")
+                         + (f"at most {len(plain)} ({', '.join(plain)})" if plain else "none") + f"; label them: {takes} (tiacad help {name})")
     for p in sig.parameters.values():
         kind = ARG_KINDS.get(f'{name}.{p.name}', ARG_KINDS.get(p.name))
         if kind is None or p.name not in given.arguments: continue
@@ -1130,7 +1140,7 @@ def run(path, overrides=None):
                 if f"{name}.{k}" in HINTS: fail(n, f"{name}() has no '{k}'" + hint(f"{name}.{k}"))
                 if k in HINTS and _keyword_hint_fits(k, fn): fail(n, f"{name}() has no '{k}'" + hint(k))
                 near = difflib.get_close_matches(k, signature(fn), 1)
-                fail(n, f"{name}() has no '{k}'" + (f"; did you mean '{near[0]}'?" if near else ""))
+                fail(n, f"{name}() has no '{k}'" + (f"; did you mean '{near[0]}'?" if near else f"; it takes {', '.join(signature(fn))}"))
 
     def ev(n):
         if isinstance(n, ast.Constant): return n.value

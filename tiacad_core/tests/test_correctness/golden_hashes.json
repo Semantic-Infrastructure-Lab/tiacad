@@ -142,6 +142,116 @@
     "part": "plate",
     "volume": 31999.999999999996
   },
+  "examples/language/bent_pipe.tiacad": {
+    "bbox": [
+      25.0,
+      10.0,
+      25.0
+    ],
+    "canonical_mesh_hash": "a7236c650d7c744bf2e91fda12389a2b129685726d3275b5224804d136a6b10c",
+    "mesh_hash": "90356707bc49be5609bf8ea1297c1dc5185aa28c2414d6a52eb0d1b9276eb709",
+    "part": "pipe",
+    "volume": 3141.5926535848507
+  },
+  "examples/language/bolt_circle_plate.tiacad": {
+    "bbox": [
+      150.0,
+      150.0,
+      8.0
+    ],
+    "canonical_mesh_hash": "e70d8c01a8d28ab9c29ec4ecb364a5908d2b68f8b9728482ba7ac3bd00d27bad",
+    "mesh_hash": "9751607371382c399b2b5e90e315a2aa4076b1259a9adc9796467b734d1fc055",
+    "part": "final",
+    "volume": 168354.1160331426
+  },
+  "examples/language/bolted_bracket.tiacad": {
+    "bbox": [
+      30.0,
+      29.98076211353316,
+      21.928203230275507
+    ],
+    "canonical_mesh_hash": "1e7abaea82b0d328c98802b6cb2fbb304a21271d4d187fb86cd9effd6d3768ce",
+    "mesh_hash": "b3558e9e40bcd2e93eb84b5f13d6044236e943e582ff579dd6e99bd77dcf66bd",
+    "part": "bracket",
+    "volume": 6973.805328941534
+  },
+  "examples/language/box_with_lid.tiacad": {
+    "bbox": [
+      80.0,
+      50.0,
+      30.0
+    ],
+    "canonical_mesh_hash": "073c3ea42a35a47d03c76fc8382c4f4cf1c6b536e1b611e25571e34d45d7fe21",
+    "mesh_hash": "bf56590ef984dc12976358d90a2b46c010a4997eddeaeae0ceb46ec394d0d6e9",
+    "part": "base",
+    "volume": 26469.572542649632
+  },
+  "examples/language/bracket_part.tiacad": {
+    "bbox": [
+      30.0,
+      30.0,
+      8.0
+    ],
+    "canonical_mesh_hash": "e8006df86c7c813163da0a8daac938d0511c847b859016edac6593c27416a05b",
+    "mesh_hash": "52c937e028c3b81880c70430f03006b94f8f1fad3d9e9bd54eefbe561d36d8a9",
+    "part": "bracket",
+    "volume": 6973.805328941534
+  },
+  "examples/language/duck_call.tiacad": {
+    "bbox": [
+      22.0,
+      22.0,
+      55.0000001
+    ],
+    "canonical_mesh_hash": "2d1578e93d729f9615812812fa3cd325153ca87639871ac1345531e1cf476500",
+    "mesh_hash": "81086a2b82c0402ec5295d57ab9b571a3bbac9a12dcdfb18575a40568c807999",
+    "part": "insert",
+    "volume": 7471.649970300048
+  },
+  "examples/language/guitar_hanger.tiacad": {
+    "bbox": [
+      100.0,
+      10.0,
+      75.0
+    ],
+    "canonical_mesh_hash": "811950624f5fdb030ea4a7e98307434b2d8be5f34b0aa0e31434ddca0872111d",
+    "mesh_hash": "19ad6dc50b742162032843331890f1d8063d0c272460a7f9f1b6b25c8a2c8a01",
+    "part": "plate_drilled",
+    "volume": 74681.91374382403
+  },
+  "examples/language/hull_fairing.tiacad": {
+    "bbox": [
+      48.0,
+      47.99751345600653,
+      20.0
+    ],
+    "canonical_mesh_hash": "42824bdbf33ab3f1e15d40e03b5a3f90fd32a3096a6104ca6f99cd26a920db3b",
+    "mesh_hash": "f72c9296111058d46e92618522fd68aff8a869db4352baa1d8a17001650316f5",
+    "part": "enclosure",
+    "volume": 40768.79394106247
+  },
+  "examples/language/m3_screw.tiacad": {
+    "bbox": [
+      3.0,
+      3.0,
+      16.0
+    ],
+    "canonical_mesh_hash": "710e37af4b778b09471386e04f0fd6203e03f47240848ab31b5d31137c2cbd8e",
+    "mesh_hash": "8e53b6dc79f9f681caf592a4e7b0d1016661315e3ba0a1cde8d9733180f76f02",
+    "part": "shaft",
+    "volume": 113.09733552923254
+  },
+  "examples/language/m3_standoff.tiacad": {
+    "bbox": [
+      6.0,
+      6.0,
+      10.0
+    ],
+    "canonical_mesh_hash": "6fb04985a4fd5fdb31b3e310a6689073b656c52005f311623b555ef5359b1118",
+    "mesh_hash": "be9b3f836d7caf30948f1dc91952b756571e4e0400d0159b0f1b199c5e59727e",
+    "part": "standoff",
+    "volume": 202.31856689118263
+  },
   "examples/language/mounting_plate.tiacad": {
     "bbox": [
       80.0,
@@ -152,6 +262,116 @@
     "mesh_hash": "b5962996754f8b66897bb6e9eceedd3f62e8a97da046784aa72972b56f7446ed",
     "part": "mount",
     "volume": 31616.233954887528
+  },
+  "examples/language/pcb_assembly.tiacad": {
+    "bbox": [
+      82.0,
+      66.0,
+      10.0
+    ],
+    "canonical_mesh_hash": "2fe53749eb512411a62153468fd70197b0d6b903f36651dab84e4141f5c0429c",
+    "mesh_hash": "81a7c35a0334b16c233ebb808c080e4e672b62f1b2f3a53e5c67e9f0b8a8e1cc",
+    "part": "standoffs",
+    "volume": 809.2742675647302
+  },
+  "examples/language/pipe_flange.tiacad": {
+    "bbox": [
+      80.0,
+      80.0,
+      28.0
+    ],
+    "canonical_mesh_hash": "a7e7f234e2eb2a5d3df1a81da2a9a2a518e21eaace4faef07a1216fb24e6fb14",
+    "mesh_hash": "033b6831fbc5b0b873f2c67ca40188b7aef5980fdfa7f395c68d7adf212d1c6f",
+    "part": "body",
+    "volume": 60796.4764344829
+  },
+  "examples/language/shelf_bracket.tiacad": {
+    "bbox": [
+      40.0,
+      50.0,
+      60.0
+    ],
+    "canonical_mesh_hash": "cfb4eea4374a6568b64668381f2adbb46651a8c82e3b6066fed6dc9c6b85213b",
+    "mesh_hash": "73cb835d6a98588273f8eebd8b0f96153b72f8bad975d39e71dedb20337d84cd",
+    "part": "finished",
+    "volume": 18335.964594300516
+  },
+  "examples/language/square_to_round.tiacad": {
+    "bbox": [
+      20.0000002,
+      20.0000002,
+      15.000000200000004
+    ],
+    "canonical_mesh_hash": "0edee612425dd50113eeabd9b4dafde5c2bbbb9bf4f88c60d1eb31ccbbfea071",
+    "mesh_hash": "d2fc1cd0aadcd2841974e291b883d4b9b001f1678c295b8a35ba5bc699706419",
+    "part": "transition",
+    "volume": 5371.428958815836
+  },
+  "examples/language/sticker_bin.tiacad": {
+    "bbox": [
+      74.0,
+      236.0,
+      50.8
+    ],
+    "canonical_mesh_hash": "b3395df5c28b1b3b647ab3d43f1a2620fe7d0894a2dcb97e6e0fcb70efb29730",
+    "mesh_hash": "f2a588abc9eae188f063abe3109938fb6b2add91a0a05ebe2189cf88c77c09e4",
+    "part": "bin",
+    "volume": 80107.90399999954
+  },
+  "examples/language/sticker_clip.tiacad": {
+    "bbox": [
+      5.9,
+      14.0,
+      10.0
+    ],
+    "canonical_mesh_hash": "59fe94c7e2b77f81dfb4d447b914356db94487c903c8a218988fa281d9e97e78",
+    "mesh_hash": "de848e7f5a76c8ddffe04c032c02bf02944bf81fdb8de8ae9504c177a911a9f6",
+    "part": "clip",
+    "volume": 434.0
+  },
+  "examples/language/sticker_divider.tiacad": {
+    "bbox": [
+      72.0,
+      2.0,
+      50.45
+    ],
+    "canonical_mesh_hash": "f4d93ed06d380ae0d4165e29ba930fa996e2c38a973a125bb0aff3e17fedb259",
+    "mesh_hash": "8eef0cb27f1e03f57145bae27f6405ecff25305f8d20296b0e6048d513446171",
+    "part": "divider",
+    "volume": 6688.800000000001
+  },
+  "examples/language/sticker_fit_check.tiacad": {
+    "bbox": [
+      148.0,
+      236.0,
+      52.8
+    ],
+    "canonical_mesh_hash": "5917e86c8c3c158cf4003d89fbdaef06815924c87bce6eb83dd36d2a3be0bf93",
+    "mesh_hash": "9aca4c698b29b1667709c4f70fdabbf70e26cff48ab25fa114796753a1168acb",
+    "part": "assembly",
+    "volume": 167338.60800000027
+  },
+  "examples/language/text_on_faces.tiacad": {
+    "bbox": [
+      31.000000200000002,
+      31.000000200000002,
+      31.000000200000002
+    ],
+    "canonical_mesh_hash": "7e257ffdc73b91e8d363cf03069aed4b3dc1f0351860f5096e155c3367da42ac",
+    "mesh_hash": "b16d1a58698860154b2d0890d6f5af174cdb0dfed0ee3c6dfe8af32010f099ce",
+    "part": "labelled",
+    "volume": 27065.602486610405
+  },
+  "examples/language/toy_brick.tiacad": {
+    "bbox": [
+      16.0,
+      8.0,
+      11.3
+    ],
+    "canonical_mesh_hash": "481c248cb897f69bde27e603ebb1242a636bf534a8de2c1cf6a5316780e1c311",
+    "mesh_hash": "c6e4648f1b50e7f4bc52c62c5ed393edfd1c2c814371fc4d204dabf594a6582c",
+    "part": "brick",
+    "volume": 866.945840543339
   },
   "examples/lego_brick_2x1.yaml": {
     "bbox": [

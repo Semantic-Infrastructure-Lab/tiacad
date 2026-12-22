@@ -1799,7 +1799,7 @@ Valid axes: X, Y, Z, or vector [x,y,z]
 ## Next Steps
 
 - See [TUTORIAL.md](TUTORIAL.md) for step-by-step guides
-- See [EXAMPLES_GUIDE.md](EXAMPLES_GUIDE.md) for annotated examples
+- See [examples/README.md](../../examples/README.md) for what the example folders hold
 - See [README.md](README.md) for project overview
 - Try the examples in `examples/` directory
 

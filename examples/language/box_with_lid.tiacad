@@ -1,0 +1,42 @@
+"""An electronics box with a screw-down lid: four M3 screws, a cable hole, and a lid that drops into the opening.
+Both parts are exported the way up they print, side by side. Units mm."""
+W = 80                  # outside, left to right
+D = 50                  # outside, front to back
+H = 30                  # the box, without the lid
+wall = 2
+lid_t = 2.5
+plug_t = 2              # how far the lid reaches into the box
+gap = 0.2               # around the plug, so the lid drops in
+post_d = 8
+pilot_d = 2.8           # an M3 screw cuts its own thread in this
+screw_d = 3.4           # and passes freely through this
+post_in = 5.5           # post centres, in from each outside face
+cable_d = 6
+
+# The box
+outer = fillet(box(width=W, depth=D, height=H, left=0, front=0, bottom=0), r=3, edges=vertical)
+cavity = fillet(inset(outer, wall=wall, open=[top]), r=1, edges=vertical)
+screws = [[post_in, post_in, 0], [W - post_in, post_in, 0], [post_in, D - post_in, 0], [W - post_in, D - post_in, 0]]
+post = cylinder(d=post_d, length=H - wall - plug_t - gap, start=[0, 0, wall])
+posts = copies(post, offsets=screws)
+body = outer - cavity + posts
+pilots = copies(cylinder(d=pilot_d, length=12, along=bottom, start=[0, 0, post.top]), offsets=screws)
+base = body - pilots - drill(outer.front, d=cable_d, at=[outer.cx, outer.front, 12], depth=wall)
+
+# The lid, where it goes when closed
+cover = place(fillet(box(width=W, depth=D, height=lid_t), r=3, edges=vertical), on=outer)
+plug = box(left=cavity.left + gap, right=cavity.right - gap, front=cavity.front + gap, back=cavity.back - gap,
+           top=outer.top, height=plug_t)
+closed_lid = cover + fillet(plug, r=1, edges=vertical) - drill(cover.top, d=screw_d, at=screws, depth=lid_t + plug_t)
+
+# The lid as it prints: turned over, flat on the bed, beside the box
+lid = place(tilt(closed_lid, toward=back, by=180), left=outer.right + 10, bottom=0, front=0)
+
+expect(base, bbox=[80, 50, 30], solids=1, thickness_min=1.5)
+expect(holes_in(base, d=2.8, through=False, depth=12, open=top, at=[[5.5, 5.5, 0], [74.5, 5.5, 0], [5.5, 44.5, 0], [74.5, 44.5, 0]]))
+expect(holes_in(base, d=6, along=front, at=[40, 0, 12]))
+expect(lid, bbox=[80, 50, 4.5], solids=1, bottom=0)
+expect(touching(closed_lid, base))                                              # it sits on the rim
+expect(no_overlap(closed_lid, base))
+expect(clearance(move(closed_lid, toward=top, by=1), base), min=0.2, max=0.2)     # the plug's gap, with the lid lifted 1 mm
+export(base, lid, color="gray")

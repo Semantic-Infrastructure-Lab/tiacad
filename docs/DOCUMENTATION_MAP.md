@@ -9,7 +9,9 @@ language** (`.tiacad`); the older YAML format still loads and its docs are group
 
 1. **[README](../README.md)**: what TiaCAD is, install, commands.
 2. **[LANGUAGE_QUICKSTART](user/LANGUAGE_QUICKSTART.md)**: write, check and build a model in the language.
-3. **[TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md)** sections 1-15: the full language.
+3. **[TUTORIAL](user/TUTORIAL.md)**: a real part, step by step.
+4. **[LANGUAGE_REFERENCE](user/LANGUAGE_REFERENCE.md)**: every word, with an example of each; also `./tiacad help WORD`.
+5. **[examples/language/](../examples/language/README.md)**: complete models, listed by what they show.
 
 ---
 
@@ -30,14 +32,15 @@ language** (`.tiacad`); the older YAML format still loads and its docs are group
 | Document | Use it when |
 |---|---|
 | [LANGUAGE_QUICKSTART](user/LANGUAGE_QUICKSTART.md) | Writing your first model, or a reminder of the core ideas |
-| [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | Looking up a function, keyword, check or error (sections 1-15) |
+| [TUTORIAL](user/TUTORIAL.md) | You want to be walked through a part |
+| [LANGUAGE_REFERENCE](user/LANGUAGE_REFERENCE.md) | Looking up a function, keyword or check (generated; the same text as `./tiacad help`) |
+| [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | You need the exact rules behind a word (sections 1-15) |
+| [GLOSSARY](user/GLOSSARY.md) | A term in these docs is unclear |
 | [MODEL_VALIDATION](developer/MODEL_VALIDATION.md) | Proving a model is right, not only that it builds |
 | [PRINTERS](developer/PRINTERS.md) | Slicing and printing (Creator 5 Pro, CR-6 SE), print results |
 | [CLI](developer/CLI.md) | Command-line details |
 
-Models to read: [examples/language/](../examples/language/mounting_plate.tiacad),
-[the sticker tray](../examples/sticker_drawer/README.md), [the spool holder](../examples/spool_holder/README.md),
-and the language goldens in [architecture/language_prototype/v2/](architecture/language_prototype/v2/).
+Models to read: [examples/README](../examples/README.md) says what is in each folder.
 
 ---
 
@@ -82,9 +85,6 @@ For existing YAML models until they are converted. No new features are added to 
 | Document | Holds |
 |---|---|
 | [YAML_REFERENCE](user/YAML_REFERENCE.md) | The YAML syntax |
-| [TUTORIAL](user/TUTORIAL.md) | A step-by-step introduction in YAML |
-| [EXAMPLES_GUIDE](user/EXAMPLES_GUIDE.md) | Walkthroughs of the YAML examples |
-| [GLOSSARY](user/GLOSSARY.md) | Terms (mostly the YAML format's) |
 | [AUTO_REFERENCES_GUIDE](user/AUTO_REFERENCES_GUIDE.md) | YAML anchors and auto-references (the language uses sides and marks) |
 | [MIGRATION_GUIDE_V3](developer/MIGRATION_GUIDE_V3.md) | Upgrading pre-v3 YAML |
 | [SCHEMA_VALIDATION](developer/SCHEMA_VALIDATION.md) | The YAML schema |

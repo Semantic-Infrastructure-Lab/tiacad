@@ -28,6 +28,8 @@ class DisconnectedPartsRule(ValidationRule):
     def check(self, document) -> List[ValidationIssue]:
         """Find disconnected groups of parts in assembly."""
         issues = []
+        if isinstance(getattr(document, 'read_names', None), set):
+            return issues       # a language model: every export is checked to be one solid, and two exports may be two prints
 
         try:
             parts_dict = self._get_parts_dict(document)

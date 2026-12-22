@@ -1,7 +1,6 @@
 """The TiaCAD language front end (version 2 vocabulary): goldens, contracts, errors, exports, overrides.
 
-The models live in docs/architecture/language_prototype/v2/ until migration (spec section 20.2,
-phase 5) moves them into examples/. Every golden volume below was checked against the YAML build
+The models are examples/language/ and the test shapes in docs/architecture/language_prototype/v2/. Every golden volume below was checked against the YAML build
 of the same model, against the version 1 prototype, or by hand (spec section 18;
 docs/architecture/TIACAD_LANGUAGE_V2.md section 5). negative/ holds models that must fail, each
 with a message that names the fix or a failed expect()."""
@@ -15,7 +14,9 @@ from tiacad_core.loader import load_model
 from tiacad_core.testing.contracts import check_contract
 from tiacad_core.utils.exceptions import TiaCADParserError
 
-MODELS = Path(__file__).resolve().parents[3] / "docs/architecture/language_prototype/v2"
+REPO = Path(__file__).resolve().parents[3]
+GOLDENS = REPO / "docs/architecture/language_prototype/v2"      # test shapes, and the models that must fail
+MODELS = {p.name: p for d in (REPO / "examples/language", GOLDENS) for p in d.glob("*.tiacad")}
 CUBE = "box(width=10, depth=10, height=10)"
 
 
@@ -24,46 +25,46 @@ def volume(doc, name):
 
 
 @pytest.mark.parametrize("model, part, expected", [
-    ("bin.tiacad", "bin", 80107.904),                # sticker_bin.yaml
-    ("plate.tiacad", "final", 168354.116),           # mounting_plate_with_bolt_circle.yaml
-    ("duck.tiacad", "insert", 7471.65),              # duck_call_insert.yaml (revolve, fillet, chamfer)
-    ("loft.tiacad", "transition", 5371.429),
-    ("fairing.tiacad", "enclosure", 40768.794),
-    ("fit_check.tiacad", "assembly", 167338.608),    # fit_check.yaml: 3 marked components
-    ("bolted.tiacad", "bracket", 6973.805),          # T4_bolted_bracket.tiacad's bracket, tilted
-    ("bolted.tiacad", "bolt_in", 944.991),
-    ("lego.tiacad", "brick", 866.946),
-    ("pcb.tiacad", "pcb", 9600.0),
-    ("divider.tiacad", "divider", 6688.8),
-    ("clip.tiacad", "clip", 434.0),
-    ("guitar.tiacad", "plate_drilled", 74681.914),   # guitar_hanger_named_points.yaml's plate
-    ("sweep.tiacad", "pipe", 3141.593),              # pipe_sweep_simple.yaml
+    ("sticker_bin.tiacad", "bin", 80107.904),                # sticker_bin.yaml
+    ("bolt_circle_plate.tiacad", "final", 168354.116),           # mounting_plate_with_bolt_circle.yaml
+    ("duck_call.tiacad", "insert", 7471.65),              # duck_call_insert.yaml (revolve, fillet, chamfer)
+    ("square_to_round.tiacad", "transition", 5371.429),
+    ("hull_fairing.tiacad", "enclosure", 40768.794),
+    ("sticker_fit_check.tiacad", "assembly", 167338.608),    # fit_check.yaml: 3 marked components
+    ("bolted_bracket.tiacad", "bracket", 6973.805),          # T4_bolted_bracket.tiacad's bracket, tilted
+    ("bolted_bracket.tiacad", "bolt_in", 944.991),
+    ("toy_brick.tiacad", "brick", 866.946),
+    ("pcb_assembly.tiacad", "pcb", 9600.0),
+    ("sticker_divider.tiacad", "divider", 6688.8),
+    ("sticker_clip.tiacad", "clip", 434.0),
+    ("guitar_hanger.tiacad", "plate_drilled", 74681.914),   # guitar_hanger_named_points.yaml's plate
+    ("bent_pipe.tiacad", "pipe", 3141.593),              # pipe_sweep_simple.yaml
     ("shapes.tiacad", "cone_pt", 3141.593),          # by hand: pi r^2 h / 3
     ("shapes.tiacad", "frustum", 5497.787),
     ("shapes.tiacad", "ring", 9869.604),             # 2 pi^2 R r^2
     ("shapes.tiacad", "stadium", 296.548668),     # (20 * 6 + pi 3^2) * 2
     ("shapes.tiacad", "cup", 7152.0),
     ("shapes.tiacad", "fat", 1698.437),
-    ("flange.tiacad", "body", 60796.476),           # where(hub, plate): only the seam is blended
-    ("flange.tiacad", "flange", 47028.97),
+    ("pipe_flange.tiacad", "body", 60796.476),           # where(hub, plate): only the seam is blended
+    ("pipe_flange.tiacad", "flange", 47028.97),
 ])
 def test_golden_volumes(model, part, expected):
-    assert volume(load_model(MODELS / model), part) == pytest.approx(expected, rel=1e-6)
+    assert volume(load_model(MODELS[model]), part) == pytest.approx(expected, rel=1e-6)
 
 
-@pytest.mark.parametrize("model", sorted(p.name for p in MODELS.glob("*.tiacad")))
+@pytest.mark.parametrize("model", sorted(MODELS))
 def test_every_model_meets_its_contracts(model):
-    doc = load_model(MODELS / model)
+    doc = load_model(MODELS[model])
     if doc.expect:
         result = check_contract(doc)
         assert result.ok, result.summary()
 
 
-@pytest.mark.parametrize("model", sorted(p.name for p in (MODELS / "negative").glob("*.tiacad")))
+@pytest.mark.parametrize("model", sorted(p.name for p in (GOLDENS / "negative").glob("*.tiacad")))
 def test_every_negative_model_fails(model):
     """A build error naming its line, or a failed expect(): never a model that quietly builds."""
     try:
-        doc = load_model(MODELS / "negative" / model)
+        doc = load_model(GOLDENS / "negative" / model)
     except TiaCADParserError as e:
         assert f"{model}:" in str(e), str(e)
         return

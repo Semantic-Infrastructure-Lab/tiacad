@@ -11,6 +11,7 @@ Usage:
 """
 
 import logging
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -19,9 +20,12 @@ from typing import Callable, Optional, Set
 
 import yaml
 
+from .loader import LANGUAGE, detect_format
 from .parser.component_importer import ComponentImporter
 
 logger = logging.getLogger(__name__)
+
+_USE = re.compile(r"""\buse\(\s*["']([^"']+)["']""")      # the files a language model reads
 
 # Debounce window: editors often emit 2-3 events per save (write, chmod, rename).
 # 300ms quiet period ensures we only rebuild once.
@@ -97,6 +101,12 @@ class FileWatcher:
                 return
 
             visited.add(resolved)
+
+            text = resolved.read_text(encoding="utf-8")
+            if detect_format(text) == LANGUAGE:
+                for used in _USE.findall(text):
+                    walk(resolved.parent / used)
+                return
 
             try:
                 with open(resolved, encoding="utf-8") as fh:
@@ -203,11 +213,34 @@ class FileWatcher:
         """Signal the watch loop to stop."""
         self._stop.set()
 
+    def _rebuild_language(self, is_initial: bool) -> WatchBuildResult:
+        from .loader import load_model
+        from .testing.contracts import check_contract
+        t0 = time.monotonic()
+        result = WatchBuildResult(is_initial=is_initial)
+        try:
+            doc = load_model(self.file_path)
+            result.rebuilt = result.total_parts = len(doc.parts.list_parts())
+            if self.export_path:
+                getattr(doc, f"export_{self.export_path.suffix[1:].lower()}")(str(self.export_path))
+                result.exported_path = str(self.export_path)
+            contract = check_contract(doc)
+            if not contract.ok:
+                result.error = contract.summary()
+        except Exception as e:
+            result.error = str(e)
+        result.rebuild_ms = (time.monotonic() - t0) * 1000
+        return result
+
     def _rebuild(self, is_initial: bool = False) -> None:
         """
         Rebuild the file. Uses IncrementalState from the previous build
         so unchanged parts are served from cache rather than re-computed.
+        A language model is rebuilt whole and its expect() checks are run.
         """
+        if detect_format(self.file_path.read_text(encoding="utf-8")) == LANGUAGE:
+            self.on_rebuild(self._rebuild_language(is_initial))
+            return
         from .dag.incremental_builder import IncrementalBuilder
         from .parser.constraint_builder import ConstraintBuilder
         from .parser.operations_builder import OperationsBuilder

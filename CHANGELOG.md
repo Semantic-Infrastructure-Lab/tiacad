@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-21 (`tiacad help`, a generated reference, and a language that misreads nothing silently)
+
+`tiacad help WORD` explains every word of the language; `docs/user/LANGUAGE_REFERENCE.md` is the same text, and
+tests build every example in it. `examples/language/` holds 21 complete models with an index, and the tutorial is
+written for the language. Arguments are checked by kind, every failure names its line, and `verify` warns about steps
+that do nothing. **Fixed:** `build` put every named piece, cutters included, into the 3MF; it now holds the exports.
+Sides no longer shift by a thousandth after a piece has been meshed. `watch`, `measure` and `debug` work on language
+files. `scripts/print_part.py` goes from a model to checked G-code.
+
 ### Changed - 2026-12-12 (the language is adopted; migration resumes; docs lead with it)
 
 Scott dropped the evaluation gate (TCAD-48 rejected), so converting the YAML models resumes (TCAD-44).

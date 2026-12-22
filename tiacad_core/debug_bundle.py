@@ -41,6 +41,8 @@ def create_debug_bundle(
     validation_report = AssemblyValidator().validate_document(doc)
     validation_payload = json.loads(validation_report.to_json())
 
+    contract_payload = _contract_payload(doc)
+
     trust_payload = _write_trust_render_artifacts(
         doc,
         bundle_dir=bundle_dir,
@@ -53,6 +55,7 @@ def create_debug_bundle(
     _write_json(bundle_dir / "part_summaries.json", part_summaries)
     _write_json(bundle_dir / "build_trace.json", build_trace)
     _write_json(bundle_dir / "validation_report.json", validation_payload)
+    _write_json(bundle_dir / "contract_report.json", contract_payload)
     _write_json(bundle_dir / "trust_render_manifest.json", trust_payload)
 
     compare_payload = None
@@ -78,6 +81,20 @@ def create_debug_bundle(
     return manifest
 
 
+def _contract_payload(doc) -> Dict[str, Any]:
+    """The model's own checks: did they hold, and what `tiacad verify` would warn about."""
+    from .testing.contracts import ContractError, check_contract
+    try:
+        result = check_contract(doc)
+    except ContractError as e:
+        return {'ok': None, 'reason': str(e), 'violations': [], 'warnings': []}
+    return {
+        'ok': result.ok,
+        'violations': [{'check': v.check, 'message': v.message} for v in result.violations],
+        'warnings': doc.model_warnings(),
+    }
+
+
 def default_debug_bundle_dir(input_file: Path) -> Path:
     """Return the default bundle directory path for one input model."""
     input_file = Path(input_file)
@@ -86,6 +103,8 @@ def default_debug_bundle_dir(input_file: Path) -> Path:
 
 def _load_normalized_yaml_data(doc, input_file: Path) -> Dict[str, Any]:
     """Load and normalize the YAML data used to produce the document."""
+    if doc.sources is not None:         # a language model: each name is a step, with the expression that makes it
+        return {'operations': {name: {'type': 'expression', **source} for name, source in doc.sources.items()}}
     if getattr(doc, 'yaml_string', None):
         yaml_data = yaml.safe_load(doc.yaml_string) or {}
     else:
@@ -284,6 +303,7 @@ def _build_manifest(
             'build_trace': 'build_trace.json',
             'part_summaries': 'part_summaries.json',
             'validation_report': 'validation_report.json',
+            'contract_report': 'contract_report.json',
             'trust_render_manifest': 'trust_render_manifest.json',
             'final_trust': trust_payload['output'],
             'compare_report': None if compare_payload is None else 'compare_report.json',

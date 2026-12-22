@@ -21,7 +21,7 @@ what writing the models showed. It changed the words of the language, not its ma
 statements, `+ - &`, names defined once, `use()`, marks, `expect(...)` and the loading seam stay. It
 is judged against [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
 
-**Evidence.** [language_prototype/v2/](language_prototype/v2/) holds 21 models: 14 rewritten from
+**Evidence.** 21 models, most of them now in [examples/language/](../../examples/language/README.md) under fuller names: 14 rewritten from
 the version 1 prototypes, 3 written later by a second writer straight from the YAML (sweep, hull,
 guitar hanger; section 7), and 4 ported with the implementation (bolt-circle plate, loft, fairing,
 shapes). Every `expect(...)` check passes, and every volume checked matches version 1 or a hand
@@ -238,7 +238,7 @@ rim_lip + 1, H + 1])`, every number now says which side it is, the notch is cent
 computed from `cut_x0 = (W - tab_w) / 2`, the rib sits "right against the notch's left side"
 instead of at `cut_x0 - rib_w`, and the `-1`/`H + 1` overshoots are gone.
 
-Other lines worth comparing (all in [v2/](language_prototype/v2/)):
+Other lines worth comparing (now in [examples/language/](../../examples/language/README.md)):
 
 ```python
 pcb       = place(box(width=pcb_w, depth=pcb_l, height=pcb_t), on=standoffs)      # pcb.tiacad
@@ -328,9 +328,9 @@ the work itself showed:
 **A second writer (2026-12-07, session spectral-fate-1207).** The 14 models above were written by
 the vocabulary's designer. A fresh session, which had read only sections 1 to 3 of this page and the
 spec's unchanged sections (6.1, 8, 13), then wrote three models version 2 had not covered, straight
-from their YAML: [sweep.tiacad](language_prototype/v2/sweep.tiacad) (`pipe_sweep_simple.yaml`),
+from their YAML: [bent_pipe.tiacad](../../examples/language/bent_pipe.tiacad) (`pipe_sweep_simple.yaml`),
 [hull.tiacad](language_prototype/v2/hull.tiacad) (`hull_simple.yaml`) and
-[guitar.tiacad](language_prototype/v2/guitar.tiacad), the guitar hanger whose shipped layout floats
+[guitar_hanger.tiacad](../../examples/language/guitar_hanger.tiacad), the guitar hanger whose shipped layout floats
 (TCAD-37). What that showed:
 
 - **All three were right on the first build**, with no error met: the plate and pipe match the YAML

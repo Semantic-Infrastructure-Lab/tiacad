@@ -1,0 +1,6 @@
+"""M3 screw shaft. Starts at z = 0 and points up; its `start` and `end` marks give it an axis."""
+length = 16
+shaft = cylinder(d=3, length=length, start=[0, 0, 0])
+
+expect(shaft, bbox=[3, 3, 16], bottom=0)
+export(shaft)

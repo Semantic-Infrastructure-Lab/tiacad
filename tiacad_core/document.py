@@ -68,7 +68,9 @@ class TiaCADDocument:
                  graph: Optional['ModelGraph'] = None,
                  dependencies: Optional[Dict[str, List[str]]] = None,
                  read_names: Optional[Set[str]] = None,
-                 model_warnings: Optional[Callable[[], List[str]]] = None):
+                 model_warnings: Optional[Callable[[], List[str]]] = None,
+                 sources: Optional[Dict[str, Dict[str, Any]]] = None,
+                 evaluate: Optional[Callable[[str], Any]] = None):
         """
         Initialize TiaCAD document.
 
@@ -87,6 +89,8 @@ class TiaCADDocument:
             dependencies: Optional {part name: names it is built from}. A front end that knows
                 its dependencies directly passes them; YAML documents derive them from operations.
             read_names: Language models only: every name some expression, check or export reads
+            sources: Language models only: {name: {line, source, inputs}} for every name in the file
+            evaluate: Language models only: the value of an expression over the model's names, e.g. "plate.top"
             model_warnings: Language models only: finds what builds but is probably a mistake, as messages
         """
         self.metadata = metadata
@@ -103,6 +107,8 @@ class TiaCADDocument:
         self.dependencies = dependencies
         self.read_names = read_names
         self.model_warnings = model_warnings or list
+        self.sources = sources
+        self.evaluate = evaluate
 
     def default_part_name(self, explicit: Optional[str] = None) -> str:
         """The part export and contracts use when none is named: export's default_part, else the last

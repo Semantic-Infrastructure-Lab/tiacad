@@ -1,4 +1,4 @@
-"""LEGO-style 1x2 brick: hollow underneath, chamfered studs on top, tubes inside (lego_C.tcad)."""
+"""A 1x2 toy building brick: hollow underneath, chamfered studs on top, tubes inside."""
 unit = 8.0
 studs = 2
 H = 9.6
