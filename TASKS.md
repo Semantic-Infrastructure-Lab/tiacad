@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 70
+next_id: 80
 archival: inline
 areas:
   VAL: 19
@@ -3199,6 +3199,228 @@ session: primeval-satyr-1220
 ```
 
 2026-12-21, a private mount model has export(mount) and export(label_text) plus unexported helper pieces. tiacad render (no --section) labelled the parts display, connector, floor_probe, lip_probe and drew no mount or label; with one export it drew the mount. render also has no -p NAME.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-70 · One general print command: model to checked G-code for any part, not just the sticker trays
+
+```yaml
+status: backlog
+priority: high
+effort: 2d
+tags: [printing, dx]
+created: '2026-12-22T01:19:09Z'
+updated: '2026-12-22T01:19:09Z'
+session: azure-spectrum-1221
+links:
+  references:
+  - docs/developer/PRINTERS.md
+  - scripts/slice_orca.py
+  - scripts/tray_batch.py
+```
+
+Today each export is built by hand, centred, sliced with scripts/slice_orca.py, wall-checked by hand, renamed and copied to a USB stick. The tooling grew around the sticker trays. Wanted: one command that builds every export, centres the parts, slices from a small per-part print file, runs the checks and reports time, weight, support share and longest bridge. Found 2026-12-21 printing a small two-colour, then one-colour, mount. Network upload (port 8898) is out of scope: it needs LAN Only mode.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-71 · slice_orca.py applies sticker-tray process settings to every part (5% gyroid infill, 2 wall loops, 'Sticker tray' profile name)
+
+```yaml
+status: backlog
+priority: high
+effort: 2h
+tags: [printing, bug]
+created: '2026-12-22T01:19:10Z'
+updated: '2026-12-22T01:19:10Z'
+session: azure-spectrum-1221
+parent: TCAD-70
+```
+
+PROCESS_OVERRIDES is the tray recipe, so an unrelated part silently gets it. Make the defaults neutral (or per-part) and keep the tray values with tray_batch.py. Check tray G-code is unchanged.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-72 · slice_orca.py cannot choose material: Generic PLA, SUNLU names, slot colours and the printer are fixed in the script, with no support option
+
+```yaml
+status: backlog
+priority: high
+effort: 4h
+tags: [printing]
+created: '2026-12-22T01:19:10Z'
+updated: '2026-12-22T01:19:10Z'
+session: azure-spectrum-1221
+parent: TCAD-70
+links:
+  relates_to:
+  - TCAD-66
+```
+
+Needed: a per-part print file (material, nozzle, orientation, supports, colours). Blocks printing any part that will see heat, which needs PETG or ASA. --process overrides process settings only, not filament.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-73 · Only tray_batch.py runs the wall check and purge-line guard: a part sliced with slice_orca.py gets neither
+
+```yaml
+status: backlog
+priority: high
+effort: 2h
+tags: [printing, validation]
+created: '2026-12-22T01:19:11Z'
+updated: '2026-12-22T01:19:11Z'
+session: azure-spectrum-1221
+parent: TCAD-70
+links:
+  relates_to:
+  - TCAD-68
+```
+
+Move both into the slicing step so every part gets them.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-74 · Report support share and longest bridge after slicing
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [printing, validation]
+created: '2026-12-22T01:19:12Z'
+updated: '2026-12-22T01:19:12Z'
+session: azure-spectrum-1221
+parent: TCAD-70
+links:
+  relates_to:
+  - TCAD-66
+```
+
+A part with about 24% of extrusion in support was only found to be painful after printing. A face-down re-orientation removed all of it and saved 5 g. Print these numbers from the G-code with time and weight.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-75 · Slicing several export()s takes manual builds and, for two colours, manual centring with the same shift
+
+```yaml
+status: backlog
+priority: medium
+effort: 4h
+tags: [printing, dx]
+created: '2026-12-22T01:19:13Z'
+updated: '2026-12-22T01:19:13Z'
+session: azure-spectrum-1221
+parent: TCAD-70
+links:
+  relates_to:
+  - TCAD-50
+```
+
+Each export is built with -p, then moved to the bed centre by a throwaway script so the inlay stays aligned.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-76 · slice_orca.py has no tests
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [printing, tests]
+created: '2026-12-22T01:19:14Z'
+updated: '2026-12-22T01:19:14Z'
+session: azure-spectrum-1221
+parent: TCAD-70
+```
+
+Profile resolution, per-slot overrides and the one-mesh vs two-mesh command line (inlay optional since 756da2b) are untested. Test the generated command and JSON without running the slicer.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-77 · slice_orca.py output under /tmp fails with a misleading 'No such file': the OrcaSlicer flatpak cannot see /tmp
+
+```yaml
+status: backlog
+priority: low
+effort: 30m
+tags: [printing, bug, dx]
+created: '2026-12-22T01:19:14Z'
+updated: '2026-12-22T01:19:14Z'
+session: azure-spectrum-1221
+parent: TCAD-70
+```
+
+Refuse or explain: inputs and outputs must be somewhere the flatpak can read, such as under the home directory. The slice.log shows 'No such file: /tmp/.../mount.stl' for a file that exists.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-78 · Print log: record model commit, settings, G-code name and the printed result
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [printing]
+created: '2026-12-22T01:19:15Z'
+updated: '2026-12-22T01:19:15Z'
+session: azure-spectrum-1221
+links:
+  references:
+  - docs/developer/PRINTERS.md
+  relates_to:
+  - TCAD-70
+```
+
+Results live in a tray-focused table or task notes, with nothing linking them to what was sliced. slice_print.sh has slice_log.tsv for PrusaSlicer; the OrcaSlicer path has none.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-79 · Calibration print for clearance and hole size, per material and nozzle, with the measured numbers kept in the docs
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [printing]
+created: '2026-12-22T01:19:16Z'
+updated: '2026-12-22T01:19:16Z'
+session: azure-spectrum-1221
+links:
+  relates_to:
+  - TCAD-70
+```
+
+No measured fit figures exist for the Creator 5 Pro, so each project guesses clearance and designs its own fit plate.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
