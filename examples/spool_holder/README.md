@@ -33,11 +33,11 @@ env -u PYTHONPATH ./tiacad build examples/spool_holder/spool_holder.tiacad -p ba
 
 ## Print (Creator 5 Pro)
 
-First print, 2026-12-12: blue on slot 4 with the 0.4 nozzle, `scripts/slice_orca.py --body-slot 4
---body-nozzle 0.4 --inlay-slot 4 --process wall_loops=5 --process sparse_infill_density=15%
---process sparse_infill_pattern=gyroid --process enable_prime_tower=0`. The script wants a second
-mesh, so a 2 mm dummy cube inside the plate corner was passed as the "inlay" and set to the same
-slot so it prints in the body colour. The OrcaSlicer flatpak cannot read `/tmp`; stage the meshes in
-the home directory. 6 h 32 m, 290.7 g, wall check OK. A 0.8 nozzle slice (3 loops, 15%) was
+```bash
+env -u PYTHONPATH .venv/bin/python scripts/print_part.py slice examples/spool_holder/spool_holder.tiacad
+```
+
+The settings are in `spool_holder.print.toml`. First print, 2026-12-12, blue on slot 4 with the 0.4 nozzle:
+6 h 32 m, 290.7 g, wall check OK. A 0.8 nozzle slice (3 loops, 15%) was
 6 h 05 m, 306 g. Result: the 1 lb position fits, the 3 lb position is too wide, and the 157 x 208 mm
 plate curled at the edges. Open work: TCAD-55. G-code goes in `printing/` (git-ignored).

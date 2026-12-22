@@ -1,0 +1,13 @@
+# First print, 2026-12-12 (docs/developer/PRINTERS.md): 6 h 32 m, 290.7 g; the large plate curled (TCAD-55).
+material = "PLA"
+out = "printing"
+[slots]
+base = 4
+[process]
+wall_loops = 5
+outer_wall_line_width = 0.52
+inner_wall_line_width = 0.52
+top_shell_layers = 4
+bottom_shell_layers = 4
+sparse_infill_density = "15%"
+sparse_infill_pattern = "gyroid"

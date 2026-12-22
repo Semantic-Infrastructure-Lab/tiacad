@@ -28,7 +28,7 @@ Four-toolhead tool changer, enclosed. Each filament slot feeds its own head with
 
 ### Installed setup
 
-Update this table when nozzles or spools change.
+Update this table when nozzles or spools change, and `SLOTS` in `scripts/slice_orca.py` with it (a test compares the two).
 
 | Tool / filament slot | Filament color | Nozzle |
 |---|---|---|
@@ -39,11 +39,35 @@ Update this table when nozzles or spools change.
 
 Filament: SUNLU PLA, 1 kg reels. One spare nozzle: the 0.4 taken off tool 3.
 
+### Printing any part
+
+`scripts/print_part.py` goes from a model to checked G-code (needs `env -u PYTHONPATH` in a TIA shell):
+
+```bash
+.venv/bin/python scripts/print_part.py slice MODEL.tiacad [--copy-to /media/USER/STICK]
+.venv/bin/python scripts/print_part.py result MODEL.tiacad GCODE_NAME "how it came out"
+```
+
+It checks the model's contracts, builds every `export()`, centres them on the bed together, slices, and copies the G-code under a name that says material, color, slot and nozzle. An export's `color=` picks the slot loaded with that color. The model has to export each piece the way up it prints (`mirror(p, z=...)` turns a left-right symmetric part over). At most two colors, and only the larger one can be on the 0.8 nozzle.
+
+How a part prints goes in `MODEL.print.toml` next to the model: material, supports, slots, OrcaSlicer settings. The keys are in the script's docstring and `examples/spool_holder/spool_holder.print.toml` is an example. Without one a part gets the official OrcaSlicer profile plus this printer's few fixed settings, PLA and no supports.
+
+Each slice adds a row to `print_log.tsv` next to the model (model commit, settings, time, weight, result). Commit it, and record the result after printing.
+
+**Read the report before printing.** After every slice `slice_orca.py` prints time, weight, support share and longest bridge line. A large support share means hard-to-remove supports: try another way up first (a small mount went from 24% support to none by printing face down). It refuses a plate, and renames it, in two cases:
+
+- **Placement:** anything printed within 3 mm of the purge line (X 216-256, Y 0) becomes `PURGE_LINE_CLASH_*`.
+- **Walls:** `gcode_wall_check.py` slices the body mesh at 25/50/75% height and requires an extrusion within 1 mm of every point of the outline; a missing wall becomes `WALLS_MISSING_*`. The slicer's time and weight do not reveal missing walls. By hand: `.venv/bin/python scripts/gcode_wall_check.py plate_1.gcode body.stl`.
+
+**Materials.** Only PLA has been printed here. `--material PETG`, `ASA` and `ABS` use the official Flashforge profiles and are sliced but unproven. ASA and ABS run a 110 C bed and a 60 C chamber, so the open-door rule for PLA below does not apply to them.
+
+**Files must be under the home directory** (or `/media`, `/mnt`): the OrcaSlicer flatpak cannot see `/tmp`, and the scripts refuse it.
+
 ### Slicing a plate of numbered trays
 
 On `theta`, OrcaSlicer 2.5.3 is installed as a user flatpak (`com.orcaslicer.OrcaSlicer`). `scripts/tray_batch.py` builds the trays and calls `scripts/slice_orca.py`, which fetches that release's official profiles into `~/.cache/tiacad/` and applies overrides. Output goes to `examples/sticker_drawer/printing/out/<name>/sliced/plate_1.gcode` (gitignored). Nothing is sent to the printer: copy the G-code to a FAT32 USB stick under a name that says color, slot and nozzle.
 
-**Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers). These are `slice_orca.py`'s 0.4 defaults (Arachne, 2 wall loops of 0.52 mm, 4 top/bottom, 5% gyroid, no prime tower), so no `--process` flags are needed:
+**Current candidate: rimmed tray, blue, 0.4 nozzle, no tower** (`--first` and `--count` choose the numbers). These are `tray_batch.py`'s 0.4 defaults (Arachne, 2 wall loops of 0.52 mm, 4 top/bottom, 5% gyroid, no prime tower), so no `--process` flags are needed:
 
 ```bash
 env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py \
@@ -67,11 +91,9 @@ env -u PYTHONPATH .venv/bin/python scripts/tray_batch.py \
 
 **15 per plate (3 x 5)** needs `--center-on-bed` (tray_batch places the 243.5 x 248.5 mm layout at the bed centre and slices with arrange off; arrange alone left it in the corner, over the purge line). Trays 53-67 sliced that way: 10 h 25 m, 419 g, X 6.5-249.5, Y 4.0-252.0, so 4 mm from the purge line and from the back edge. First layer (2026-12-08): the purge strip did not touch the front-right tray; the finished plate is not yet judged. Per tray it is no faster than 12 (41.7 against 41.6 min); it saves plate swaps.
 
-**Placement guard (since 2026-12-08).** `tray_batch.py` measures the printed area in the G-code and refuses a plate (renamed `PURGE_LINE_CLASH_*`) that comes within 3 mm of the purge line (X 216-256, Y 0); it prints the tray extents and the clearance for every plate.
-
 **No purge for the second head.** The stock start G-code primes only the first head, and a number's head goes straight into the number. A custom purge line was rejected: a 12-tray plate comes within 20 mm of the front and the profile's head clearance is 92 mm.
 
-**Wall check (since 2026-12-07).** `slice_orca.py` now defaults to `wall_generator=arachne` (plates 1-48 were classic; pass `--process wall_generator=classic` to reproduce one), and `tray_batch.py` runs `scripts/gcode_wall_check.py` after slicing. The check slices the body mesh at 25/50/75% height and requires an extrusion within 1 mm of every point of the outline; if any wall is missing it renames the output `WALLS_MISSING_*` and exits non-zero. Run it by hand on any other G-code: `.venv/bin/python scripts/gcode_wall_check.py plate_1.gcode body.stl`. The slicer's time and weight do not reveal missing walls.
+**Wall generator.** `slice_orca.py` defaults to `wall_generator=arachne`. Plates 1-48 were classic; pass `--process wall_generator=classic` to reproduce one.
 
 The rim model's outside length is fixed at 46.5 mm, the same as trays 19-48. Its first slices (before 2026-12-07) were 45.3 mm long because the inside length was held instead; those files are renamed `SUPERSEDED_45mm_*` under `printing/out/tray_049_rim/`. Use `printing/out/trays_049-049_rim465/tray_049_rim_BLUE_slot4.gcode`.
 
@@ -89,7 +111,7 @@ A plate of 12: estimated 9 h 27 m, 448 g.
 
 **Rules that came out of printing:**
 
-- Match wall loops to the wall: 2 for 1.0 mm, 3 for 1.2-1.4 mm on the 0.4 nozzle. Extra loops add a band of plastic inside the ramp. The script's 0.4 default is 2, for the 1.0 mm rim tray; pass `wall_loops` for anything thicker.
+- Match wall loops to the wall: 2 for 1.0 mm, 3 for 1.2-1.4 mm on the 0.4 nozzle. Extra loops add a band of plastic inside the ramp. `tray_batch.py`'s 0.4 default is 2, for the 1.0 mm rim tray; pass `wall_loops` for anything thicker.
 - The prime tower is off by default. Turn it on with `--process enable_prime_tower=1`; the plates up to tray 48 were sliced with it on.
 - The plain tray of trays 1-48 (`sticker_tray_numbered.yaml`, now in git history) held the inside length (43.3), so its outside length followed the wall: 46.9 mm at 1.8, 46.5 at 1.6. Today's rim model holds the outside length instead, so `--set wall=` changes the inside.
 - G-code sliced for one nozzle setup must not be run on another.

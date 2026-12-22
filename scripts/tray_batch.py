@@ -3,8 +3,8 @@
 
 Builds each tray with TiaCAD, lays the trays out in a grid (numbers run left to right,
 front to back), merges the bodies and the number inlays into one STL each, and slices
-them with slice_orca.py, then checks the G-code still prints every wall (gcode_wall_check.py)
-and refuses the plate if not. Nothing is sent to a printer.
+them with slice_orca.py, which refuses a plate that lost a wall or touches the purge line.
+Nothing is sent to a printer.
 
     .venv/bin/python scripts/tray_batch.py --first 1 --count 6
 """
@@ -17,35 +17,22 @@ import sys
 
 import trimesh
 
+from slice_orca import SLOTS, slice_part
+
 REPO = pathlib.Path(__file__).resolve().parents[1]
 MODEL = REPO / "examples/sticker_drawer/sticker_tray_numbered.tiacad"
 OUT = REPO / "examples/sticker_drawer/printing/out"
 BED = 256.0
 
-
-PURGE_X, PURGE_Y = (216.0, 256.0), 0.0      # the stock start G-code's purge line (Creator 5 Pro)
-PURGE_CLEAR = 3.0                           # mm a tray must keep from it
-
-
-def purge_clearance(gcode):
-    """Closest printed point (after the start G-code) to the purge line, in mm, and the tray extents."""
-    import re
-    x = y = 0.0
-    printing, best, xs, ys = False, float("inf"), [], []
-    for line in open(gcode):
-        if line.startswith(";LAYER_CHANGE"):
-            printing = True
-        m = re.match(r"G[01]\s(.*)", line)
-        if not (printing and m):
-            continue
-        words = dict((t[0], float(t[1:])) for t in m.group(1).split(";")[0].split() if t[0] in "XYE" and len(t) > 1)
-        x, y = words.get("X", x), words.get("Y", y)
-        if words.get("E", 0) > 0 and ("X" in words or "Y" in words):
-            xs.append(x)
-            ys.append(y)
-            dx = max(PURGE_X[0] - x, 0.0, x - PURGE_X[1])
-            best = min(best, (dx * dx + (y - PURGE_Y) ** 2) ** 0.5)
-    return best, (min(xs), max(xs), min(ys), max(ys))
+# The tray recipe, on top of slice_orca.py's defaults; --process items come after it and win.
+TRAY = ["sparse_infill_density=5%", "sparse_infill_pattern=gyroid"]
+TRAY_NOZZLE = {
+    # Two 0.52 mm lines make the 1.0 mm wall. Match wall_loops to the wall (2 for 1.0 mm, 3 for 1.2-1.4 mm):
+    # extra loops lay a band of plastic inside the ramp (docs/developer/PRINTERS.md).
+    "0.4": ["wall_loops=2", "outer_wall_line_width=0.52", "inner_wall_line_width=0.52",
+            "top_shell_layers=4", "bottom_shell_layers=4"],
+    "0.8": ["outer_wall_line_width=116%", "inner_wall_line_width=116%"],
+}
 
 
 def build(model, number, part, path, overrides):
@@ -70,8 +57,8 @@ def main():
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="model parameter override")
     ap.add_argument("--process", action="append", default=[], metavar="KEY=VALUE", help="OrcaSlicer process override")
     ap.add_argument("--model", type=pathlib.Path, default=MODEL, help="tray model with a `number` parameter")
-    ap.add_argument("--body-slot", type=int, default=3, choices=(1, 2, 3, 4), help="filament slot for the tray")
-    ap.add_argument("--body-nozzle", choices=("0.4", "0.8"), default="0.4")
+    ap.add_argument("--body-slot", type=int, default=3, choices=SLOTS, help="filament slot for the tray")
+    ap.add_argument("--body-nozzle", choices=("0.4", "0.8"), help="default: the one installed on the body slot")
     ap.add_argument("--tag", default="", help="suffix for the output name, e.g. n08")
     ap.add_argument("--center-on-bed", action="store_true",
                     help="place the layout at the bed centre and keep it there (OrcaSlicer's arrange put a "
@@ -109,30 +96,9 @@ def main():
     trimesh.util.concatenate(inlays).export(inlay_stl)
     print(f"{args.count} trays, layout {width:.1f} x {depth:.1f} mm")
 
-    extra = [arg for item in args.process for arg in ("--process", item)]
-    if args.center_on_bed:
-        extra.append("--no-arrange")
-    subprocess.run([sys.executable, str(REPO / "scripts/slice_orca.py"), str(body_stl), str(inlay_stl), *extra,
-                    "--body-slot", str(args.body_slot), "--inlay-slot", "2", "--body-nozzle", args.body_nozzle, "-o", str(work / "sliced")], check=True)
-
-    gcode = work / "sliced" / "plate_1.gcode"
-    # OrcaSlicer's arrange once left a 15-tray plate in the corner, over the purge line.
-    clear, (x0, x1, y0, y1) = purge_clearance(gcode)
-    print(f"placement: trays X {x0:.1f}-{x1:.1f}, Y {y0:.1f}-{y1:.1f}; {clear:.1f} mm from the purge line")
-    if clear < PURGE_CLEAR:
-        bad = gcode.with_name("PURGE_LINE_CLASH_plate_1.gcode")
-        gcode.rename(bad)
-        sys.exit(f"a tray comes within {clear:.1f} mm of the purge line; renamed to {bad.name}. Do not print it.")
-
-    # The slicer can silently drop walls (see gcode_wall_check.py); refuse a plate that lost any.
-    print(f"wall check: {gcode}")
-    check = subprocess.run([sys.executable, str(REPO / "scripts/gcode_wall_check.py"), str(gcode), str(body_stl)])
-    if check.returncode:
-        bad = gcode.with_name("WALLS_MISSING_plate_1.gcode")
-        gcode.rename(bad)
-        for project in gcode.parent.glob("*.gcode.3mf"):   # the sliced project holds the same G-code
-            project.rename(project.with_name("WALLS_MISSING_" + project.name))
-        sys.exit(f"walls missing from the sliced plate; renamed to {bad.name}. Do not print it.")
+    nozzle = args.body_nozzle or SLOTS[args.body_slot].nozzle
+    slice_part(work / "sliced", body_stl, inlay_stl, body_slot=args.body_slot, inlay_slot=2, body_nozzle=nozzle,
+               process=[*TRAY, *TRAY_NOZZLE[nozzle], *args.process], arrange=not args.center_on_bed)
 
 
 if __name__ == "__main__":

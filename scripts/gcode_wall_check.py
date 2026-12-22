@@ -7,7 +7,8 @@ wall the slicer dropped (OrcaSlicer's classic generator drops a wall exactly one
 thick) leaves a stretch of outline with nothing near it, and the check fails.
 
 The slicer arranges the part on the bed, so G-code and mesh are aligned by the XY bounding
-box of all model extrusions against the mesh's. Skirt, brim and prime tower moves are ignored.
+box of all model extrusions against the mesh's. Skirt, brim, prime tower and support moves are
+ignored: supports have layers of their own at slightly different heights.
 
     .venv/bin/python scripts/gcode_wall_check.py plate_1.gcode body.stl [more.stl ...]
 """
@@ -16,11 +17,12 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 import trimesh
 
-IGNORED_TYPES = ("Skirt", "Brim", "Prime tower", "Custom")
+IGNORED_TYPES = ("Skirt", "Brim", "Prime tower", "Custom", "Support")   # by prefix: Support interface, ...
 MOVE = re.compile(r"([XYZE])(-?(?:\d+\.?\d*|\.\d+))")   # E.06648: no leading zero
 
 
@@ -32,29 +34,52 @@ class LayerResult:
     gap_at: tuple           # mesh XY of that point
 
 
-def read_extrusions(path):
-    """Extruding moves as {layer_z: array of segments [[x0, y0, x1, y1], ...]}.
+class Move(NamedTuple):
+    """One extruding XY move."""
+    kind: str               # the slicer's ;TYPE:, e.g. "Outer wall"
+    z: float                # the layer's ;Z:
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    e: float                # filament fed, mm
+
+
+def read_moves(path):
+    """Every extruding XY move after the start G-code. Extrusion must be relative (M83), as OrcaSlicer writes it.
 
     The layer is the slicer's `;Z:` marker, not the Z word of a move: z-hops (OrcaSlicer lifts
     with G2/G3 arcs) would otherwise file a layer's moves under the hop height. Arcs are taken
     as their chord, which is close enough for a distance check at millimetre tolerance."""
-    layers, z, x, y, ftype = {}, 0.0, 0.0, 0.0, ""
+    moves, z, x, y, kind, printing = [], 0.0, 0.0, 0.0, "", False
     with open(path) as fh:
         for line in fh:
             if line.startswith(";TYPE:"):
-                ftype = line[6:].strip()
-                continue
-            if line.startswith(";Z:"):
-                z = float(line[3:])
-                continue
-            if not line.startswith(("G0", "G1", "G2", "G3")):
-                continue
-            p = {k: float(v) for k, v in MOVE.findall(line.split(";", 1)[0])}
-            nx, ny = p.get("X", x), p.get("Y", y)
-            if not line.startswith("G0") and p.get("E", 0) > 0 and ftype not in IGNORED_TYPES and (nx, ny) != (x, y):
-                layers.setdefault(round(z, 3), []).append((x, y, nx, ny))
-            x, y = nx, ny
-    return {k: np.array(v) for k, v in layers.items()}
+                kind = line[6:].strip()
+            elif line.startswith(";LAYER_CHANGE"):
+                printing = True
+            elif line.startswith(";Z:"):
+                z = round(float(line[3:]), 3)
+            elif line.startswith("M82"):
+                raise SystemExit(f"{path}: absolute extrusion (M82) is not supported")
+            elif line.startswith(("G0", "G1", "G2", "G3")):
+                p = {k: float(v) for k, v in MOVE.findall(line.split(";", 1)[0])}
+                nx, ny = p.get("X", x), p.get("Y", y)
+                if printing and not line.startswith("G0") and p.get("E", 0) > 0 and (nx, ny) != (x, y):
+                    moves.append(Move(kind, z, x, y, nx, ny, p["E"]))
+                x, y = nx, ny
+    if not moves:
+        raise SystemExit(f"{path}: no extrusion moves found")
+    return moves
+
+
+def model_layers(moves):
+    """The part's own moves as {layer_z: array of segments [[x0, y0, x1, y1], ...]}."""
+    layers = {}
+    for m in moves:
+        if not m.kind.startswith(IGNORED_TYPES):
+            layers.setdefault(m.z, []).append(m[2:6])
+    return {z: np.array(segments) for z, segments in layers.items()}
 
 
 def outline_points(mesh, z, step=0.5):
@@ -85,11 +110,9 @@ def distances(points, segments):
     return best
 
 
-def check(gcode, stls, fractions=(0.25, 0.5, 0.75), tol=1.0):
+def check(moves, stls, fractions=(0.25, 0.5, 0.75), tol=1.0):
     mesh = trimesh.util.concatenate([trimesh.load_mesh(s) for s in stls])
-    layers = read_extrusions(gcode)
-    if not layers:
-        raise SystemExit(f"{gcode}: no extrusion moves found")
+    layers = model_layers(moves)
     allseg = np.concatenate(list(layers.values()))
     g_lo = np.minimum(allseg[:, :2], allseg[:, 2:]).min(0)
     g_hi = np.maximum(allseg[:, :2], allseg[:, 2:]).max(0)
@@ -111,6 +134,18 @@ def check(gcode, stls, fractions=(0.25, 0.5, 0.75), tol=1.0):
     return results
 
 
+def walls_ok(results, min_cover=0.98):
+    """Print one line per checked layer; True when every outline is covered."""
+    ok = bool(results)
+    for r in results:
+        good = r.covered >= min_cover
+        ok &= good
+        print(f"  z={r.z:6.2f}  outline covered {r.covered:6.1%}  worst gap {r.worst_gap:5.2f} mm at {r.gap_at}"
+              + ("" if good else "  <-- MISSING WALL"))
+    print("walls OK" if ok else "WALLS MISSING: do not print this G-code")
+    return ok
+
+
 def main():
     ap = argparse.ArgumentParser(description="Check that G-code prints the model's walls.")
     ap.add_argument("gcode")
@@ -118,15 +153,7 @@ def main():
     ap.add_argument("--tol", type=float, default=1.0, help="max mm from outline to an extrusion (default 1.0)")
     ap.add_argument("--min-cover", type=float, default=0.98, help="fraction of outline that must be covered")
     args = ap.parse_args()
-    results = check(args.gcode, args.stl, tol=args.tol)
-    ok = True
-    for r in results:
-        good = r.covered >= args.min_cover
-        ok &= good
-        print(f"  z={r.z:6.2f}  outline covered {r.covered:6.1%}  worst gap {r.worst_gap:5.2f} mm at {r.gap_at}"
-              + ("" if good else "  <-- MISSING WALL"))
-    print("walls OK" if ok else "WALLS MISSING: do not print this G-code")
-    sys.exit(0 if ok else 1)
+    sys.exit(0 if walls_ok(check(read_moves(args.gcode), args.stl, tol=args.tol), args.min_cover) else 1)
 
 
 if __name__ == "__main__":
