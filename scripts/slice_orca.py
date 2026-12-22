@@ -6,7 +6,7 @@ inheritance, applies the settings below, and slices a body STL plus an inlay STL
 one object with two parts. Writes a sliced project (.gcode.3mf) and the resolved
 profiles. Nothing is sent to a printer.
 
-    scripts/slice_orca.py BODY.stl INLAY.stl --body-slot 3 --inlay-slot 2 -o OUTDIR
+    scripts/slice_orca.py BODY.stl [INLAY.stl] --body-slot 3 --inlay-slot 2 -o OUTDIR
 """
 
 import argparse
@@ -79,7 +79,7 @@ def resolve(root, kind, name):
 def main():
     ap = argparse.ArgumentParser(description="Slice a two-color part for the Creator 5 Pro.")
     ap.add_argument("body")
-    ap.add_argument("inlay")
+    ap.add_argument("inlay", nargs="?", help="second-colour mesh; leave out for a one-colour part")
     ap.add_argument("--body-slot", type=int, default=3, choices=SLOT_COLORS)
     ap.add_argument("--inlay-slot", type=int, default=2, choices=SLOT_COLORS)
     ap.add_argument("-o", "--outdir", required=True)
@@ -124,14 +124,15 @@ def main():
         filaments.append(write(f"filament{slot}.json", data))
 
     name = pathlib.Path(args.body).stem.replace("_body", "") + ".gcode.3mf"
+    meshes = [str(pathlib.Path(mesh).resolve()) for mesh in (args.body, args.inlay) if mesh]
     cmd = ["flatpak", "run", APP,
            "--load-settings", f"{machine};{process}",
            "--load-filaments", ";".join(filaments),
-           "--load-filament-ids", f"{args.body_slot},{args.inlay_slot}",
+           "--load-filament-ids", ",".join(str(slot) for slot in (args.body_slot, args.inlay_slot)[:len(meshes)]),
            "--assemble", "--arrange", "0" if args.no_arrange else "1", "--ensure-on-bed",
            "--export-statistics", "--slice", "0",
            "--outputdir", str(out), "--export-3mf", name,
-           str(pathlib.Path(args.body).resolve()), str(pathlib.Path(args.inlay).resolve())]
+           *meshes]
     log = out / "slice.log"
     with log.open("w") as fh:
         fh.write(" ".join(cmd) + "\n")
