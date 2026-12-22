@@ -2053,8 +2053,9 @@ priority: low
 effort: 30m
 tags: [cli, text]
 created: '2026-12-07T20:29:03Z'
-updated: '2026-12-08T22:27:14Z'
+updated: '2026-12-22T01:43:11Z'
 session: gelisisu-1204
+depends_on: [TCAD-38]
 notes_next: 3
 ```
 
@@ -2307,17 +2308,19 @@ GitHub reported the move on push, 2026-12-07; https://github.com/scottsen/tiacad
 ## TASK-TCAD-30 · Warn when a later boolean removes a feature added earlier (operation-order trap)
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 tags: [validation, dsl]
 created: '2026-12-07T22:26:11Z'
-updated: '2026-12-08T22:27:14Z'
+updated: '2026-12-22T01:43:09Z'
 session: collapsing-cargo-1207
 links:
   relates_to:
   - TCAD-DSL-3
   - TCAD-38
-notes_next: 3
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 4
 ```
 
 From the language review, 2026-12-07 (sticker_tray_rim.yaml). Rewriting the rim tray, I put the cavity subtraction after the union that added the rim, ribs, ramp and shelf; it would have deleted all four with no warning. Existing checks catch a subtract that removes 0 mm3 (TCAD-UX-7), not one that removes a whole earlier input. Candidate: when a difference's tool fully contains a part that an earlier union in the same chain added, warn and name both operations.
@@ -2326,6 +2329,7 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). Rewriting the rim 
 ### Notes
 - [#1 2026-12-08T05:01:25Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207): keep, for language files only. In the language the order is one visible expression (tray = outer - cavity + ramp + ...), but the check is cheap there: warn when a subtract in one expression fully contains a piece an earlier + in the same expression added. Do it with TCAD-42 (default checks), not in the YAML parser.
 - [#2 2026-12-08T22:27:14Z session:spectral-fate-1207] 2026-12-08: partly covered for language models by tiacad describe (TCAD-41): each join step reports a cutter that removes nothing, an addition that adds nothing, and one that floats. A warning in build/check for the 'later boolean removes an earlier feature' case is still open.
+- [#3 2026-12-22T01:43:09Z session:azure-spectrum-1221] verify and describe warn when a later '-' removes all of an earlier '+', also across names. No hits on existing models. Not in the YAML path.
 
 
 ## TASK-TCAD-31 · Container idiom: an open box with separate wall and floor thickness
@@ -2478,9 +2482,10 @@ status: backlog
 priority: medium
 tags: [examples, bug, contracts]
 created: '2026-12-07T23:02:13Z'
-updated: '2026-12-08T05:19:48Z'
+updated: '2026-12-22T01:43:11Z'
 session: immortal-gargoyle-1207
-notes_next: 6
+depends_on: [TCAD-44]
+notes_next: 7
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2490,6 +2495,7 @@ notes_next: 6
 - [#3 2026-12-08T02:54:45Z session:wecurosa-1207] A third wrong example, found 2026-12-07 (wecurosa-1207): lego_brick_2x1.yaml builds the brick on its side (box size [L, height, width]: 16 x 9.6 x 8), cavity open toward +Y, studs on a side face, tubes poking through it; one solid, so nothing flags it. lego_brick_3x1.yaml builds the same way (24 x 9.6 x 9.6). Upright translation: docs/architecture/language_prototype/lego_C.tcad.
 - [#4 2026-12-08T05:01:26Z session:wecurosa-1207] 2026-12-07 (wecurosa-1207) recommendation: do not patch the YAML; the language rewrite fixes these (v2/pcb.tiacad and v2/lego.tiacad are correct). Because the repo is public, add a one-line 'known wrong, see TCAD-37' header to the four files now, and delete examples/pcb_standoff_assembly.yaml (examples/trust/ holds the fixed copy).
 - [#5 2026-12-08T05:19:48Z session:spectral-fate-1207] guitar_hanger_named_points intent rewritten correctly in v2: docs/architecture/language_prototype/v2/guitar.tiacad (plate on wall, beam on its face, arms raised 10 deg, one solid, position-checked). Candidate replacement when the YAML example is migrated.
+- [#6 2026-12-22T01:43:11Z session:azure-spectrum-1221] 2026-12-21: KNOWN WRONG headers with a pointer to the correct language version added to the five example files. Not done: replacing them, which moves with the YAML migration because tests and goldens use them.
 
 
 ## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
@@ -2958,19 +2964,23 @@ notes_next: 4
 ## TASK-TCAD-57 · cylinder()/cone() height= should hint 'write length=' like box(size=) does
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 15m
 tags: [language, errors]
 created: '2026-12-12T21:48:07Z'
-updated: '2026-12-12T21:48:16Z'
+updated: '2026-12-22T01:43:10Z'
 session: platinum-glow-1211
-notes_next: 2
+links:
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-12T21:48:16Z session:platinum-glow-1211] 2026-12-12: cylinder(d=10, height=5) -> 'cylinder() has no height' with no hint; box(size=...) answers 'write width=, depth=, height= ...'. Add to HINTS in tiacad_core/language/evaluator.py (keyword hints are keyed by word, so 'height' needs a per-function key, e.g. cylinder.height / cone.height -> 'length= with along= for its direction'), plus an error test in the negative goldens. Replaces the language half of TCAD-14.
+- [#2 2026-12-22T01:43:10Z session:azure-spectrum-1221] cylinder(height=) and cone(height=) hint length=.
 
 
 ## TASK-TCAD-58 · Drawer spacer (examples/sticker_drawer/drawer_spacer.tiacad): print 4 and judge the fit in the drawers
@@ -2994,61 +3004,69 @@ notes_next: 2
 ## TASK-TCAD-59 · Validator flags every named intermediate in a .tiacad model: 'defined but never positioned or exported' and 'built but never used' (30 warnings on sticker_tray_numbered, 18 on a printed mount model) though each is used by a later expression
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [validation, language, dx]
 created: '2026-12-22T00:18:59Z'
-updated: '2026-12-22T00:18:59Z'
+updated: '2026-12-22T01:43:09Z'
 session: primeval-satyr-1220
 links:
   references:
   - KNOWN_LIMITATIONS.md
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 2
 ```
 
 Found 2026-12-21 reviewing a private printed-mount model. tiacad render prints 'Validation passed: 0 errors, 30 warnings' on the production tray, so a real warning would be lost in the noise. The AssemblyValidator rules (UnusedPartsRule, MissingPositionRule, the export rule) are YAML-era: they do not see a name used inside a language expression. KNOWN_LIMITATIONS #20 exempts only names starting with underscore (YAML placeholders). Fix: in language models a name read by a later expression or expect() is used; flag only a name that nothing reads. Add a test with the sticker tray (expect 0 warnings) and a model with a truly dead piece.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:43:09Z session:azure-spectrum-1221] A name read by any expression, check or export is used. Language models went from about 224 warnings to 1, a real unused piece in v2/constraints.tiacad.
 
 
 ## TASK-TCAD-60 · thickness_min and the printability wall estimate report ~0 mm at the edge of a through-wall slot, so thickness_min cannot be used on a part with a slot
 
 ```yaml
-status: backlog
+status: rejected
 priority: medium
 effort: 3h
 tags: [validation, contracts, printing]
 created: '2026-12-22T00:19:00Z'
-updated: '2026-12-22T00:19:00Z'
+updated: '2026-12-22T01:43:10Z'
 session: primeval-satyr-1220
+notes_next: 2
 ```
 
 Found 2026-12-21: a private mount model (1.6 mm walls, a 28 x 12 mm slot through the bottom wall). expect(mount, thickness_min=1.5) fails with 'thinnest sampled 0.0011 mm near (11.92, 1.60, 2.96)'; tiacad build advisory says 'thinnest sampled 0.00 mm near (20.0, 1.6, 2.9)'. Both points lie on the slot's edge/opening, not in material. The walls are 1.6 mm. A sample whose inward ray leaves the part at once (on an opening's boundary) should be dropped or nudged, not counted. Repro: tiacad verify on the model with thickness_min=1.5 added to the mount's expect.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:43:10Z session:azure-spectrum-1221] 2026-12-21: the check was right. The point is a real knife edge: a slot that stopped at the wall left the foot of the pocket's rounded floor corner, tapering to 0. Cutting the slot 1 mm further gives 1.60 mm; a plain slotted box reads its true wall. Quickstart now says to look for a knife edge.
 
 
 ## TASK-TCAD-61 · no_overlap / clearance failure says only 'off by 17.6 (tol 1.0)': no units, no location, no volume
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 2h
 tags: [contracts, dx]
 created: '2026-12-22T00:19:01Z'
-updated: '2026-12-22T00:19:01Z'
+updated: '2026-12-22T01:43:09Z'
 session: primeval-satyr-1220
+links:
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 2
 ```
 
 Found 2026-12-21 (a private mount model): expect(no_overlap(mount, display)) failed 'off by 17.6166 (tol 1.0)'. It took a manual experiment to learn that it was the pocket's rounded floor corner cutting into a sharp-cornered display envelope. Report the overlap volume in mm^3 and the bounding box of the overlap, and say what tol is.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:43:09Z session:azure-spectrum-1221] no_overlap failures give shared volume in mm^3, what is allowed and where; other relations say mm.
 
 
 ## TASK-TCAD-62 · Contract relation for containment / one-sided limits: a piece sits inside another, or a side is at most N (a display envelope deeper than the pocket passes no_overlap)
@@ -3096,37 +3114,45 @@ _(no notes yet)_
 ## TASK-TCAD-64 · Language docs: say how to share numbers between models (a numbers-only component read as dims.sw_w) and to use one component several times with different parameters
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 1h
 tags: [docs, language]
 created: '2026-12-22T00:19:03Z'
-updated: '2026-12-22T00:19:03Z'
+updated: '2026-12-22T01:43:10Z'
 session: primeval-satyr-1220
+links:
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 2
 ```
 
 Verified 2026-12-21 in a private mount model: use('./dims.tiacad').sw_w returns the number, and use('./stub.tiacad', clr=0.2).stub three times gives three different stubs. LANGUAGE_QUICKSTART.md only shows use('other.tiacad', param=value) in one line, and spec section 11 only mentions passing a component's own numbers. Add both as examples; they replace copy-pasted blocks and keep two models from drifting.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:43:10Z session:azure-spectrum-1221] LANGUAGE_QUICKSTART.md, 'use() reads another model'.
 
 
 ## TASK-TCAD-65 · tiacad render/validate help still says 'Input YAML file' / 'Validate YAML files' though they take .tiacad
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 30m
 tags: [cli, docs]
 created: '2026-12-22T00:19:03Z'
-updated: '2026-12-22T00:19:03Z'
+updated: '2026-12-22T01:43:10Z'
 session: primeval-satyr-1220
+links:
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:43:10Z session:azure-spectrum-1221] Help says model file (.tiacad or .yaml).
 
 
 ## TASK-TCAD-66 · Print orientation, supports and the nozzle live only in a model's docstring (a display mount: back-down, supports under a 3.5 mm lip)
@@ -3151,20 +3177,24 @@ _(no notes yet)_
 ## TASK-TCAD-67 · fillet radius too large: the error is the generic kernel message; say the limit (a slot 7 high with r=4 fails 'BRep_API: command not done')
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 2h
 tags: [errors, dx]
 created: '2026-12-22T00:19:05Z'
-updated: '2026-12-22T00:19:05Z'
+updated: '2026-12-22T01:43:10Z'
 session: primeval-satyr-1220
+links:
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 2
 ```
 
 Found 2026-12-21: the mount model slot fillet r=4 with --set slot_h=7. The message already suggests a smaller r but not how small. Report the limiting face's width or half the smaller dimension of the box being filleted.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:43:10Z session:azure-spectrum-1221] fillet and chamfer search for the largest size that works and name it.
 
 
 ## TASK-TCAD-68 · gcode_wall_check.py reports MISSING WALL on a sliced part with supports (a false alarm): support-only layer markers at offset z are picked as the layer to compare
@@ -3193,20 +3223,24 @@ notes_next: 2
 ## TASK-TCAD-69 · tiacad render of a model with several export()s shows helper pieces (display, probes) instead of the exports
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 2h
 tags: [render, dx]
 created: '2026-12-22T00:27:34Z'
-updated: '2026-12-22T00:27:34Z'
+updated: '2026-12-22T01:43:09Z'
 session: primeval-satyr-1220
+links:
+  commits:
+  - 6b23e4474a079e1718375a3f99f8383940281686
+notes_next: 2
 ```
 
 2026-12-21, a private mount model has export(mount) and export(label_text) plus unexported helper pieces. tiacad render (no --section) labelled the parts display, connector, floor_probe, lip_probe and drew no mount or label; with one export it drew the mount. render also has no -p NAME.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2026-12-22T01:43:09Z session:azure-spectrum-1221] render draws the exports. Cause: a probe built from the export made it look like an intermediate. Added -p NAME (repeatable), also with --section. Black parts were flat silhouettes; now drawn gray.
 
 
 ## TASK-TCAD-70 · One general print command: model to checked G-code for any part, not just the sticker trays
