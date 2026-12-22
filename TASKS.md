@@ -2669,13 +2669,13 @@ priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2026-12-22T05:52:25Z'
+updated: '2026-12-22T20:05:41Z'
 session: spectral-fate-1207
 depends_on: [TCAD-48]
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 5
+notes_next: 6
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2684,27 +2684,32 @@ notes_next: 5
 - [#2 2026-12-11T05:05:12Z session:rainy-isobar-1208] 2026-12-10: migration paused behind the evaluation gate (TCAD-49 prep, TCAD-48 run); LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md, spec 20.2.
 - [#3 2026-12-12T21:19:27Z session:platinum-glow-1211] Unparked 2026-12-12: TCAD-48 rejected (Scott), so migration resumes; order in LANGUAGE_MIGRATION.md.
 - [#4 2026-12-22T05:52:25Z session:azure-spectrum-1221] 2026-12-21: the language now rejects more (repeated keywords, d= with r=, unlabelled box sizes, expect with nothing to check); all converter tests still pass.
+- [#5 2026-12-22T20:05:41Z session:azure-spectrum-1221] 2026-12-22 (be78af8): 45 of 122 buildable accepted, 0 mismatches (volume_tol, plus the YAML cone fix). Next blockers: sketches, then operations (pattern, finishing, text, hull), then constraints and imports.
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
 
 ```yaml
-status: blocked
+status: done
 priority: medium
 owner: scott
 effort: 1h
 tags: [language, migration]
 created: '2026-12-08T20:34:33Z'
-updated: '2026-12-12T21:19:27Z'
+updated: '2026-12-22T20:05:40Z'
 session: spectral-fate-1207
 depends_on: [TCAD-48]
-notes_next: 3
+links:
+  commits:
+  - be78af8102705e24f0dd65c7cfa992de89459129
+notes_next: 4
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T07:30:31Z session:rainy-isobar-1208] Needs Scott's confirmation (retire the 20 demos instead of converting them) and is a migration step, so it also waits on the TCAD-48 result.
 - [#2 2026-12-12T21:19:27Z session:platinum-glow-1211] 2026-12-12: no longer waits on TCAD-48 (rejected). Still Scott's call: retire the 20 YAML feature demos instead of converting them.
+- [#3 2026-12-22T20:05:40Z session:azure-spectrum-1221] Scott approved 2026-12-22. 20 files deleted; the YAML engine's own tests cover those features until phase 6.
 
 
 ## TASK-TCAD-46 · Language: ring() turns only about the vertical, and its axis=/along= hints loop
@@ -2903,18 +2908,20 @@ Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it.
 ## TASK-TCAD-54 · Decide: volume_tol= keyword in expect() (14 YAML models with tight volume tolerances; the benchmark's +-8% volume ranges)
 
 ```yaml
-status: blocked
+status: done
 priority: medium
 owner: scott
 effort: 1h
 tags: [language, migration, decision]
 created: '2026-12-11T05:05:08Z'
-updated: '2026-12-11T05:05:12Z'
+updated: '2026-12-22T20:05:41Z'
 session: rainy-isobar-1208
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 2
+  commits:
+  - be78af8102705e24f0dd65c7cfa992de89459129
+notes_next: 3
 ```
 
 Recommendation: add volume_tol= (relative). Two forcing cases now: LANGUAGE_MIGRATION.md 'Decision needed: expect.tol' and eval/silent_failure_bench/README.md (volume ranges the models' own checks cannot say).
@@ -2922,6 +2929,7 @@ Recommendation: add volume_tol= (relative). Two forcing cases now: LANGUAGE_MIGR
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] Scott's decision.
+- [#2 2026-12-22T20:05:41Z session:azure-spectrum-1221] Scott approved 2026-12-22. volume_tol= is absolute, in mm^3, not relative as recommended above: all 14 models state mm^3, and tol= is absolute too. A percentage is written as the number it comes to.
 
 
 ## TASK-TCAD-55 · Spool holder base (examples/spool_holder): 3 lb slot 1/8-1/4 in too wide, plate curled; revise and reprint
