@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 59
+next_id: 70
 archival: inline
 areas:
   VAL: 19
@@ -2870,13 +2870,13 @@ status: future
 priority: medium
 tags: [language]
 created: '2026-12-11T05:05:08Z'
-updated: '2026-12-11T05:47:13Z'
+updated: '2026-12-22T00:19:05Z'
 session: rainy-isobar-1208
 links:
   references:
   - docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md
   - KNOWN_LIMITATIONS.md
-notes_next: 3
+notes_next: 4
 ```
 
 Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it. Record the forcing model here before building any of these. Computed outlines: a vetted std/ component, not programming in model files (research doc, last paragraph).
@@ -2885,6 +2885,7 @@ Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it.
 ### Notes
 - [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] No forcing model yet.
 - [#2 2026-12-11T05:47:13Z session:rainy-isobar-1208] 2026-12-10 forcing case: eval/silent_failure_bench/models/T3-bracket-fillet.tiacad. No check word states a fillet (an inside round is a concave partial cylinder: not a hole, not an outward cylinder) and describe does not list it; only the volume checks it (1.07% for R5 x 60). Deliberately not built before the TCAD-48 run, so the language is not tuned to a task it is measured on.
+- [#3 2026-12-22T00:19:05Z session:primeval-satyr-1220] 2026-12-21 second forcing case for 'no slot/pocket checks': a private mount model. Workaround that worked: model what passes through as a piece (a connector box) and expect(no_overlap(mount, connector)); it failed at 29.7 for a 30 mm connector against a 28 mm slot and at 96 for slot_h=7. It states intent but is not a feature check, and a pocket's depth had to be probed with a thin column (spec section 13).
 
 
 ## TASK-TCAD-54 · Decide: volume_tol= keyword in expect() (14 YAML models with tight volume tolerances; the benchmark's +-8% volume ranges)
@@ -2988,3 +2989,217 @@ notes_next: 2
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-12T22:17:54Z session:platinum-glow-1211] 2026-12-12: spacers sit at the back of each drawer so the trays sit forward, where they are easy to reach. Design: comb, 19.25 x 2.125 x 0.75 in (height only has to stop the tray bottoms), 1.2 mm front wall + end walls + 4 ribs, no back wall/top/bottom/infill; two halves per spacer (bed is 256 mm). All 8 halves (4 spacers) on one plate printed on their side: white slot 2, 0.4 nozzle, 2 loops, 0% infill, 3 top/3 bottom (needed: the flat front wall slices empty without them), 4h06m, 127 g. On the USB stick as drawer_spacer_comb_8halves_WHITE_slot2_04.gcode (cmp OK). To judge: halves butt cleanly, trays sit forward enough, nothing flexes. Record the result in examples/sticker_drawer/README.md 'Drawer spacer'.
+
+
+## TASK-TCAD-59 · Validator flags every named intermediate in a .tiacad model: 'defined but never positioned or exported' and 'built but never used' (30 warnings on sticker_tray_numbered, 18 on a printed mount model) though each is used by a later expression
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [validation, language, dx]
+created: '2026-12-22T00:18:59Z'
+updated: '2026-12-22T00:18:59Z'
+session: primeval-satyr-1220
+links:
+  references:
+  - KNOWN_LIMITATIONS.md
+```
+
+Found 2026-12-21 reviewing a private printed-mount model. tiacad render prints 'Validation passed: 0 errors, 30 warnings' on the production tray, so a real warning would be lost in the noise. The AssemblyValidator rules (UnusedPartsRule, MissingPositionRule, the export rule) are YAML-era: they do not see a name used inside a language expression. KNOWN_LIMITATIONS #20 exempts only names starting with underscore (YAML placeholders). Fix: in language models a name read by a later expression or expect() is used; flag only a name that nothing reads. Add a test with the sticker tray (expect 0 warnings) and a model with a truly dead piece.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-60 · thickness_min and the printability wall estimate report ~0 mm at the edge of a through-wall slot, so thickness_min cannot be used on a part with a slot
+
+```yaml
+status: backlog
+priority: medium
+effort: 3h
+tags: [validation, contracts, printing]
+created: '2026-12-22T00:19:00Z'
+updated: '2026-12-22T00:19:00Z'
+session: primeval-satyr-1220
+```
+
+Found 2026-12-21: a private mount model (1.6 mm walls, a 28 x 12 mm slot through the bottom wall). expect(mount, thickness_min=1.5) fails with 'thinnest sampled 0.0011 mm near (11.92, 1.60, 2.96)'; tiacad build advisory says 'thinnest sampled 0.00 mm near (20.0, 1.6, 2.9)'. Both points lie on the slot's edge/opening, not in material. The walls are 1.6 mm. A sample whose inward ray leaves the part at once (on an opening's boundary) should be dropped or nudged, not counted. Repro: tiacad verify on the model with thickness_min=1.5 added to the mount's expect.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-61 · no_overlap / clearance failure says only 'off by 17.6 (tol 1.0)': no units, no location, no volume
+
+```yaml
+status: backlog
+priority: low
+effort: 2h
+tags: [contracts, dx]
+created: '2026-12-22T00:19:01Z'
+updated: '2026-12-22T00:19:01Z'
+session: primeval-satyr-1220
+```
+
+Found 2026-12-21 (a private mount model): expect(no_overlap(mount, display)) failed 'off by 17.6166 (tol 1.0)'. It took a manual experiment to learn that it was the pocket's rounded floor corner cutting into a sharp-cornered display envelope. Report the overlap volume in mm^3 and the bounding box of the overlap, and say what tol is.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-62 · Contract relation for containment / one-sided limits: a piece sits inside another, or a side is at most N (a display envelope deeper than the pocket passes no_overlap)
+
+```yaml
+status: future
+priority: low
+effort: 1d
+tags: [contracts, language]
+created: '2026-12-22T00:19:01Z'
+updated: '2026-12-22T00:19:13Z'
+session: primeval-satyr-1220
+links:
+  relates_to:
+  - TCAD-53
+notes_next: 2
+```
+
+Forcing model: a private mount model. display = a box the display's size; expect(no_overlap(mount, display)) passes with disp_d=21 although the display then sticks out 2 mm above the lip, because sticking out is not an overlap. expect(display, top=20) restates the number. Wanted: expect(inside(display, pocket_volume)) or top<= / bottom>= keys. Per TIACAD_LANGUAGE_GOALS.md record any other model that needs it before building; see also TCAD-53 (no slot/pocket checks).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2026-12-22T00:19:13Z session:primeval-satyr-1220] waits for a second model that needs it (TIACAD_LANGUAGE_GOALS.md)
+
+
+## TASK-TCAD-63 · Probe a reference mesh: no tool reads dimensions off an STL (opening size, wall and floor thickness, slot extents); trimesh section/ray fail in .venv for lack of shapely and rtree
+
+```yaml
+status: backlog
+priority: low
+effort: 1d
+tags: [cli, dx]
+created: '2026-12-22T00:19:02Z'
+updated: '2026-12-22T00:19:02Z'
+session: primeval-satyr-1220
+```
+
+Forcing case 2026-12-21: a free third-party mount STL was the best dimension source, and reading it took hand-written numpy ray casts. A 'tiacad probe FILE.stl' (bbox, sections at fractions of each axis with loop extents, ray hits along a line) would do it. Also add shapely and rtree to the dev dependencies, or avoid them, since trimesh.section(...).to_2D polygons and ray.intersects_location need them.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-64 · Language docs: say how to share numbers between models (a numbers-only component read as dims.sw_w) and to use one component several times with different parameters
+
+```yaml
+status: backlog
+priority: low
+effort: 1h
+tags: [docs, language]
+created: '2026-12-22T00:19:03Z'
+updated: '2026-12-22T00:19:03Z'
+session: primeval-satyr-1220
+```
+
+Verified 2026-12-21 in a private mount model: use('./dims.tiacad').sw_w returns the number, and use('./stub.tiacad', clr=0.2).stub three times gives three different stubs. LANGUAGE_QUICKSTART.md only shows use('other.tiacad', param=value) in one line, and spec section 11 only mentions passing a component's own numbers. Add both as examples; they replace copy-pasted blocks and keep two models from drifting.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-65 · tiacad render/validate help still says 'Input YAML file' / 'Validate YAML files' though they take .tiacad
+
+```yaml
+status: backlog
+priority: low
+effort: 30m
+tags: [cli, docs]
+created: '2026-12-22T00:19:03Z'
+updated: '2026-12-22T00:19:03Z'
+session: primeval-satyr-1220
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-66 · Print orientation, supports and the nozzle live only in a model's docstring (a display mount: back-down, supports under a 3.5 mm lip)
+
+```yaml
+status: future
+priority: low
+effort: 1d
+tags: [printing, language]
+created: '2026-12-22T00:19:04Z'
+updated: '2026-12-22T00:19:14Z'
+session: primeval-satyr-1220
+```
+
+Idea, not scheduled: no place in a .tiacad file to say how a part is meant to be printed or what the printability advisory should accept, so the advisory's 'overhangs ... supports likely' is read, then ignored every time. Candidates: export(p, print_up=back) and an expect key for accepted overhang area. Wait for a second model with the same need, per TIACAD_LANGUAGE_GOALS.md.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-67 · fillet radius too large: the error is the generic kernel message; say the limit (a slot 7 high with r=4 fails 'BRep_API: command not done')
+
+```yaml
+status: backlog
+priority: low
+effort: 2h
+tags: [errors, dx]
+created: '2026-12-22T00:19:05Z'
+updated: '2026-12-22T00:19:05Z'
+session: primeval-satyr-1220
+```
+
+Found 2026-12-21: the mount model slot fillet r=4 with --set slot_h=7. The message already suggests a smaller r but not how small. Report the limiting face's width or half the smaller dimension of the box being filleted.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-68 · gcode_wall_check.py reports MISSING WALL on a sliced part with supports (a false alarm): support-only layer markers at offset z are picked as the layer to compare
+
+```yaml
+status: backlog
+priority: medium
+effort: 1h
+tags: [printing, validation]
+created: '2026-12-22T00:27:33Z'
+updated: '2026-12-22T00:27:33Z'
+session: primeval-satyr-1220
+```
+
+2026-12-21, a private mount model: sliced with enable_support=1. The ;Z: markers include support layers at slightly different z (0.557 vs 0.56), and check() picks the nearest marker, a support-only layer, so 45% coverage and 'WALLS MISSING: do not print'. Ignoring Support, Support interface and Support transition in IGNORED_TYPES gives 100% coverage, worst gap 0.59 mm. Fix that, and note in PRINTERS.md how to slice with supports (--process enable_support=1 support_type='normal(auto)' support_on_build_plate_only=1; slice_orca has no flag for it).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-69 · tiacad render of a model with several export()s shows helper pieces (display, probes) instead of the exports
+
+```yaml
+status: backlog
+priority: low
+effort: 2h
+tags: [render, dx]
+created: '2026-12-22T00:27:34Z'
+updated: '2026-12-22T00:27:34Z'
+session: primeval-satyr-1220
+```
+
+2026-12-21, a private mount model has export(mount) and export(label_text) plus unexported helper pieces. tiacad render (no --section) labelled the parts display, connector, floor_probe, lip_probe and drew no mount or label; with one export it drew the mount. render also has no -p NAME.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
