@@ -12,7 +12,7 @@ Version 0 covers: parameters and `${...}` expressions; box, cylinder, cone, sphe
 every origin mode, sizes from `size:` or `parameters:`, and a part-level vector translate folded
 into the primitive's position; transform operations with vector translates and rotations about X,
 Y or Z around a given point; boolean difference, union and intersection; export's default part;
-and the expect: keys final, volume, bbox, components, watertight and tol.length.
+and the expect: keys final, volume, bbox, components, watertight and tol.
 """
 
 import re
@@ -350,9 +350,12 @@ class _Converter:
             kw.append(f"watertight={value(ex['watertight'], 'expect.watertight')}")
         tol = ex.get("tol")
         if tol:
-            if set(tol) - {"length", "volume"} or "volume" in tol:
-                raise Unsupported(f"expect.tol {tol!r} (the language's tol= is a length)")
-            kw.append(f"tol={value(tol['length'], 'expect.tol')}")
+            if set(tol) - {"length", "volume"}:
+                raise Unsupported(f"expect.tol keys {sorted(set(tol) - {'length', 'volume'})}")
+            if "length" in tol:
+                kw.append(f"tol={value(tol['length'], 'expect.tol')}")
+            if "volume" in tol and "volume" in ex:
+                kw.append(f"volume_tol={value(tol['volume'], 'expect.tol')}")
         self.lines.append(f"expect({target}, {', '.join(kw)})")
 
 

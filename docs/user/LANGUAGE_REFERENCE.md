@@ -622,7 +622,8 @@ adapter = loft(rect(XY, width=30, depth=30), circle(XY, d=16, at=25))
 States what must be true of a piece. `tiacad verify` measures the finished solid and fails if it is not.
 
 - `bbox`: [width, depth, height] of the whole piece
-- `volume`: mm^3, within 1%
+- `volume`: mm^3, within 1% (and never tighter than 1 mm^3)
+- `volume_tol`: how many mm^3 the volume may be off instead
 - `solids`: how many separate solids, or [low, high]
 - `watertight`: True
 - `thickness_min`: the thinnest wall allowed (sampled)

@@ -5,21 +5,31 @@ references, as a CLI dev-loop tool (console + --json output).
 """
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from tiacad_core.cli import cmd_measure
 
-EXAMPLES_DIR = Path(__file__).parent.parent.parent.parent / "examples"
+
+@pytest.fixture
+def stack(tmp_path):
+    path = tmp_path / "stack.yaml"
+    path.write_text("""
+parts:
+  base: {primitive: box, size: [100, 50, 20]}
+  middle: {primitive: box, size: [80, 40, 15], translate: {to: base.face_top}}
+""")
+    return path
 
 
 def _args(input_path, ref1, ref2, json_out=False, verbose=False):
     return SimpleNamespace(input=str(input_path), ref1=ref1, ref2=ref2, json=json_out, verbose=verbose)
 
 
-def test_measure_distance_and_angle_oriented_refs(capsys):
+def test_measure_distance_and_angle_oriented_refs(stack, capsys):
     exit_code = cmd_measure(_args(
-        EXAMPLES_DIR / "auto_references_box_stack.yaml",
+        stack,
         "base.face_top", "middle.face_bottom",
     ))
     assert exit_code == 0
@@ -30,9 +40,9 @@ def test_measure_distance_and_angle_oriented_refs(capsys):
     assert "aligned:" in out
 
 
-def test_measure_json_output_stacked_faces(capsys):
+def test_measure_json_output_stacked_faces(stack, capsys):
     exit_code = cmd_measure(_args(
-        EXAMPLES_DIR / "auto_references_box_stack.yaml",
+        stack,
         "base.face_top", "middle.face_bottom",
         json_out=True,
     ))
@@ -45,9 +55,9 @@ def test_measure_json_output_stacked_faces(capsys):
     assert payload["alignment"]["parallel"] is True
 
 
-def test_measure_bare_points_skip_angle(capsys):
+def test_measure_bare_points_skip_angle(stack, capsys):
     exit_code = cmd_measure(_args(
-        EXAMPLES_DIR / "auto_references_box_stack.yaml",
+        stack,
         "base.center", "middle.center",
     ))
     assert exit_code == 0
@@ -57,9 +67,9 @@ def test_measure_bare_points_skip_angle(capsys):
     assert "angle/alignment skipped" in captured.out
 
 
-def test_measure_bare_points_json_omits_angle(capsys):
+def test_measure_bare_points_json_omits_angle(stack, capsys):
     exit_code = cmd_measure(_args(
-        EXAMPLES_DIR / "auto_references_box_stack.yaml",
+        stack,
         "base.center", "middle.center",
         json_out=True,
     ))
@@ -77,9 +87,9 @@ def test_measure_missing_file_fails(capsys):
     assert "File not found" in capsys.readouterr().err
 
 
-def test_measure_invalid_reference_fails(capsys):
+def test_measure_invalid_reference_fails(stack, capsys):
     exit_code = cmd_measure(_args(
-        EXAMPLES_DIR / "auto_references_box_stack.yaml",
+        stack,
         "base.nonexistent", "middle.center",
     ))
     assert exit_code == 1

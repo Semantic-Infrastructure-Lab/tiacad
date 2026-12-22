@@ -31,6 +31,26 @@ NEGATIVE_DIR = (
 )
 
 
+BAD_SPATIAL_REF = """
+parts:
+  box_a: {primitive: box, size: [10, 10, 10]}
+  box_b:
+    primitive: box
+    size: [10, 10, 10]
+    translate: {to: nonexistent_part.face_top}
+"""
+
+CONTRADICTORY_CONSTRAINTS = """
+parts:
+  base: {primitive: box, size: [10, 10, 10]}
+  wall: {primitive: box, size: [10, 10, 10]}
+  top: {primitive: box, size: [5, 5, 5]}
+constraints:
+  - {type: flush, faces: [base.face_top, top.face_bottom]}
+  - {type: flush, faces: [wall.face_right, top.face_bottom]}
+"""
+
+
 def _path(name: str) -> str:
     p = NEGATIVE_DIR / name
     assert p.exists(), f"Fixture missing: {p}"
@@ -43,18 +63,18 @@ def test_negative_directory_is_discoverable():
     directory) — if this fails, every test below is vacuous.
     """
     files = sorted(NEGATIVE_DIR.glob("N*.tiacad"))
-    assert len(files) >= 7, (
-        f"Expected at least 7 negative fixtures under {NEGATIVE_DIR}, found "
+    assert len(files) >= 5, (
+        f"Expected at least 5 negative fixtures under {NEGATIVE_DIR}, found "
         f"{len(files)}: {[f.name for f in files]}"
     )
 
 
 class TestBadSpatialReference:
-    """N1: translate: to: references a part that doesn't exist."""
+    """translate: to: references a part that doesn't exist."""
 
     def test_raises_typed_error(self):
         with pytest.raises(TiaCADError) as exc_info:
-            TiaCADParser.parse_file(_path("N1_bad_spatial_ref.tiacad"))
+            TiaCADParser.parse_string(BAD_SPATIAL_REF)
         # Currently surfaces through the inline-transform path as an
         # OperationsBuilderError wrapping a SpatialResolverError — either
         # way it must be a real TiaCADError, not KeyError/AttributeError.
@@ -139,12 +159,12 @@ class TestDuplicatePartName:
 
 
 class TestContradictoryConstraints:
-    """N7: same moving face flush-mated against two non-coincident reference
+    """The same moving face flush-mated against two non-coincident reference
     planes (TCAD-CON-4's contradiction detector, TCAD-VAL-12)."""
 
     def test_raises_typed_error(self):
         with pytest.raises(ConstraintBuilderError) as exc_info:
-            TiaCADParser.parse_file(_path("N7_contradictory_constraints.tiacad"))
+            TiaCADParser.parse_string(CONTRADICTORY_CONSTRAINTS)
         message = str(exc_info.value)
         assert "can't satisfy both simultaneously" in message
         assert "0" in message and "1" in message
@@ -157,13 +177,11 @@ class TestContradictoryConstraints:
 # ---------------------------------------------------------------------------
 
 ALL_NEGATIVE_FIXTURES = [
-    "N1_bad_spatial_ref.tiacad",
     "N2_cyclic_parameter.tiacad",
     "N3_negative_dimension.tiacad",
     "N4_unknown_primitive.tiacad",
     "N5_malformed_schema.tiacad",
     "N6_duplicate_part_name.tiacad",
-    "N7_contradictory_constraints.tiacad",
 ]
 
 

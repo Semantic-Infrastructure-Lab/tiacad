@@ -44,12 +44,8 @@ class CadQueryBackend(GeometryBackend):
         """Create a cone/frustum using CadQuery"""
         # CadQuery doesn't have a direct cone primitive, use loft between circles
         if radius2 == 0:
-            # True cone (pointed top)
-            cone = (cq.Workplane("XY")
-                    .circle(radius1)
-                    .workplane(offset=height)
-                    .circle(0.001)  # Very small circle at top (CadQuery doesn't like 0)
-                    .loft())
+            # A true point. This used to be a loft to a 0.001 mm circle, 0.005% too much volume.
+            cone = cq.Workplane("XY").add(cq.Solid.makeCone(radius1, 0, height))
         else:
             # Frustum (truncated cone)
             cone = (cq.Workplane("XY")

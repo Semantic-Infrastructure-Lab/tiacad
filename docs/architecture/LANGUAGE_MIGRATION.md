@@ -55,13 +55,10 @@ three. Every rotate is about one axis (X 26, Y 2, Z 1, and 7 with no axis given)
 
 ### The hand bucket
 
-Most of the 25 exist to show a YAML feature that the language replaces on purpose, so the
-recommendation is to **retire them, not rewrite them**: `constraints_{coaxial,flush,offset,tangent}`,
-`auto_references_*` (4), `anchors_demo`, `references_demo`, `week5_align_to_face`,
-`week5_frame_based_rotation`, `week5_assembly`, and the validation files `T4_constraint_*` (4),
-`T4_two_boxes_flush`, `N7_contradictory_constraints` (and `N1_bad_spatial_ref` from the face bucket).
-Each is replaced in spirit by a language golden or error test that already exists
-(`examples/language/`: marks, `on=`, `touching`, `coaxial`). Real parts are rewritten by hand:
+20 of the 25 existed to show a YAML feature that the language replaces on purpose (constraints, anchors,
+auto-references, `align_to_face`). **They are deleted** (Scott, 2026-12-22, TCAD-45); git history has them. The YAML engine
+keeps its own tests for those features until phase 6. What replaced them: marks, `on=`, `touching` and `coaxial`, shown in
+[examples/language/](../../examples/language/README.md). Real parts are rewritten by hand:
 `simple_guitar_hanger`, `awesome_guitar_hanger`, `guitar_hanger_named_points` (TCAD-37),
 `chamfered_bracket`, `v3_bracket_mount`, `v3_simple_box`.
 
@@ -111,15 +108,14 @@ reference-form translates about 11, text and polygon primitives, `colors`/`mater
 Next, in order of files unblocked: sketches with extrude/revolve/loft/sweep, patterns and finishing,
 reference translates (with the `face_front` = `back` mapping), imports, appearance.
 
-### Decision needed: `expect.tol` with a volume tolerance
+**2026-12-22: 45 of 122 buildable models accepted, none mismatched** (`scripts/convert_corpus.py` for the current count). The
+next blockers are the same: sketches, patterns, finishing, text and hull operations, then `constraints` and `imports`. The
+comparison also caught the YAML engine's pointed cone being 0.005% too large, fixed there.
 
-14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. The language's
-`tol=` is a length only. Dropping them loosens those checks. Options: a `volume_tol=` keyword (one
-more check word), or convert the copied `volume=` numbers to relations and bbox where the model has
-something better to say. Recommendation: `volume_tol=`, since the numbers are already literal.
-A second case appeared on 2026-12-10: the silent-failure benchmark states volumes as ±8% ranges,
-which a model's own checks cannot say ([eval/silent_failure_bench/](../../eval/silent_failure_bench/README.md)).
-Decision: TCAD-54.
+### Decided: `volume_tol=` (Scott, 2026-12-22)
+
+14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. `expect(p, volume=, volume_tol=)`
+now says it, in mm³ as the YAML did and as `tol=` is in mm. The converter maps it (TCAD-54).
 
 ### Decision needed: multi-axis moves of a compound piece
 
@@ -157,6 +153,6 @@ dropped that gate: the language is adopted, and the evaluation (TCAD-48) will no
    the YAML files named `.tiacad` (mostly `examples/validation/`, 36 files) early: they are what a
    reader browsing for language examples finds first.
 2. The imports and face-reference buckets.
-3. The hand bucket: retire the feature demos (Scott to confirm, TCAD-45), rewrite the real parts.
+3. The hand bucket: the feature demos are retired (TCAD-45); rewrite the real parts.
 4. The YAML-reading code above, then the 35 test files with inline YAML.
 5. Phase 6: delete `parser/`, the YAML branch of `load_model`, the schema; keep `tiacad convert` one release.

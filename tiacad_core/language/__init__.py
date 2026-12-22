@@ -46,7 +46,7 @@ def _appearance(opts: Dict[str, Any], where: str) -> Dict[str, Any]:
 # A side word checks where that side of the piece is (expect(arm, top=54.58)): a part turned the
 # wrong way keeps its size, volume and relations, so only a position can catch it (V2 section 3.8).
 SIDE_CHECKS = {"left", "right", "front", "back", "bottom", "top", "cx", "cy", "cz"}
-PIECE_CHECKS = {"volume", "bbox", "solids", "watertight", "thickness_min", "tol"} | SIDE_CHECKS
+PIECE_CHECKS = {"volume", "volume_tol", "bbox", "solids", "watertight", "thickness_min", "tol"} | SIDE_CHECKS
 RELATION_CHECKS = {"clearance": {"min", "max", "tol"}, "coaxial": {"tol"}, "no_overlap": {"tol"},
                    "touching": {"tol"}, "holes_in": set(), "cylinders_in": set()}     # these take their options in the call
 
@@ -126,6 +126,13 @@ def _contract_entries(path, checks, registry):
             entry["thickness"] = {"min": kw["thickness_min"]}
         if "tol" in kw:
             entry["tol"] = {"length": kw["tol"]}
+        if "volume_tol" in kw:
+            allowed = kw["volume_tol"]
+            if "volume" not in kw:
+                raise ModelError(f"{where}: volume_tol= says how far volume= may be off; give volume= too")
+            if not isinstance(allowed, (int, float)) or isinstance(allowed, bool) or allowed <= 0:
+                raise ModelError(f"{where}: volume_tol= is a number of mm^3 above 0; got {allowed!r}")
+            entry.setdefault("tol", {})["volume"] = allowed
         sides = {k: kw[k] for k in sorted(SIDE_CHECKS & set(kw))}
         if sides:
             entry["sides"] = sides

@@ -85,7 +85,7 @@ parts:
         # pillar's own center anchor lands on platform.face_top (Z=5) + offset,
         # applied in the face's local frame — for a top face that maps the
         # offset's X component onto world Y (established SpatialResolver
-        # convention; matches the already-fixed examples/anchors_demo.yaml).
+        # convention).
         assert pillar_bounds["center"] == _approx_tuple((0.0, 30.0, 5.0))
 
     def test_two_siblings_anchored_to_the_same_part_do_not_collide(self):

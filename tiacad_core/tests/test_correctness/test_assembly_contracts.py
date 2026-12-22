@@ -211,15 +211,6 @@ class TestT4CorpusHandVerified:
     Cross-checks the generic contract sweep in test_embedded_contracts.py
     rather than trusting it blindly (this session's stated verification bar)."""
 
-    def test_two_boxes_flush_zero_gap(self):
-        doc = TiaCADParser.parse_file(str(VALIDATION_DIR / "T4_two_boxes_flush.tiacad"))
-        a = doc.parts.get("box_a").get_bounds()
-        b = doc.parts.get("box_b").get_bounds()
-        # box_a's +X face and box_b's -X face must coincide exactly.
-        assert a["max"][0] == pytest.approx(b["min"][0], abs=1e-6)
-        # No interpenetration: box_b starts exactly where box_a ends.
-        assert b["min"][0] >= a["max"][0] - 1e-6
-
     def test_standoff_stack_is_coaxial_and_flush(self):
         doc = TiaCADParser.parse_file(str(VALIDATION_DIR / "T4_standoff_stack.tiacad"))
         plate = doc.parts.get("plate").get_bounds()
@@ -267,6 +258,5 @@ def test_at_least_one_t4_model_present():
     """Guards against an empty/renamed corpus silently making this file's
     hand-verification tests vacuous (all `parse_file` calls above would
     FileNotFoundError individually, but this gives one clear signal)."""
-    assert (VALIDATION_DIR / "T4_two_boxes_flush.tiacad").exists()
     assert (VALIDATION_DIR / "T4_standoff_stack.tiacad").exists()
     assert (VALIDATION_DIR / "T4_bolted_bracket.tiacad").exists()

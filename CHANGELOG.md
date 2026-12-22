@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed - 2026-12-22 (the YAML feature demos; `volume_tol=` added)
+
+20 YAML demos of constraints, anchors, auto-references and `align_to_face` are deleted: the language replaces those
+features. `expect(p, volume=, volume_tol=)` states a volume tolerance in mm^3, and `tiacad convert` now handles 45 of the
+122 buildable YAML models. A pointed YAML cone is now a true cone (its tip was a 0.001 mm circle, 0.005% too much volume).
+
 ### Added - 2026-12-21 (`tiacad help`, a generated reference, and a language that misreads nothing silently)
 
 `tiacad help WORD` explains every word of the language; `docs/user/LANGUAGE_REFERENCE.md` is the same text, and

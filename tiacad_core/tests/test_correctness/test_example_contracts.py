@@ -12,7 +12,7 @@ Bugs fixed same session: component_import_demo (translate dict syntax), pipe_swe
 Run `tiacad audit examples/*.yaml` to regenerate.
 
 Two tiers:
-  1. Volume sanity — all 44 buildable examples: final part has positive volume
+  1. Volume sanity — every buildable example: final part has positive volume
   2. Dimensional contracts — key examples with independently verifiable values
 """
 
@@ -51,12 +51,7 @@ def _parse_and_measure_final(filename: str):
 # Ground truth from audit 2026-03-15. Volume > 0 = geometry was produced.
 # fmt: off
 BUILDABLE_EXAMPLES = [
-    "anchors_demo.yaml",
-    "auto_references_box_stack.yaml",
     "component_import_demo.yaml",
-    "auto_references_cylinder_assembly.yaml",
-    "auto_references_rotation.yaml",
-    "auto_references_with_offsets.yaml",
     "awesome_guitar_hanger.yaml",
     "bottle_revolve.yaml",
     "bracket_with_hole.yaml",
@@ -77,7 +72,6 @@ BUILDABLE_EXAMPLES = [
     "multi_material_demo.yaml",
     "multi_material_enclosure.yaml",
     "pipe_sweep_simple.yaml",
-    "references_demo.yaml",
     "rounded_mounting_plate.yaml",
     "simple_box.yaml",
     "simple_extrude.yaml",
@@ -95,9 +89,6 @@ BUILDABLE_EXAMPLES = [
     "transition_loft.yaml",
     "v3_bracket_mount.yaml",
     "v3_simple_box.yaml",
-    "week5_align_to_face.yaml",
-    "week5_assembly.yaml",
-    "week5_frame_based_rotation.yaml",
 ]
 # fmt: on
 
@@ -129,36 +120,6 @@ def test_example_builds_with_positive_volume(filename):
 
 TOL = 0.5  # mm tolerance for all dimensional checks
 VOL_TOL = 50  # mm³ tolerance for volume checks
-
-
-class TestAutoReferencesBoxStack:
-    """auto_references_box_stack.yaml: three stacked boxes, each independently measurable."""
-
-    def _parse(self):
-        doc = TiaCADParser.parse_file(str(EXAMPLES / "auto_references_box_stack.yaml"))
-        return doc
-
-    def test_base_box_dimensions(self):
-        doc = self._parse()
-        part = doc.parts.get("base")
-        dims = get_dimensions(part)
-        assert dims["x"] == pytest.approx(100.0, abs=TOL)
-        assert dims["y"] == pytest.approx(50.0, abs=TOL)
-        assert dims["z"] == pytest.approx(20.0, abs=TOL)
-
-    def test_base_box_volume(self):
-        doc = self._parse()
-        part = doc.parts.get("base")
-        dims = get_dimensions(part)
-        assert dims["volume"] == pytest.approx(100_000.0, abs=VOL_TOL)
-
-    def test_middle_box_dimensions(self):
-        doc = self._parse()
-        part = doc.parts.get("middle")
-        dims = get_dimensions(part)
-        assert dims["x"] == pytest.approx(80.0, abs=TOL)
-        assert dims["y"] == pytest.approx(40.0, abs=TOL)
-        assert dims["z"] == pytest.approx(15.0, abs=TOL)
 
 
 class TestV3SimpleBox:
@@ -712,59 +673,6 @@ class TestRoundedMountingPlate:
         dims_rounded, _ = _parse_and_measure_final("rounded_mounting_plate.yaml")
         dims_sharp, _ = _parse_and_measure_final("mounting_plate_with_bolt_circle.yaml")
         assert dims_rounded["volume"] < dims_sharp["volume"]
-
-
-# ---------------------------------------------------------------------------
-# Tier 2: auto_references_cylinder_assembly — shaft bounding box + volume
-# ---------------------------------------------------------------------------
-
-class TestAutoRefsCylinderAssembly:
-    """
-    examples/auto_references_cylinder_assembly.yaml: shaft radius=5, height=50.
-    No operations section — _parse_and_measure_final returns first part = shaft.
-
-    Cylinder bounding box: W = H = 2×radius = 10, D = height = 50
-    Volume: π × radius² × height = π × 25 × 50 = 3926.991mm³
-    """
-
-    def test_shaft_bounding_box(self):
-        """Shaft bounding box: W=D=2×radius=10, H=height=50."""
-        dims, _ = _parse_and_measure_final("auto_references_cylinder_assembly.yaml")
-        assert dims["x"] == pytest.approx(10.0, abs=TOL)
-        assert dims["y"] == pytest.approx(10.0, abs=TOL)
-        assert dims["z"] == pytest.approx(50.0, abs=TOL)
-
-    def test_shaft_volume(self):
-        """π × 5² × 50 = 3926.991mm³."""
-        import math
-        expected = math.pi * 5**2 * 50
-        dims, _ = _parse_and_measure_final("auto_references_cylinder_assembly.yaml")
-        assert dims["volume"] == pytest.approx(expected, abs=1.0)
-
-
-# ---------------------------------------------------------------------------
-# Tier 2: anchors_demo — platform is a 100×100×10 box
-# ---------------------------------------------------------------------------
-
-class TestAnchorsDemoPlatform:
-    """
-    examples/anchors_demo.yaml: platform_size=100, no operations.
-    _parse_and_measure_final returns first part = platform (box).
-
-    Platform is platform_size × platform_size in footprint, 10mm thick.
-    Volume = 100 × 100 × 10 = 100,000mm³
-    """
-
-    def test_platform_footprint(self):
-        """Platform is platform_size×platform_size in the two large axes."""
-        dims, _ = _parse_and_measure_final("anchors_demo.yaml")
-        assert dims["x"] == pytest.approx(100.0, abs=TOL)
-        assert dims["y"] == pytest.approx(100.0, abs=TOL)
-
-    def test_platform_volume(self):
-        """100 × 100 × 10 = 100,000mm³."""
-        dims, _ = _parse_and_measure_final("anchors_demo.yaml")
-        assert dims["volume"] == pytest.approx(100000.0, abs=50.0)
 
 
 # ---------------------------------------------------------------------------

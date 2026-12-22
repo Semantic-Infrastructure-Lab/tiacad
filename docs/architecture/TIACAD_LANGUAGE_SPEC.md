@@ -418,7 +418,7 @@ expect(arm_up, top=54.58, front=-89.8)        # where it is, not only how big
 ```
 
 `expect(piece, ...)` sits beside what it checks, and a file may have several. Keys: `volume`,
-`bbox`, `solids`, `watertight`, `thickness_min`, `tol`, and the side and centre words `left right
+`volume_tol`, `bbox`, `solids`, `watertight`, `thickness_min`, `tol`, and the side and centre words `left right
 front back bottom top cx cy cz`, which check where that side of the piece is. **Write literal
 numbers**, never expressions over the model's own parameters: a contract computed from the formulas
 it checks passes whatever those formulas do (TCAD-12). **An unknown key is an error**, with the
@@ -488,7 +488,8 @@ and a cross hole through a tube is two holes, one per wall. *(implemented)*
 
 Prefer relations to numbers: `expect(touching(pcb, standoffs))` states what was meant, while
 `volume=9600` is a number copied from a build. `tol=` overrides the default tolerance (0.1 mm for
-lengths and positions; for volume, 1% of the expected value with a 1 mm³ floor). A relation is only
+lengths and positions), and `volume_tol=` the one for `volume=`, in mm³ (default 1% of the expected
+value, never below 1 mm³). A relation is only
 valid inside `expect`; binding one to a name is an error. *(implemented; on the tilted bolted
 bracket a 0.5 mm off-axis bolt, a shaft wider than its hole and a bolt shifted 1 mm all fail, and
 the correct one passes)*

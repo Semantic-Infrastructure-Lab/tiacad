@@ -189,4 +189,3 @@ auto-generated anchors are cached by the `SpatialResolver` for performance. The 
 ## See Also
 
 - [YAML_REFERENCE.md](YAML_REFERENCE.md) - Complete YAML syntax reference
-- [examples/](../../examples/) - Example YAML files demonstrating auto-generated anchors

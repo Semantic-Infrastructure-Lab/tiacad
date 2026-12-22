@@ -32,6 +32,8 @@ def load(tmp_path):
     (B + "expect(b, bbox=[20, 20])\nexport(b)\n", r":2: bbox= takes three numbers"),
     (B + "expect(b, 5, top=5)\nexport(b)\n", r":2: expect\(\) takes one piece or relation"),
     (B + "export(b)\nexport(b)\n", r":3: 'b' is exported twice"),
+    (B + "expect(b, bbox=[20, 20, 10], volume_tol=1)\nexport(b)\n", r":2: volume_tol= says how far volume= may be off"),
+    (B + "expect(b, volume=4000, volume_tol=0)\nexport(b)\n", r":2: volume_tol= is a number of mm\^3 above 0"),
     # was Python's words, or no line
     (B + "c = fillet(b)\n", r":2: fillet\(\) needs r=; it takes piece, r, edges"),
     ("b = box(width=-5, depth=2, height=1)\n", r":1: box\(\): width needs a number above 0, got -5"),
@@ -64,6 +66,17 @@ def test_message(load, text, message):
 def test_a_concave_outline_is_not_a_crossing_one(load):
     doc = load("p = extrude(polygon(XY, [0, 0], [10, 0], [10, 10], [5, 2], [0, 10]), 1)\nexport(p)\n")
     assert check_contract(doc).ok
+
+
+@pytest.mark.parametrize("checks, ok", [
+    ("volume=4030", True),                      # 1% of it is 40
+    ("volume=4030, volume_tol=0.5", False),     # tighter
+    ("volume=4300", False),
+    ("volume=4300, volume_tol=344", True),      # looser: 8%
+    ("volume=4000.4, volume_tol=0.5, bbox=[20.3, 20, 10], tol=0.5", True),
+])
+def test_volume_tolerance(load, checks, ok):
+    assert check_contract(load(B + f"expect(b, {checks})\nexport(b)\n")).ok is ok
 
 
 def test_zero_holes_can_be_expected(load):

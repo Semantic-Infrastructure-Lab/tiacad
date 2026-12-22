@@ -179,7 +179,7 @@ ENTRIES: Dict[str, Entry] = {
     # ---- checks ----
     "expect": Entry(CHECKS, "States what must be true of a piece. `tiacad verify` measures the finished solid and fails if it is not.",
         "expect(plate, bbox=[80, 60, 6], solids=1)\nexpect(boss, bottom=6, top=16, cx=40)",
-        {"bbox": "[width, depth, height] of the whole piece", "volume": "mm^3, within 1%", "solids": "how many separate solids, or [low, high]",
+        {"bbox": "[width, depth, height] of the whole piece", "volume": "mm^3, within 1% (and never tighter than 1 mm^3)", "volume_tol": "how many mm^3 the volume may be off instead", "solids": "how many separate solids, or [low, high]",
          "watertight": "True", "thickness_min": "the thinnest wall allowed (sampled)", "left right front back bottom top cx cy cz": "where that side or centre is",
          "tol": "how far a length may be off (default 0.1 mm)"},
         ["Write the numbers out. A check computed from the model's own parameters moves with the mistake, and `verify` warns about it.",

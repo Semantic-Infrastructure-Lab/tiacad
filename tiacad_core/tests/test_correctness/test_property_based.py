@@ -36,8 +36,7 @@ from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.testing.dimensions import get_volume, get_surface_area
 
 # 1% relative tolerance, matching REL_TOL in test_metamorphic.py. The kernel
-# computes exact BREP volumes/areas, so the slack is for float noise and the
-# tiny (0.001mm) apex circle the cone builder uses in place of a true point.
+# computes exact BREP volumes/areas, so the slack is for float noise.
 REL_TOL = 0.01
 
 # OCCT solid construction is slow; keep example counts modest but meaningful.

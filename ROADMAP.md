@@ -33,10 +33,7 @@ acceptance rule and order. In short:
   `scripts/compare_models.py` at zero symmetric-difference volume. Early targets: `std/` and
   `examples/components/` (so imports can follow), and `examples/validation/`, whose `.tiacad` files
   are still YAML.
-- **Retire, don't convert, the YAML feature demos** (constraints, auto-references, anchors,
-  `align_to_face`; TCAD-45, Scott's call).
 - **Fix the two examples that are wrong but pass** (TCAD-37) by hand, not by conversion.
-- **Decide `volume_tol=`** for the models with tight volume tolerances (TCAD-54, Scott's call).
 
 ### 2. Remove YAML (phase 6)
 

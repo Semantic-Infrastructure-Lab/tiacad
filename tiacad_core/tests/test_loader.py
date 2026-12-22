@@ -74,7 +74,7 @@ def test_format_comes_from_content_not_extension():
     validation = detected("examples/validation/**/*.tiacad")
     assert validation and set(validation.values()) == {YAML}
     yaml_files = {**detected("examples/**/*.yaml"), **detected("tiacad_core/stdlib/**/*.yaml")}
-    assert len(yaml_files) > 100 and set(yaml_files.values()) == {YAML}
+    assert len(yaml_files) > 10 and set(yaml_files.values()) == {YAML}
     assert detected("examples/sticker_drawer/*.tiacad")[
         REPO / "examples/sticker_drawer/sticker_tray_numbered.tiacad"] == LANGUAGE
 

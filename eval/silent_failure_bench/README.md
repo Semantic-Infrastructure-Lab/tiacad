@@ -53,8 +53,8 @@ the tasks can be expressed and checked, not that an agent writes them correctly.
 side was chosen after seeing the grader (the spec allows either long edge; first written on the back
 edge, it failed `com_y`). The fresh-agent comparison is the measurement.
 
-What the models' own checks could not say: the benchmark's ±8% volume ranges (the language's `tol=`
-is a length; the models state exact volumes worked out by hand instead, TCAD-54), its mass-centre
+What the models' own checks could not say: the benchmark's ±8% volume ranges (`volume_tol=`
+can say them since 2026-12-22; the models state exact volumes worked out by hand instead), its mass-centre
 offsets (the models use side words and `holes_in(open=)` for the same orientation questions), and a
 fillet (T3-bracket-fillet: an inside round is neither a hole nor an outward cylinder, so only the
 volume checks it, TCAD-53). TiaCAD's own feature finder also missed that fillet, which is why the

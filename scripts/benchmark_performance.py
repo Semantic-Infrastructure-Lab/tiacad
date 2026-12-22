@@ -75,13 +75,6 @@ def run_benchmarks(examples_dir: Path = Path("examples")) -> List[Tuple[str, Dic
 
     # Categories of examples to benchmark
     categories = {
-        "v3.0 Auto-References": [
-            "auto_references_box_stack.yaml",
-            "auto_references_cylinder_assembly.yaml",
-            "auto_references_rotation.yaml",
-            "auto_references_with_offsets.yaml",
-            "references_demo.yaml",
-        ],
         "Primitives": [
             "simple_box.yaml",
             "simple_guitar_hanger.yaml",
