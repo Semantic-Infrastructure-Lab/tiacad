@@ -314,14 +314,14 @@ def _build_manifold(
                 shape = shape.translate((sx / 2, sy / 2, sz / 2))
         elif primitive == "cylinder":
             radius, length = params["radius"], _length(params)
-            shape = _along_axis(m.Manifold.cylinder(length, radius, radius, center=True), params)
+            shape = _along_axis(m.Manifold.cylinder(length, radius, radius, _CIRCULAR_SEGMENTS, True), params)
             if origin == "base":
                 shape = shape.translate(_axis_vector(params, length / 2))
         elif primitive == "sphere":
-            shape = m.Manifold.sphere(params["radius"])
+            shape = m.Manifold.sphere(params["radius"], _CIRCULAR_SEGMENTS)
         elif primitive == "cone":
             radius1, radius2, length = params["radius1"], params["radius2"], _length(params)
-            shape = _along_axis(m.Manifold.cylinder(length, radius1, radius2, center=True), params)
+            shape = _along_axis(m.Manifold.cylinder(length, radius1, radius2, _CIRCULAR_SEGMENTS, True), params)
             if origin == "base":
                 shape = shape.translate(_axis_vector(params, length / 2))
         else:
@@ -418,8 +418,6 @@ def differential_check(yaml_path: str) -> DifferentialResult:
     ``eligible=False`` (and a reason) when the model uses constructs this
     module doesn't have an independent implementation for.
     """
-    import manifold3d as m
-
     from ..loader import load_model
     from .dimensions import get_volume
 
@@ -435,7 +433,6 @@ def differential_check(yaml_path: str) -> DifferentialResult:
     if not eligible:
         return DifferentialResult(path=yaml_path, final_part=final, eligible=False, reason=reason)
 
-    m.set_circular_segments(_CIRCULAR_SEGMENTS)
     manifold_shape = _build_manifold(final, resolved_parts, resolved_operations, {})
     volume_manifold = manifold_shape.volume()
     xmin, ymin, zmin, xmax, ymax, zmax = manifold_shape.bounding_box()
