@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tiacad_core.language.convert import Unsupported, convert_text
+from tiacad_core.language.convert import Unsupported, convert_file, convert_text
 
 REPO = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("compare_models", REPO / "scripts/compare_models.py")
@@ -89,11 +89,136 @@ expect:
     assert "expect(cut, bbox=[40, 40, 13], solids=1)" in src
 
 
+PLACEHOLDER = "parts:\n  _placeholder: {primitive: box, size: [1, 1, 1]}\n"
+OUTLINE = """sketches:
+  s:
+    plane: %s
+    origin: [3, 4, 5]
+    shapes:
+      - {type: polygon, points: [[0, 0], [20, 0], ['${w}', 6], [0, 12]]}
+      - {type: circle, radius: 2, center: [6, 5], operation: subtract}
+"""
+
+
+@pytest.mark.parametrize("plane", ["XY", "XZ", "YZ"])
+@pytest.mark.parametrize("extra", ["", ", reverse: true"])
+def test_extrude_goes_the_same_way_from_every_plane(tmp_path, plane, extra):
+    """The YAML pushes XZ toward -Y and the language toward +Y; the outline is lopsided so a wrong side cannot match."""
+    src = roundtrip(tmp_path, PLACEHOLDER + OUTLINE % plane + f"operations:\n  e: {{type: extrude, sketch: s, distance: '${{t}}'{extra}}}\n", "e")
+    assert "_placeholder" not in src and "s = polygon(" in src
+
+
+@pytest.mark.parametrize("shape", [
+    "{type: rectangle, width: 9, height: '${t}', center: [2, 3]}",
+    "{type: ellipse, x_radius: 8, y_radius: 3, rotation: 20}",
+    "{type: path, start: [0, 0], segments: [{line: [10, 0]}, {arc: {through: [13, 4], to: [10, 8]}}, {line: [0, 5]}]}",
+    "{type: text, text: Hi, size: 9, halign: center, valign: center, position: [1, 2]}",
+])
+@pytest.mark.parametrize("plane", ["XY", "XZ"])
+def test_sketch_shapes(tmp_path, shape, plane):
+    roundtrip(tmp_path, PLACEHOLDER + f"sketches:\n  s: {{plane: {plane}, shapes: [{shape}]}}\n"
+                                      "operations:\n  e: {type: extrude, sketch: s, distance: 3}\n", "e")
+
+
+@pytest.mark.parametrize("operation", [
+    "{type: revolve, sketch: a, axis: Z}", "{type: revolve, sketch: a, axis: X, angle: 90, origin: [0, 0, -9]}",
+    "{type: loft, profiles: [low, high]}", "{type: loft, profiles: [low, high], ruled: true}",
+    "{type: sweep, profile: low, path: [[0, 0, 0], [0, 0, 20], [30, 0, 20]]}",
+])
+def test_revolve_loft_and_sweep(tmp_path, operation):
+    roundtrip(tmp_path, PLACEHOLDER + """sketches:
+  a: {plane: XZ, shapes: [{type: polygon, points: [[4, 0], [12, 0], [9, 7]]}]}
+  low: {plane: XY, shapes: [{type: rectangle, width: 6, height: 4}]}
+  high: {plane: XY, origin: [0, 0, 15], shapes: [{type: circle, radius: 3}]}
+operations:
+""" + f"  r: {operation}\n", "r")
+
+
+PATTERN = """parts:
+  plate: {primitive: box, size: [90, 90, 4]}
+  pin: {primitive: cylinder, radius: 2, length: 10, translate: [1, 0, 0]}
+operations:
+  pins: {type: pattern, input: pin, %s}
+  done: {type: boolean, operation: union, inputs: [plate, %s]}
+"""
+
+
+@pytest.mark.parametrize("pattern, used, wants", [
+    ("pattern: linear, count: 3, spacing: [0, -12, 0]", "{pattern: pins}", "row(pin, count=3, spacing=12, toward=front)"),
+    ("pattern: linear, count: 3, spacing: [12, 0, 0], start_offset: [0, 5, 0]", "pins_0, pins_1, pins_2", "row(move(pin"),
+    ("pattern: linear, count: 3, spacing: [12, 0, 0]", "pins_2", "pins_2 = move(pin, toward=right, by=24)"),
+    ("pattern: circular, count: 5, axis: Z, center: [3, 0, 0], radius: 20", "{pattern: pins}", "center=[3, 0, 0]"),
+    ("pattern: grid, count: [2, 3], spacing: [15, 20, 1]", "{pattern: pins}", "row(row("),
+])
+def test_patterns(tmp_path, pattern, used, wants):
+    assert wants in roundtrip(tmp_path, PATTERN % (pattern, used), "done")
+
+
+def test_a_pattern_nothing_uses_is_still_written(tmp_path):
+    src = roundtrip(tmp_path, "parts:\n  b: {primitive: box, size: [5, 5, 5]}\n"
+                              "operations:\n  bs: {type: pattern, pattern: linear, input: b, count: 3, spacing: [9, 0, 0]}\n", "bs")
+    assert "bs = row(b, count=3, spacing=9)" in src
+
+
+@pytest.mark.parametrize("finish", [
+    "finish: fillet, radius: 2, edges: {direction: Z}", "finish: fillet, radius: 1, edges: all", "finish: chamfer, length: 1, edges: {selector: '<Y'}",
+    "finish: chamfer, length: 1, edges: {parallel_to: X}", "finish: shell, thickness: 2, faces: '>Z'",
+])
+def test_finishing(tmp_path, finish):
+    roundtrip(tmp_path, f"parts:\n  b: {{primitive: box, size: [20, 14, 9]}}\noperations:\n  f: {{type: finishing, input: b, {finish}}}\n", "f")
+
+
+@pytest.mark.parametrize("face", ["top", "bottom", "left", "right", "front", "back"])
+def test_moving_to_a_face(tmp_path, face):
+    """The YAML's front is +Y and the language's -Y, so face_front has to become .back."""
+    roundtrip(tmp_path, "parts:\n  a: {primitive: box, size: [20, 14, 9], translate: [1, 2, 3]}\n"
+                        f"  b: {{primitive: box, size: [3, 4, 5], translate: {{to: a.face_{face}, offset: [0, 1, 0]}}}}\n", "b")
+
+
+@pytest.mark.parametrize("origin", ["base", "center", "[4, 5, 6]"])
+def test_the_polygon_primitive(tmp_path, origin):
+    roundtrip(tmp_path, f"parts:\n  n: {{primitive: polygon, sides: 6, diameter: 8, length: '${{t}}', origin: {origin}}}\n", "n")
+
+
+def test_colour_relations_and_dropped_export_settings():
+    src, _ = convert_text(HEAD + """colors: {brand: '#0066CC'}
+parts:
+  a: {primitive: box, size: [9, 9, 9], color: brand}
+  b: {primitive: cylinder, radius: 2, length: 4, translate: {to: a.face_top, offset: [0, 0, 2]}}
+operations:
+  c: {type: finishing, finish: fillet, input: a, radius: 1, edges: {parallel_to: Z}}
+export: {default_part: c, formats: [stl]}
+expect:
+  final: c
+  thickness: {min: 0.8}
+  relations: [{flush: [a.face_top, b.face_bottom], gap: 0}, {clearance: [a, b], min: 0, max: 1}]
+  no_overlap: [[a, b]]
+""")
+    for line in ('export(c, color="#0066CC")', "expect(c, thickness_min=0.8)", "expect(touching(a, b))", "expect(clearance(a, b), min=0, max=1)",
+                 "expect(no_overlap(a, b))", "nothing read it: formats"):
+        assert line in src
+
+
+def test_coverage_of_the_shipped_models_does_not_fall():
+    """scripts/convert_corpus.py builds and compares them; this only counts what converts."""
+    spec = importlib.util.spec_from_file_location("convert_corpus", REPO / "scripts/convert_corpus.py")
+    corpus = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(corpus)
+    done = 0
+    for path in corpus.corpus():
+        try:
+            convert_file(path)
+            done += 1
+        except Exception:       # unsupported, or one of the deliberately broken files
+            pass
+    assert done >= 95
+
+
 @pytest.mark.parametrize("body, construct", [
-    ("parts:\n  b:\n    primitive: box\n    size: [1, 1, 1]\nsketches: {}\n", "top-level ['sketches']"),
+    ("parts:\n  b:\n    primitive: box\n    size: [1, 1, 1]\nreferences: {}\n", "top-level ['references']"),
     ("parts:\n  b:\n    primitive: wedge\n", "primitive 'wedge'"),
-    ("parts:\n  b:\n    primitive: box\n    size: [1, 1, 1]\n    translate: {to: a.face_top}\n", "expected [x, y, z]"),
-    ("parts:\n  b:\n    primitive: box\n    size: [1, 1, 1]\noperations:\n  p:\n    type: pattern\n", "operation type 'pattern'"),
+    ("parts:\n  b:\n    primitive: box\n    size: [1, 1, 1]\n    translate: {to: a.face_top}\n", "input 'a' is not defined above"),
+    ("parts:\n  b:\n    primitive: box\n    size: [1, 1, 1]\noperations:\n  p:\n    type: hull\n", "operation type 'hull'"),
 ])
 def test_unsupported_constructs_are_named(body, construct):
     with pytest.raises(Unsupported, match=construct.replace("[", r"\[").replace("]", r"\]")):

@@ -13,6 +13,7 @@ Exit status 0 when every compared piece matches, 1 otherwise.
 """
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -25,14 +26,21 @@ LENGTH_TOL = 1e-3       # mm
 
 def _shape(doc, name):
     import cadquery as cq
-    if name not in doc.parts:
+    names = [name] if name in doc.parts else []
+    if not names:               # a YAML pattern is its copies, holes_0, holes_1, ...; the language makes one piece
+        names = [p for p in doc.parts.list_parts() if re.fullmatch(rf"{re.escape(name)}(_\d+)+", p)]
+    if not names:
         return None
-    vals = doc.parts.get(name).geometry.vals()
+    joined = doc.parts.get(names[0]).geometry
+    for other in names[1:]:
+        joined = joined.union(doc.parts.get(other).geometry)
+    vals = joined.vals()
     return vals[0] if len(vals) == 1 else cq.Compound.makeCompound(vals)
 
 
 def _bbox(shape):
-    b = shape.BoundingBox()
+    from tiacad_core.utils.geometry import exact_bounding_box
+    b = exact_bounding_box(shape)
     return (b.xmin, b.ymin, b.zmin, b.xmax, b.ymax, b.zmax)
 
 

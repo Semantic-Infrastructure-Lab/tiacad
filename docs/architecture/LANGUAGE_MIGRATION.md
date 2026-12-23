@@ -112,6 +112,20 @@ reference translates (with the `face_front` = `back` mapping), imports, appearan
 next blockers are the same: sketches, patterns, finishing, text and hull operations, then `constraints` and `imports`. The
 comparison also caught the YAML engine's pointed cone being 0.005% too large, fixed there.
 
+**2026-12-23: 91 of 122 accepted, none mismatched.** The converter now handles sketches with extrude, revolve, sweep and loft;
+linear, circular and grid patterns; fillet, chamfer and shell; moves to a face; the polygon primitive; colours; and the relation
+checks. Acceptance now includes the converted file's contracts, not only its solids. What is left, by hand or later:
+
+| Left | Files | Why |
+|---|---|---|
+| `imports:` | 8 | Convert the components first, then `use()` |
+| Text operations and primitives, text not centred | 9 | The language centres text; place each label by hand |
+| `hull` | 3 | The two formats mesh round inputs at different tolerances, so solids cannot match exactly: compare by eye and volume |
+| `references:` (named points), moves relative to a face's own frame | 4 | Hand bucket |
+| `materials:`, an elliptical arc in a path | 2 | One file each |
+| Same solids, but a default check fails: `text_simple`, `trust/linear_pattern` | 2 | Several solids: add `expect(p, solids=5)` |
+| Wrong in the YAML: `lego_brick_2x1`, `lego_brick_3x1`, `validation/T3_lego_2x1` (sealed voids), `pipe_sweep` (no volume) | 4 | TCAD-37: replace, do not convert |
+
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 
 14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. `expect(p, volume=, volume_tol=)`

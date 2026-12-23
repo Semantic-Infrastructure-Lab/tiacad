@@ -8,29 +8,45 @@ Anything the converter does not handle raises Unsupported naming the construct, 
 measures coverage instead of producing a model that is quietly wrong. Every converted file is still
 only accepted once compare_models.py shows the same solids.
 
-Version 0 covers: parameters and `${...}` expressions; box, cylinder, cone, sphere and torus with
+It covers: parameters and `${...}` expressions; box, cylinder, cone, sphere and torus with
 every origin mode, sizes from `size:` or `parameters:`, and a part-level vector translate folded
 into the primitive's position; transform operations with vector translates and rotations about X,
-Y or Z around a given point; boolean difference, union and intersection; export's default part;
-and the expect: keys final, volume, bbox, components, watertight and tol.
+Y or Z around a given point, and moves to a point or to a part's face; boolean difference, union and
+intersection; sketches (rectangle, circle, ellipse, polygon, path of lines and arcs, centred text) with
+extrude, revolve, sweep and loft; linear, circular and grid patterns; fillet, chamfer and shell; the
+polygon primitive; export's default part with its colour; and the expect: keys, relations included.
+
+Not covered on purpose: hull (the two formats mesh round inputs differently, so the solids never
+match exactly) and text that is not centred both ways (the language only centres it).
 """
 
+import ast
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
-from .evaluator import FIXED, FUNCS, MATH, STATEMENTS
+from .evaluator import FIXED, FUNCS, MATH, STATEMENTS, UNIT_RE
 
 EXPR = re.compile(r"^\$\{(.*)\}$", re.S)
 RESERVED = set(FIXED) | set(FUNCS) | set(MATH) | set(STATEMENTS) | {"use", "nothing"}
 AXIS_WORD = {"X": "right", "Y": "back", "Z": "top"}
 MOVE_WORDS = (("right", "left"), ("back", "front"), ("top", "bottom"))
+PLANE_AXES = {"XY": (0, 1, 2), "XZ": (0, 2, 1), "YZ": (1, 2, 0)}          # in-plane axes, then the normal
+SIZE_WORDS = ("width", "depth", "height")
+CENTRE_WORDS = ("cx", "cy", "cz")
+# YAML's face_front is +Y; the language's front is -Y
+FACE_SIDE = {"face_top": (2, "top"), "face_bottom": (2, "bottom"), "face_right": (0, "right"), "face_left": (0, "left"),
+             "face_front": (1, "back"), "face_back": (1, "front")}
+EDGE_WORDS = {">X": "right", "<X": "left", ">Y": "back", "<Y": "front", ">Z": "top", "<Z": "bottom",
+              "|X": "parallel(X)", "|Y": "parallel(Y)", "|Z": "vertical", "%CIRCLE": "circles"}
+# Export settings the YAML files carry and nothing reads; the language has no word for them
+UNREAD_EXPORT = {"format", "formats", "parts", "color_mode", "default_color", "print_settings"}
 
 
 class Unsupported(Exception):
-    """A YAML construct version 0 of the converter does not translate."""
+    """A YAML construct the converter does not translate."""
 
 
 # ---- values -------------------------------------------------------------------------------------
@@ -101,6 +117,18 @@ def _is_zero(e: Expr) -> bool:
     return _num(e) == 0
 
 
+def tidy(line: str) -> str:
+    """The same line without the brackets that embedding one expression in another left behind."""
+    code, hash_, comment = line.partition("   # ")
+    if not code or UNIT_RE.search(code):             # 9.5in is not Python
+        return line
+    try:
+        plain = ast.unparse(ast.parse(code))
+    except SyntaxError:
+        return line
+    return re.sub(r"""'([^'"\\]*)'""", r'"\1"', plain) + hash_ + comment
+
+
 # ---- the converter --------------------------------------------------------------------------------
 
 class _Converter:
@@ -109,14 +137,15 @@ class _Converter:
         self.lines: List[str] = []
         self.names: set = set()
         self.renamed: Dict[str, str] = {}     # YAML name -> language name, for built-in words
+        self.patterns: Dict[str, Tuple[Dict[str, Any], str]] = {}     # pattern operations, written when first used
+        self.notes: List[str] = []
 
     def name(self, n: str, where: str) -> str:
         if not isinstance(n, str) or not re.fullmatch(r"[A-Za-z_]\w*", n):
             raise Unsupported(f"{where}: {n!r} is not a valid name")
         if n in RESERVED:
             new = f"{n}_piece"
-            if new in (self.d.get("parts") or {}) or new in (self.d.get("operations") or {}) \
-                    or new in (self.d.get("parameters") or {}):
+            if any(new in (self.d.get(k) or {}) for k in ("parts", "operations", "parameters", "sketches")):
                 raise Unsupported(f"{where}: '{n}' is a built-in word and '{new}' is taken")
             self.renamed[n] = new
             return new
@@ -131,7 +160,7 @@ class _Converter:
     # -- top level
     def run(self) -> str:
         known = {"schema_version", "metadata", "parameters", "parts", "operations", "export", "expect",
-                 "name", "description"}
+                 "name", "description", "sketches", "colors"}
         extra = set(self.d) - known
         if extra:
             raise Unsupported(f"top-level {sorted(extra)}")
@@ -139,7 +168,7 @@ class _Converter:
         desc = meta.get("description") or meta.get("name") or self.d.get("description") or self.d.get("name")
         out = [f'"""{" ".join(str(desc).split())}"""'] if desc else []
         self.names_in_order = list(self.d.get("parameters") or {}) + list(self.d.get("parts") or {}) \
-            + list(self.d.get("operations") or {})
+            + list(self.d.get("operations") or {}) + list(self.d.get("sketches") or {})
         for n in self.names_in_order:
             if isinstance(n, str) and n in RESERVED:
                 self.name(n, n)
@@ -151,14 +180,22 @@ class _Converter:
             self.part(self.name(k, f"parts.{k}"), p)
         for k, op in (self.d.get("operations") or {}).items():
             self.operation(self.name(k, f"operations.{k}"), op)
+        for k in self.patterns:                      # one that nothing used is still a piece of the model
+            if k not in self.names and not any(line.startswith(f"{k}_") for line in self.lines):
+                self.pattern(k, f"operations.{k}")
         self.lines.append("")
         self.expect()
         self.export()
         while self.lines and self.lines[-1] == "":
             self.lines.pop()
+        # `_placeholder` parts exist because the YAML needs a parts: section; the language does not
+        text = "\n".join(self.lines)
+        self.lines = [tidy(line) for line in self.lines
+                      if not (line.startswith("_") and len(re.findall(rf"\b{line.split(' ')[0]}\b", text)) == 1)]
         if self.renamed:
             out.append("# Renamed from the YAML, whose names are built-in words here: "
                        + ", ".join(f"{a} -> {b}" for a, b in self.renamed.items()))
+        out += [f"# {note}" for note in self.notes]
         return "\n".join(out + self.lines) + "\n"
 
     # -- parts
@@ -168,22 +205,288 @@ class _Converter:
             raise Unsupported(f"{where}: not a mapping")
         shape_keys = {"radius", "diameter", "length", "height", "axis", "radius1", "radius2",
                       "major_radius", "minor_radius"}
+        if p.get("primitive") == "polygon":
+            shape_keys |= {"sides", "circumscribed"}
         allowed = {"primitive", "size", "origin", "parameters", "translate", "color", "material",
-                   "appearance"} | shape_keys
+                   "appearance", "metadata"} | shape_keys
         extra = set(p) - allowed
         if extra:
             raise Unsupported(f"{where}: keys {sorted(extra)}")
         prim = p.get("primitive")
         params = {**(p.get("parameters") or {}), **{k: p[k] for k in shape_keys & set(p)}}
-        origin = p.get("origin", "center")
-        shift = [Expr("0")] * 3
-        if "translate" in p:
+        origin = p.get("origin", "base" if prim == "polygon" else "center")
+        shift, target = [Expr("0")] * 3, None
+        if isinstance(p.get("translate"), (dict, str)):
+            target = p["translate"]
+        elif "translate" in p:
             shift = _vec(p["translate"], f"{where}.translate")
         builder = {"box": self.box, "cylinder": self.round_solid, "cone": self.round_solid,
-                   "sphere": self.sphere, "torus": self.torus}.get(prim)
+                   "sphere": self.sphere, "torus": self.torus, "polygon": self.prism}.get(prim)
         if builder is None:
             raise Unsupported(f"{where}: primitive {prim!r}")
-        self.emit(n, builder(prim, p, params, origin, shift, where))
+        src = builder(prim, p, params, origin, shift, where)
+        self.emit(n, self.move_to(src, target, f"{where}.translate") if target is not None else src)
+
+    def prism(self, prim, p, params, origin, shift, where):
+        length = value(params.pop("length", params.pop("height", None)), f"{where}.length")
+        if set(params) != {"sides", "diameter"} and not (set(params) == {"sides", "diameter", "circumscribed"} and params["circumscribed"] is True):
+            raise Unsupported(f"{where}: polygon parameters {sorted(params)}")
+        if origin == "center":
+            base = [Expr("0"), Expr("0"), _neg(Expr(f"{length} / 2") if _num(length) is None else Expr(_fmt(_num(length) / 2)))]
+        elif origin == "base":
+            base = [Expr("0")] * 3
+        elif isinstance(origin, list):
+            base = _vec(origin, f"{where}.origin")
+        else:
+            raise Unsupported(f"{where}: polygon with origin {origin!r}")
+        x, y, z = (_add(b, s) for b, s in zip(base, shift))
+        return (f"extrude(ngon(XY, sides={value(params['sides'], where)}, d={value(params['diameter'], where)}"
+                f"{self.centre(x, y)}{'' if _is_zero(z) else f', at={z}'}), {length})")
+
+    # -- sketches: a profile is written, under the sketch's name, the first time an operation uses it
+    @staticmethod
+    def centre(x, y) -> str:
+        return "" if _is_zero(x) and _is_zero(y) else f", center=[{x}, {y}]"
+
+    def sketch(self, n, where) -> Dict[str, Any]:
+        sk = (self.d.get("sketches") or {}).get(n)
+        if not isinstance(sk, dict):
+            raise Unsupported(f"{where}: sketch {n!r} is not defined")
+        extra = set(sk) - {"plane", "origin", "shapes"}
+        if extra or not sk.get("shapes"):
+            raise Unsupported(f"sketches.{n}: keys {sorted(extra)}")
+        return sk
+
+    def shapes(self, n, where) -> List[Tuple[str, str]]:
+        """[('+' or '-', the shape as language source)], added shapes first, as the YAML builders take them."""
+        sk, at = self.sketch(n, where), f"sketches.{n}"
+        plane = str(sk.get("plane", "XY")).upper()
+        if plane not in PLANE_AXES:
+            raise Unsupported(f"{at}: plane {plane!r}")
+        u, v, normal = PLANE_AXES[plane]
+        origin = _vec(sk.get("origin", [0, 0, 0]), f"{at}.origin")
+        level = "" if _is_zero(origin[normal]) else f", at={origin[normal]}"
+        out = [("-" if s.get("operation") == "subtract" else "+", self.shape(s, plane, u, v, origin, level, f"{at}.shapes[{i}]"))
+               for i, s in enumerate(sk["shapes"])]
+        return [s for s in out if s[0] == "+"] + [s for s in out if s[0] == "-"]
+
+    def shape(self, s, plane, u, v, origin, level, where) -> str:
+        kind = s.get("type")
+        takes = {"rectangle": {"width", "height", "center"}, "circle": {"radius", "center"},
+                 "ellipse": {"x_radius", "y_radius", "center", "rotation"}, "polygon": {"points", "closed"},
+                 "path": {"start", "segments", "closed"},
+                 "text": {"text", "size", "font", "style", "halign", "valign", "position"}}
+        if kind not in takes:
+            raise Unsupported(f"{where}: shape {kind!r}")
+        extra = set(s) - takes[kind] - {"type", "operation"}
+        if extra or s.get("closed", True) is not True:
+            raise Unsupported(f"{where}: {kind} keys {sorted(extra) or ['closed']}")
+
+        def point(p):
+            if not (isinstance(p, list) and len(p) == 2):
+                raise Unsupported(f"{where}: expected [x, y], got {p!r}")
+            return _add(value(p[0], where), origin[u]), _add(value(p[1], where), origin[v])
+
+        def written(p):
+            return "[{}, {}]".format(*point(p))
+        if kind == "rectangle":
+            x, y = point(s.get("center", [0, 0]))
+            pos = "" if _is_zero(x) and _is_zero(y) else f", {CENTRE_WORDS[u]}={x}, {CENTRE_WORDS[v]}={y}"
+            return f"rect({plane}, {SIZE_WORDS[u]}={value(s['width'], where)}, {SIZE_WORDS[v]}={value(s['height'], where)}{pos}{level})"
+        if kind == "circle":
+            return f"circle({plane}, r={value(s['radius'], where)}{self.centre(*point(s.get('center', [0, 0])))}{level})"
+        if kind == "ellipse":
+            turned = "" if s.get("rotation", 0) == 0 else f", rotation={value(s['rotation'], where)}"
+            return (f"ellipse({plane}, rx={value(s['x_radius'], where)}, ry={value(s['y_radius'], where)}"
+                    f"{self.centre(*point(s.get('center', [0, 0])))}{turned}{level})")
+        if kind == "polygon":
+            return f"polygon({plane}, {', '.join(written(p) for p in s['points'])}{level})"
+        if kind == "path":
+            steps = []
+            for seg in s["segments"]:
+                (word, arg), = seg.items()
+                if word == "line":
+                    steps.append(f"line({written(arg)})")
+                elif word == "arc":
+                    steps.append(f"arc({written(arg['through'])}, {written(arg['to'])})")
+                else:
+                    raise Unsupported(f"{where}: path segment {word!r}")
+            return f"path({plane}, {written(s['start'])}, {', '.join(steps)}{level})"
+        if (s.get("halign", "left"), s.get("valign", "baseline")) != ("center", "center"):
+            raise Unsupported(f"{where}: text not centred both ways")
+        style = "" if s.get("style", "regular") == "regular" else f', style="{s["style"]}"'
+        font = "" if s.get("font", "Liberation Sans") == "Liberation Sans" else f', font="{s["font"]}"'
+        return (f"text({plane}, {value(s['text'], where)}, size={value(s['size'], where)}"
+                f"{self.centre(*point(s.get('position', [0, 0])))}{level}{font}{style})")
+
+    def profile(self, n, where) -> str:
+        name = self.renamed.get(n, n)
+        if name not in self.names:
+            if name in (self.d.get("parts") or {}) or name in (self.d.get("operations") or {}):
+                raise Unsupported(f"sketches.{n}: a part has the same name")
+            signed = self.shapes(n, where)
+            self.emit(self.name(n, f"sketches.{n}"), signed[0][1] + "".join(f" {sign} {src}" for sign, src in signed[1:]))
+        return name
+
+    def extrude(self, n, op, where):
+        self.only(op, {"sketch", "distance", "direction", "taper", "reverse"}, where)
+        sk = self.sketch(op.get("sketch"), where)
+        length = value(op.get("distance"), f"{where}.distance")
+        # the YAML pushes an XZ sketch toward -Y; the language pushes every plane toward its positive axis
+        if (str(sk.get("plane", "XY")).upper() == "XZ") != bool(op.get("reverse", False)):
+            length = _neg(length)
+        taper = "" if op.get("taper", 0) == 0 else f", taper={value(op['taper'], where)}"
+        kinds = [s.get("type") for s in sk["shapes"]]
+        if "text" in kinds and len(kinds) > 1:          # text cannot be joined as a profile, so join the solids
+            self.emit(n, " ".join(f"{sign} extrude({src}, {length}{taper})" for sign, src in self.shapes(op["sketch"], where)).lstrip("+ "))
+        elif taper and len(kinds) > 1:
+            raise Unsupported(f"{where}: taper on a sketch of several shapes")
+        else:
+            self.emit(n, f"extrude({self.profile(op['sketch'], where)}, {length}{taper})")
+
+    def revolve(self, n, op, where):
+        self.only(op, {"sketch", "axis", "angle", "origin"}, where)
+        axis = str(op.get("axis")).upper()
+        about = _vec(op.get("origin", [0, 0, 0]), where)
+        args = [self.profile(op.get("sketch"), where)] + ([] if axis == "Z" else [f"axis={axis}"])
+        if op.get("angle", 360) != 360:
+            args.append(f"angle={value(op['angle'], where)}")
+        if not all(_is_zero(c) for c in about):
+            args.append(f"about=[{', '.join(about)}]")
+        self.emit(n, f"revolve({', '.join(args)})")
+
+    def sweep(self, n, op, where):
+        self.only(op, {"profile", "path"}, where)
+        points = ", ".join(f"[{', '.join(_vec(p, where))}]" for p in op.get("path") or [])
+        self.emit(n, f"sweep({self.profile(op.get('profile'), where)}, path=[{points}])")
+
+    def loft(self, n, op, where):
+        self.only(op, {"profiles", "ruled"}, where)
+        for p in op.get("profiles") or []:
+            if len(self.sketch(p, where)["shapes"]) != 1:
+                raise Unsupported(f"{where}: loft of a sketch of several shapes")
+        self.emit(n, f"loft({', '.join(self.profile(p, where) for p in op.get('profiles') or [])}{', ruled=True' if op.get('ruled') else ''})")
+
+    # -- patterns: the YAML names every copy (holes_0, holes_1, ...), the language makes one piece
+    def pattern_source(self, op, where) -> str:
+        kind, src = op.get("pattern"), self.ref(op.get("input"), where)
+        count, spacing = op.get("count"), op.get("spacing")
+        if kind == "linear":
+            self.only(op, {"pattern", "input", "count", "spacing", "start_offset"}, where)
+            src = self.moved(src, _vec(op.get("start_offset", [0, 0, 0]), where))
+            return self.row(src, value(count, where), _vec(spacing, where), where)
+        if kind == "circular":
+            self.only(op, {"pattern", "input", "count", "axis", "center", "radius", "start_angle", "end_angle"}, where)
+            axis = op.get("axis")
+            if axis not in AXIS_WORD or op.get("start_angle", 0) != 0 or op.get("end_angle", 360) != 360:
+                raise Unsupported(f"{where}: circular pattern about {axis!r}, or over part of a circle")
+            if op.get("radius") is not None:
+                src = f"move({src}, toward={'back' if axis == 'X' else 'right'}, by={value(op['radius'], where)})"
+            centre = _vec(op.get("center"), where)
+            args = [src, f"count={value(count, where)}"]
+            if not all(_is_zero(c) for c in centre):
+                args.append(f"center=[{', '.join(centre)}]")
+            if axis != "Z":
+                args.append(f"along={AXIS_WORD[axis]}")
+            return f"ring({', '.join(args)})"
+        if kind == "grid":
+            self.only(op, {"pattern", "input", "count", "spacing", "count_x", "count_y", "spacing_x", "spacing_y", "spacing_z",
+                           "start_offset"}, where)
+            nx, ny = count if isinstance(count, list) else (op.get("count_x"), op.get("count_y"))
+            step = _vec(spacing if spacing is not None else [op.get("spacing_x"), op.get("spacing_y"), op.get("spacing_z", 0)], where)
+            zero = Expr("0")
+            src = self.moved(src, [_add(a, b) for a, b in zip(_vec(op.get("start_offset", [0, 0, 0]), where), [zero, zero, step[2]])])
+            line = self.row(src, value(nx, where), [step[0], zero, zero], where)
+            return self.row(line, value(ny, where), [zero, step[1], zero], where)
+        raise Unsupported(f"{where}: pattern {kind!r}")
+
+    def row(self, src, count, spacing, where) -> str:
+        along = [k for k in range(3) if not _is_zero(spacing[k])]
+        if len(along) != 1:
+            raise Unsupported(f"{where}: a row along {len(along)} axes at once")
+        k, n = along[0], _num(spacing[along[0]])
+        word, by = (MOVE_WORDS[k][1], _neg(spacing[k])) if n is not None and n < 0 else (MOVE_WORDS[k][0], spacing[k])
+        return f"row({src}, count={count}, spacing={by}" + ("" if word == "right" else f", toward={word}") + ")"
+
+    def count_of(self, op) -> Optional[int]:
+        """How many copies, when that can be read without evaluating anything."""
+        count = op.get("count")
+        m = EXPR.match(count.strip()) if isinstance(count, str) else None
+        if m:
+            count = (self.d.get("parameters") or {}).get(m.group(1).strip())
+        return count if isinstance(count, int) else None
+
+    def pattern(self, name, where) -> str:
+        """The whole pattern as one piece, written the first time it is used."""
+        if name not in self.patterns:
+            raise Unsupported(f"{where}: {name!r} is not a pattern defined above")
+        op, at = self.patterns[name]
+        if name not in self.names:
+            self.emit(name, self.pattern_source(op, at))
+        return name
+
+    def one_copy(self, name, where) -> Optional[str]:
+        """`holes_2`: one copy of a linear pattern, as a piece of its own."""
+        m = re.fullmatch(r"(.+)_(\d+)", name)
+        base = m and self.renamed.get(m[1], m[1])
+        if not m or base not in self.patterns:
+            return None
+        op, at = self.patterns[base]
+        if op.get("pattern") != "linear":
+            raise Unsupported(f"{where}: one copy ({name}) of a {op.get('pattern')} pattern")
+        start, step = _vec(op.get("start_offset", [0, 0, 0]), at), _vec(op.get("spacing"), at)
+        i = int(m[2])
+        by = [_add(a, Expr("0") if i == 0 or _is_zero(b) else b if i == 1 else
+                   Expr(_fmt(i * _num(b))) if _num(b) is not None else Expr(f"{i} * {b}")) for a, b in zip(start, step)]
+        self.emit(name, self.moved(self.ref(op.get("input"), at), by))
+        return name
+
+    def inputs(self, items, where) -> List[str]:
+        """Boolean inputs; the copies of a pattern listed one by one become the pattern."""
+        items, out = list(items or []), []
+        for base, (op, _) in self.patterns.items():
+            was = next((k for k, v in self.renamed.items() if v == base), base)
+            copies = [f"{was}_{i}" for i in range(self.count_of(op) or 0)]
+            if len(copies) > 1 and all(c in items for c in copies):
+                at = items.index(copies[0])
+                items = [x for x in items if x not in copies]
+                items.insert(at, {"pattern": was})
+        for item in items:
+            if isinstance(item, dict):
+                if set(item) != {"pattern"}:
+                    raise Unsupported(f"{where}: input {item!r}")
+                out.append(self.pattern(self.renamed.get(item["pattern"], item["pattern"]), where))
+            else:
+                out.append(self.ref(item, where))
+        return out
+
+    # -- finishing
+    def finishing(self, n, op, where):
+        kind, src = op.get("finish"), self.ref(op.get("input"), where)
+        if kind == "shell":
+            self.only(op, {"finish", "input", "thickness", "faces"}, where)
+            side = EDGE_WORDS.get(op.get("faces")) if op.get("faces") else None
+            if op.get("faces") and side not in {w for pair in MOVE_WORDS for w in pair}:
+                raise Unsupported(f"{where}: shell faces {op['faces']!r}")
+            self.emit(n, f"shell({src}, t={value(op.get('thickness'), where)}" + (f", open=[{side}])" if side else ")"))
+            return
+        size = {"fillet": ("radius", "r"), "chamfer": ("length", "d")}.get(kind)
+        if size is None:
+            raise Unsupported(f"{where}: finish {kind!r}")
+        self.only(op, {"finish", "input", "edges", size[0]}, where)
+        edges = op.get("edges", "all")
+        if isinstance(edges, dict) and len(edges) == 1:
+            (how, what), = edges.items()
+            edges = EDGE_WORDS.get({"direction": f">{what}", "parallel_to": f"|{what}", "selector": what}.get(how))
+        if not isinstance(edges, str):
+            raise Unsupported(f"{where}: edges {op.get('edges')!r}")
+        self.emit(n, f"{kind}({src}, {size[1]}={value(op.get(size[0]), where)}" + (")" if edges == "all" else f", edges={edges})"))
+
+    @staticmethod
+    def only(op, allowed, where):
+        extra = set(op) - allowed - {"type", "color", "material", "appearance", "metadata"}
+        if extra:
+            raise Unsupported(f"{where}: keys {sorted(extra)}")
 
     def box(self, prim, p, params, origin, shift, where):
         size = p.get("size", params.pop("size", None))
@@ -259,11 +562,19 @@ class _Converter:
             self.boolean(n, op, where)
         elif kind == "transform":
             self.transform(n, op, where)
+        elif kind == "pattern":
+            self.patterns[n] = (op, where)
+        elif kind in ("extrude", "revolve", "sweep", "loft", "finishing"):
+            getattr(self, kind)(n, op, where)
         else:
             raise Unsupported(f"{where}: operation type {kind!r}")
 
     def ref(self, name, where) -> str:
         name = self.renamed.get(name, name) if isinstance(name, str) else name
+        if isinstance(name, str) and name in self.patterns:
+            return self.pattern(name, where)
+        if isinstance(name, str) and name not in self.names and self.one_copy(name, where):
+            return name
         if not isinstance(name, str) or name not in self.names:
             raise Unsupported(f"{where}: input {name!r} is not defined above")
         return name
@@ -274,10 +585,10 @@ class _Converter:
             raise Unsupported(f"{where}: keys {sorted(extra)}")
         kind = op.get("operation")
         if kind == "difference":
-            terms = [self.ref(op["base"], where)] + [self.ref(s, where) for s in op.get("subtract") or []]
+            terms = [self.ref(op["base"], where)] + self.inputs(op.get("subtract"), where)
             self.emit(n, " - ".join(terms))
         elif kind in ("union", "intersection"):
-            terms = [self.ref(s, where) for s in op.get("inputs") or []]
+            terms = self.inputs(op.get("inputs"), where)
             self.emit(n, (" + " if kind == "union" else " & ").join(terms))
         else:
             raise Unsupported(f"{where}: boolean {kind!r}")
@@ -293,18 +604,43 @@ class _Converter:
                 raise Unsupported(f"{w}: {tr!r}")
             (kind, arg), = tr.items()
             if kind == "translate":
-                for k, comp in enumerate(_vec(arg, w)):
-                    if _is_zero(comp):
-                        continue
-                    pos, negw = MOVE_WORDS[k]
-                    nv = _num(comp)
-                    word, by = (negw, _neg(comp)) if nv is not None and nv < 0 else (pos, comp)
-                    src = f"move({src}, toward={word}, by={by})"
+                src = self.move_to(src, arg, w) if isinstance(arg, (dict, str)) else self.moved(src, _vec(arg, w))
             elif kind == "rotate":
                 src = self.rotate(src, arg, w)
             else:
                 raise Unsupported(f"{w}: transform {kind!r}")
         self.emit(n, src)
+
+    @staticmethod
+    def moved(src, by) -> str:
+        for k, comp in enumerate(by):
+            if _is_zero(comp):
+                continue
+            pos, negw = MOVE_WORDS[k]
+            nv = _num(comp)
+            word, by_ = (negw, _neg(comp)) if nv is not None and nv < 0 else (pos, comp)
+            src = f"move({src}, toward={word}, by={by_})"
+        return src
+
+    def move_to(self, src, target, where) -> str:
+        """translate: {to: point or part.face_x, offset:} puts the piece's centre there."""
+        spec = target if isinstance(target, dict) else {"to": target}
+        if set(spec) - {"to", "offset"} or "to" not in spec:
+            raise Unsupported(f"{where}: {target!r}")
+        to, offset = spec["to"], _vec(spec.get("offset", [0, 0, 0]), where)
+        if isinstance(to, list):
+            at = _vec(to, where)
+        else:
+            part, _, face = str(to).rpartition(".")
+            if face not in FACE_SIDE and face != "center":
+                raise Unsupported(f"{where}: move to {to!r}")
+            on = self.ref(part, where)
+            at = [Expr(f"{on}.{w}") for w in CENTRE_WORDS]
+            if face in FACE_SIDE:
+                k, side = FACE_SIDE[face]
+                at[k] = Expr(f"{on}.{side}")
+        at = [_add(a, o) for a, o in zip(at, offset)]
+        return f"place({src}, {', '.join(f'{w}={v}' for w, v in zip(CENTRE_WORDS, at))})"
 
     def rotate(self, src, r, where):
         if not isinstance(r, dict) or set(r) - {"axis", "angle", "origin"}:
@@ -326,16 +662,44 @@ class _Converter:
     def export(self):
         ex = self.d.get("export") or {}
         default = ex.get("default_part") if isinstance(ex, dict) else None
-        if set(ex) - {"default_part"} if isinstance(ex, dict) else True:
+        if set(ex) - {"default_part"} - UNREAD_EXPORT if isinstance(ex, dict) else True:
             raise Unsupported(f"export {ex!r}")
+        dropped = sorted(set(ex) & UNREAD_EXPORT)
+        if dropped:
+            self.notes.append(f"Not carried over from the YAML's export:, where nothing read it: {', '.join(dropped)}")
         if default:
-            self.lines.append(f"export({self.ref(default, 'export.default_part')})")
+            color = self.color_of(default)
+            made = (self.d.get("operations") or {}).get(default) or (self.d.get("parts") or {}).get(default) or {}
+            lost = sorted({"material", "appearance"} & set(made))
+            if lost:
+                self.notes.append(f"Not carried over from {default}: {', '.join(lost)}")
+            self.lines.append(f"export({self.ref(default, 'export.default_part')}{f', color={color}' if color else ''})")
+
+    def color_of(self, name) -> Optional[str]:
+        """The colour a part ends up with: its own, or that of what it was made from."""
+        for _ in range(100):
+            made = (self.d.get("operations") or {}).get(name) or (self.d.get("parts") or {}).get(name)
+            if not isinstance(made, dict):
+                return None
+            color = made.get("color")
+            if isinstance(color, str):
+                color = (self.d.get("colors") or {}).get(color, color)
+                color = color.get("value") if isinstance(color, dict) else color
+            if isinstance(color, str) and "${" not in color:
+                return f'"{color}"'
+            if isinstance(color, list) and all(_num(c) is not None for c in color):
+                return f"[{', '.join(_fmt(float(c)) for c in color)}]"
+            if color is not None:
+                raise Unsupported(f"{name}: color {color!r}")
+            inputs = made.get("inputs") or [None]
+            name = made.get("base") or made.get("input") or (inputs[0] if isinstance(inputs[0], str) else None)
+        return None
 
     def expect(self):
         ex = self.d.get("expect")
         if not ex:
             return
-        extra = set(ex) - {"final", "volume", "bbox", "components", "watertight", "tol"}
+        extra = set(ex) - {"final", "volume", "bbox", "components", "watertight", "tol", "thickness", "relations", "no_overlap"}
         if extra:
             raise Unsupported(f"expect keys {sorted(extra)}")
         target = self.ref(ex.get("final") or (self.d.get("export") or {}).get("default_part"), "expect.final")
@@ -356,7 +720,27 @@ class _Converter:
                 kw.append(f"tol={value(tol['length'], 'expect.tol')}")
             if "volume" in tol and "volume" in ex:
                 kw.append(f"volume_tol={value(tol['volume'], 'expect.tol')}")
+        if "thickness" in ex:
+            kw.append(f"thickness_min={value(ex['thickness'].get('min'), 'expect.thickness')}")
         self.lines.append(f"expect({target}, {', '.join(kw)})")
+        for relation in ex.get("relations") or []:
+            self.lines.append(f"expect({self.relation(relation)})")
+        for a, b in ex.get("no_overlap") or []:
+            self.lines.append(f"expect(no_overlap({self.ref(a, 'expect.no_overlap')}, {self.ref(b, 'expect.no_overlap')}))")
+
+    def relation(self, r) -> str:
+        where = "expect.relations"
+        kind = next((k for k in ("coaxial", "flush", "clearance") if k in r), None)
+        if kind is None or set(r) - {kind, "gap", "min", "max"}:
+            raise Unsupported(f"{where}: {r!r}")
+        a, b = (self.ref(x if kind == "clearance" else str(x).rpartition(".")[0], where) for x in r[kind])
+        if kind == "coaxial":
+            return f"coaxial({a}, {b})"
+        if kind == "flush":
+            if r.get("gap", 0) == 0:
+                return f"touching({a}, {b})"
+            return f"clearance({a}, {b}), min={value(r['gap'], where)}, max={value(r['gap'], where)}"
+        return f"clearance({a}, {b}), " + ", ".join(f"{k}={value(r[k], where)}" for k in ("min", "max") if k in r)
 
 
 def convert_text(text: str, path: str = "<yaml>") -> Tuple[str, Dict[str, str]]:
