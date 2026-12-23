@@ -2887,13 +2887,13 @@ status: future
 priority: medium
 tags: [language]
 created: '2026-12-11T05:05:08Z'
-updated: '2026-12-22T00:19:05Z'
+updated: '2026-12-23T21:19:14Z'
 session: rainy-isobar-1208
 links:
   references:
   - docs/architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md
   - KNOWN_LIMITATIONS.md
-notes_next: 4
+notes_next: 5
 ```
 
 Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it. Record the forcing model here before building any of these. Computed outlines: a vetted std/ component, not programming in model files (research doc, last paragraph).
@@ -2903,6 +2903,7 @@ Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it.
 - [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] No forcing model yet.
 - [#2 2026-12-11T05:47:13Z session:rainy-isobar-1208] 2026-12-10 forcing case: eval/silent_failure_bench/models/T3-bracket-fillet.tiacad. No check word states a fillet (an inside round is a concave partial cylinder: not a hole, not an outward cylinder) and describe does not list it; only the volume checks it (1.07% for R5 x 60). Deliberately not built before the TCAD-48 run, so the language is not tuned to a task it is measured on.
 - [#3 2026-12-22T00:19:05Z session:primeval-satyr-1220] 2026-12-21 second forcing case for 'no slot/pocket checks': a private mount model. Workaround that worked: model what passes through as a piece (a connector box) and expect(no_overlap(mount, connector)); it failed at 29.7 for a 30 mm connector against a 28 mm slot and at 96 for slot_h=7. It states intent but is not a feature check, and a pocket's depth had to be probed with a thin column (spec section 13).
+- [#4 2026-12-23T21:19:14Z session:azure-spectrum-1221] 2026-12-23: slots, polygons, paths, ngons and ellipses drawn on a side now use points of the model (they were measured from the face centre, a bug). The gaps listed here are otherwise unchanged; the current list for users is the rewritten KNOWN_LIMITATIONS.md.
 
 
 ## TASK-TCAD-54 · Decide: volume_tol= keyword in expect() (14 YAML models with tight volume tolerances; the benchmark's +-8% volume ranges)
