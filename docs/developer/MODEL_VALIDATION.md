@@ -9,6 +9,22 @@ generated model is correct.
 
 ---
 
+## For a language model (`.tiacad`)
+
+The rest of this page was written for YAML models; its principles hold, but the steps are shorter now:
+
+1. `./tiacad verify FILE`. Read the warnings too: each names a step that builds but is probably a mistake.
+2. Write checks that say what the part is for: `holes_in`, `touching`, `clearance`, `no_overlap` against a stand-in for
+   whatever has to fit. Write the numbers out, worked out by hand, never copied from a build.
+3. Ask what a passing check would miss. A display that slides, a thin edge or unreadable text all passed `verify` on a real
+   part, because nobody had written down that they mattered.
+4. `./tiacad describe FILE -p NAME` for what each step did; `render --section` to see inside.
+5. `./tiacad validate-geometry FILE` before printing, then the report from `scripts/print_part.py` ([PRINTERS.md](PRINTERS.md)).
+
+Commands: [CLI.md](CLI.md). Checks: `./tiacad help expect`.
+
+---
+
 ## Core Principle
 
 Do not rely on any single signal.
