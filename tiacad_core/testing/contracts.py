@@ -328,7 +328,7 @@ def _check_part(part, expect: Dict[str, Any]) -> List[ContractViolation]:
         ]
         for axis, (actual, expected) in enumerate(zip(actual_bbox, expect['bbox'])):
             if abs(actual - expected) > tol_length:
-                axis_name = 'xyz'[axis]
+                axis_name = ('width', 'depth', 'height')[axis]
                 violations.append(ContractViolation(
                     'bbox',
                     f"{axis_name} actual={actual:.4f} expected={expected} (tol {tol_length})",

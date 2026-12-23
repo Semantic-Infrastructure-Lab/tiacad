@@ -90,6 +90,10 @@ right, `plate.top.center` the centre of its top face. Place new pieces against t
 working out coordinates: `place(lid, on=base)`, `place(pin, cx=base.cx, cy=base.cy)`,
 `place(b, left=a.right)`.
 
+**Draw on a side in the model's own coordinates.** A profile goes on a named plane with 2D points, `slot(XY, start=[20, 30], ...)`,
+or on a side with 3D points that lie on it: `slot(plate.top, start=[20, 30, plate.top], ...)`. Nothing is measured from the middle of
+the face, so a position means the same on the back as on the front.
+
 **Joins read left to right.** `a - b + c` is `(a - b) + c`. Pieces that only touch fuse; cutters are
 written flush, never 1 mm oversize.
 
@@ -124,12 +128,13 @@ Numbers that two parts must agree on belong in one shared file, so changing one 
 ## When something is wrong
 
 Errors name the file and line and say what to write instead, including for words from OpenSCAD,
-CadQuery and the old YAML format (`size=`, `rotate`, `.z1`, `translate`, `difference`). A misspelled
+CadQuery and the old YAML format (`size=`, `rotate`, `.z1`, `translate`, `difference`). `./tiacad help countersink` answers those
+words too. A misspelled
 keyword or `expect` key is an error, never ignored. A fillet or chamfer that is too large says what size fits.
 
 `verify` also warns about steps that build but are probably mistakes: a cut that misses the part, an addition that is
 already inside it, a later cut that removes all of something added before it (`body + rib - cavity`: cut first, then
-add), and an `expect` whose numbers come from the model's own parameters. If `thickness_min` reports almost 0 mm, look for a knife edge at that point before doubting the check. The
+add), and an `expect` whose numbers come from the model's own parameters. If `thickness_min` reports almost 0 mm, look for a knife edge at that point before doubting the check (it ignores ordinary corners). The
 usual cause is a cut that stops at a wall and leaves the foot of a rounded inside corner standing.
 
 `render` draws what the model exports. `render FILE -p housing -p display` draws the named pieces instead, to see a
@@ -139,7 +144,7 @@ part with what goes in it.
 
 [examples/language/](../../examples/language/README.md) lists complete models by what they show. Start with
 [box_with_lid](../../examples/language/box_with_lid.tiacad): two parts that have to fit, checked closed and exported the way
-up they print. In production: [the sticker tray](../../examples/sticker_drawer/sticker_tray_numbered.tiacad) and
+up they print. `./tiacad help WORD` ends with the models that use the word. In production: [the sticker tray](../../examples/sticker_drawer/sticker_tray_numbered.tiacad) and
 [the spool holder](../../examples/spool_holder/spool_holder.tiacad).
 
 Files under `examples/validation/` with a `.tiacad` name are still in the old YAML format until

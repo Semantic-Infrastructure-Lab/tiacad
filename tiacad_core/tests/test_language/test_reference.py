@@ -58,10 +58,21 @@ def test_help_explains(word, says, capsys):
     assert says in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("word, says", [("rotate", "write tilt("), ("filet", "did you mean fillet")])
+@pytest.mark.parametrize("word, says", [("rotate", "write tilt("), ("filet", "did you mean fillet"), ("countersink", "write cone("), ("hexagon", "ngon(")])
 def test_help_for_a_word_it_does_not_have(word, says, capsys):
     assert main(["help", word]) == 1
     assert says in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("word", sorted(ev.FUNCS))
+def test_a_complete_model_shows_every_word(word):
+    """polygon() on a side was wrong for two weeks because no sample used one: a new word comes with a model that needs it."""
+    assert ref.in_use(word), f"no model in examples/language/ calls {word}()"
+
+
+def test_help_points_to_the_models(capsys):
+    assert main(["help", "loft"]) == 0
+    assert "In use: examples/language/square_to_round.tiacad" in capsys.readouterr().out
 
 
 def test_help_lists_every_word(capsys):

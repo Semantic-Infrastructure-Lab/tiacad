@@ -41,6 +41,8 @@ export(plate, color="black")
 - Every exported piece is checked without being asked: a valid solid, one piece, no sealed void, nothing thinner than 0.05 mm. Two exports may touch but not share volume.
 - Export a piece the way up it prints.
 
+In use: [bent_pipe](../../examples/language/bent_pipe.tiacad), [m3_screw](../../examples/language/m3_screw.tiacad), [square_to_round](../../examples/language/square_to_round.tiacad)
+
 ### `use("./file.tiacad", name=value, ...)`
 
 Reads another model and gives its public names. Its top-level numbers and text can be set.
@@ -54,6 +56,8 @@ lid = box(width=dims.outer_w, depth=30, height=dims.wall)
 - Names starting with `_` are private to their file.
 - Use the same file several times with different numbers to get several sizes of one part.
 
+In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad), [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [pcb_assembly](../../examples/language/pcb_assembly.tiacad)
+
 ## Solids
 
 ### `box(width= left= right= cx=, depth= front= back= cy=, height= bottom= top= cz=)`
@@ -66,6 +70,8 @@ wall = box(width=3, left=plate.left, front=plate.front, back=plate.back, bottom=
 
 - Left to right: `left right width cx`. Front to back: `front back depth cy`. Bottom to top: `bottom top height cz`.
 - There is no `[x, y, z]` size: the order is what people and agents get wrong.
+
+In use: [bracket_part](../../examples/language/bracket_part.tiacad), [bolt_circle_plate](../../examples/language/bolt_circle_plate.tiacad), [sticker_divider](../../examples/language/sticker_divider.tiacad)
 
 ### `inset(piece, wall=, floor=, roof=, open=[])`
 
@@ -83,6 +89,8 @@ tray = block - inset(block, wall=2, floor=3, open=[top])
 ```
 
 - Use `shell` instead when the outside is not a box.
+
+In use: [toy_brick](../../examples/language/toy_brick.tiacad), [sticker_bin](../../examples/language/sticker_bin.tiacad), [box_with_lid](../../examples/language/box_with_lid.tiacad)
 
 ### `cylinder(length=, d=, r=, along=top, start=, center=)`
 
@@ -102,6 +110,8 @@ axle = cylinder(r=3, length=40, along=back)
 - It is `length=`, never `height=`, because it can lie down.
 - It carries the marks `start` and `end`.
 
+In use: [m3_screw](../../examples/language/m3_screw.tiacad), [m3_standoff](../../examples/language/m3_standoff.tiacad), [bolt_circle_plate](../../examples/language/bolt_circle_plate.tiacad)
+
 ### `cone(length=, d1=, d2=, r1=, r2=, along=top, start=, center=)`
 
 A cone or a tapered bar, from diameter d1 at its start to d2 at its end.
@@ -119,6 +129,8 @@ tip = cone(d1=12, d2=0, length=15, start=plate.top.center)
 funnel = cone(d1=30, d2=10, length=20)
 ```
 
+In use: [toy_brick](../../examples/language/toy_brick.tiacad), [cable_clip](../../examples/language/cable_clip.tiacad)
+
 ### `sphere(d=, r=, center=[0, 0, 0])`
 
 A ball.
@@ -130,6 +142,8 @@ A ball.
 ```python
 ball = sphere(d=12, center=[0, 0, 6])
 ```
+
+In use: [ball_joint](../../examples/language/ball_joint.tiacad)
 
 ### `torus(major=, minor=, center=[0, 0, 0])`
 
@@ -143,6 +157,8 @@ A ring with a round section, lying flat.
 o_ring = torus(major=20, minor=2)
 ```
 
+In use: [sealed_cap](../../examples/language/sealed_cap.tiacad)
+
 ### `hull(pieces, ...)`
 
 The tightest convex solid around several pieces, like shrink wrap.
@@ -155,6 +171,8 @@ pad = hull(post, move(post, toward=right, by=30))
 ```
 
 - Round surfaces become many small flats, so `fillet` afterwards usually fails; use `extrude` where the shape is flat.
+
+In use: [hull_fairing](../../examples/language/hull_fairing.tiacad)
 
 ## Reading a piece
 
@@ -187,6 +205,8 @@ tab = place(box(width=10, depth=10, height=10), left=plate.right, bottom=plate.b
 - One word per axis; an axis you do not name stays put.
 - A mark (`place(bolt, start=bracket.hole_top)`) sets all three axes, so it is given alone.
 
+In use: [hull_fairing](../../examples/language/hull_fairing.tiacad), [sticker_divider](../../examples/language/sticker_divider.tiacad), [soap_dish](../../examples/language/soap_dish.tiacad)
+
 ### `move(piece, toward=, by=)`
 
 Slides a piece along one side word.
@@ -199,6 +219,8 @@ raised = move(boss, toward=top, by=5)
 ```
 
 - Prefer `place` when it should end up against something.
+
+In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [box_with_lid](../../examples/language/box_with_lid.tiacad)
 
 ### `tilt(piece, toward=, by=, about=)`
 
@@ -215,6 +237,8 @@ leaning = tilt(boss, toward=back, by=15)
 
 - Make holes and other features before tilting: a tilted piece's `top` is only its bounding box.
 
+In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad), [guitar_hanger](../../examples/language/guitar_hanger.tiacad)
+
 ### `turn(piece, toward=, by=, about=)`
 
 Spins a piece about the vertical, so its front turns toward a side.
@@ -227,6 +251,8 @@ Spins a piece about the vertical, so its front turns toward a side.
 ```python
 angled = turn(plate, toward=right, by=30)
 ```
+
+In use: [fan_guard](../../examples/language/fan_guard.tiacad)
 
 ### `mirror(piece, x=, y=, z=)`
 
@@ -245,6 +271,8 @@ joined = both + box(width=20, depth=5, height=5)
 
 - It flips handedness, so text comes out backwards. To turn a part over for printing use `tilt(p, toward=back, by=180)`.
 
+In use: [pipe_strap](../../examples/language/pipe_strap.tiacad)
+
 ### `mark(piece, name=point, ...)`
 
 Names points on a piece. They follow it when it is moved, tilted or mirrored, so another part can be attached to them.
@@ -257,6 +285,8 @@ bolt = place(cylinder(d=5, length=20), start=leaned.hole_top)
 
 - `a - b + c` keeps the marks of `a` only.
 - `row`, `ring` and `copies` keep none.
+
+In use: [bracket_part](../../examples/language/bracket_part.tiacad), [m3_standoff](../../examples/language/m3_standoff.tiacad), [sticker_divider](../../examples/language/sticker_divider.tiacad)
 
 ## Repeating
 
@@ -275,6 +305,8 @@ pegboard = plate + row(cylinder(d=4, length=8, start=[10, 10, plate.top]), count
 
 - Copies that do not touch are several solids: join them to a base, or say `solids=N` in expect().
 
+In use: [soap_dish](../../examples/language/soap_dish.tiacad), [toy_brick](../../examples/language/toy_brick.tiacad), [sticker_bin](../../examples/language/sticker_bin.tiacad)
+
 ### `ring(piece, count=, center=[0, 0, 0], along=top)`
 
 Copies of a piece spaced evenly around an axis.
@@ -291,6 +323,8 @@ flange = plate - holes
 
 - The piece goes where the first copy belongs, away from the axis.
 
+In use: [bolt_circle_plate](../../examples/language/bolt_circle_plate.tiacad), [pipe_flange](../../examples/language/pipe_flange.tiacad), [control_knob](../../examples/language/control_knob.tiacad)
+
 ### `copies(piece, offsets=)`
 
 One copy of a piece moved by each offset; for spacings that are not regular.
@@ -302,6 +336,8 @@ One copy of a piece moved by each offset; for spacings that are not regular.
 foot = cylinder(d=8, length=3, along=bottom, start=[8, 8, 0])
 stand = plate + copies(foot, offsets=[[0, 0, 0], [64, 0, 0], [32, 44, 0]])
 ```
+
+In use: [fan_guard](../../examples/language/fan_guard.tiacad), [pcb_assembly](../../examples/language/pcb_assembly.tiacad), [guitar_hanger](../../examples/language/guitar_hanger.tiacad)
 
 ## Features
 
@@ -322,6 +358,8 @@ blind = plate - drill(plate.top, d=8, depth=3)
 - Counterbore: subtract a second, wider `drill` with a `depth`.
 - Check the result with `holes_in`.
 
+In use: [bracket_part](../../examples/language/bracket_part.tiacad), [m3_standoff](../../examples/language/m3_standoff.tiacad), [bolt_circle_plate](../../examples/language/bolt_circle_plate.tiacad)
+
 ### `fillet(piece, r=, edges=all)`
 
 Rounds edges.
@@ -338,6 +376,8 @@ soft = fillet(plate, r=5, edges=vertical)
 - Too large a radius is an error that says what fits.
 - Round the big radii first, and before cutting small features.
 
+In use: [fan_guard](../../examples/language/fan_guard.tiacad), [mounting_plate](../../examples/language/mounting_plate.tiacad), [shelf_bracket](../../examples/language/shelf_bracket.tiacad)
+
 ### `chamfer(piece, d=, edges=all)`
 
 Bevels edges at 45 degrees.
@@ -351,6 +391,8 @@ eased = chamfer(plate, d=1, edges=top)
 ```
 
 - Prints better than a fillet on an edge that sits on the bed.
+
+In use: [ball_joint](../../examples/language/ball_joint.tiacad), [pipe_flange](../../examples/language/pipe_flange.tiacad), [sealed_cap](../../examples/language/sealed_cap.tiacad)
 
 ### `shell(piece, t=, open=[])`
 
@@ -367,6 +409,8 @@ cup = shell(cylinder(d=40, length=50), t=2, open=[top])
 - With no `open` it seals the hollow inside, which an exported piece may not have.
 - For a different floor thickness subtract `inset`.
 
+In use: [soap_dish](../../examples/language/soap_dish.tiacad)
+
 ### `offset(piece, d=)`
 
 Grows every surface of a piece by d, or shrinks it when d is negative. Useful for clearance.
@@ -377,6 +421,8 @@ Grows every surface of a piece by d, or shrinks it when d is negative. Useful fo
 ```python
 pocket = plate - offset(place(boss, top=plate.top), 0.3)
 ```
+
+In use: [ball_joint](../../examples/language/ball_joint.tiacad)
 
 ## Choosing edges
 
@@ -396,6 +442,8 @@ eased = chamfer(hub, d=0.5, edges=where(bore, hub) & top)
 - Order does not matter. Combine with a side word using `&`.
 - It does not reach the inner corners of a cut, which belong to the cutter alone.
 
+In use: [mounting_plate](../../examples/language/mounting_plate.tiacad), [pipe_strap](../../examples/language/pipe_strap.tiacad), [pipe_flange](../../examples/language/pipe_flange.tiacad)
+
 ### `parallel(axis)`
 
 The edges that run along a world axis.
@@ -403,6 +451,8 @@ The edges that run along a world axis.
 ```python
 rounded = fillet(plate, r=2, edges=parallel(X))
 ```
+
+In use: [shelf_bracket](../../examples/language/shelf_bracket.tiacad)
 
 ### `vertical`
 
@@ -441,6 +491,8 @@ A rectangle, by the same words as `box` for the plane's two axes.
 pocket = plate - extrude(rect(plate.top, width=30, cx=plate.cx, depth=20, cy=plate.cy), -2)
 ```
 
+In use: [square_to_round](../../examples/language/square_to_round.tiacad), [duck_call](../../examples/language/duck_call.tiacad)
+
 ### `circle(plane, d=, r=, center=, at=0)`
 
 A circle.
@@ -448,21 +500,23 @@ A circle.
 - `plane`: XY, YZ, XZ, or a side of a piece such as plate.top
 - `d`: a number above 0; diameter; or give r=, the radius
 - `r`: a number above 0
-- `center`: on a side: a world point [x, y, z] on it (default its centre); on a named plane: [x, y]
+- `center`: [x, y] on a named plane (default [0, 0]); on a side, a point [x, y, z] that lies on it (default the side's centre)
 - `at`: a number; where a named plane sits along its third axis; not used on a side
 
 ```python
 tube = extrude(circle(XY, d=20) - circle(XY, d=16), 30)
 ```
 
-### `ellipse(plane, rx=, ry=, center=[0, 0], rotation=0, at=0)`
+In use: [bent_pipe](../../examples/language/bent_pipe.tiacad), [square_to_round](../../examples/language/square_to_round.tiacad)
+
+### `ellipse(plane, rx=, ry=, center=, rotation=0, at=0)`
 
 An ellipse.
 
 - `plane`: XY, YZ, XZ, or a side of a piece such as plate.top
 - `rx`: a number above 0; half its width along the plane's first axis
 - `ry`: a number above 0; half its width along the second
-- `center`: [x, y] in the plane's two world axes
+- `center`: [x, y] on a named plane (default [0, 0]); on a side, a point [x, y, z] that lies on it (default the side's centre)
 - `rotation`: a number; degrees
 - `at`: a number; where a named plane sits along its third axis; not used on a side
 
@@ -470,52 +524,61 @@ An ellipse.
 oval = extrude(ellipse(XY, rx=20, ry=12), 4)
 ```
 
-### `ngon(plane, sides=, d=, center=[0, 0], at=0)`
+In use: [soap_dish](../../examples/language/soap_dish.tiacad)
+
+### `ngon(plane, sides=, d=, center=, at=0)`
 
 A regular polygon.
 
 - `plane`: XY, YZ, XZ, or a side of a piece such as plate.top
 - `sides`: a whole number, 1 or more
 - `d`: a number above 0; across the corners; a hexagon is 1.1547 times its size across the flats
-- `center`: [x, y] in the plane's two world axes
+- `center`: [x, y] on a named plane (default [0, 0]); on a side, a point [x, y, z] that lies on it (default the side's centre)
 - `at`: a number; where a named plane sits along its third axis; not used on a side
 
 ```python
 hexagon = extrude(ngon(XY, sides=6, d=11.55), 5)
 ```
 
+In use: [fan_guard](../../examples/language/fan_guard.tiacad)
+
 ### `slot(plane, start=, end=, d=, at=0)`
 
 A stadium: two half circles joined by straight sides.
 
 - `plane`: XY, YZ, XZ, or a side of a piece such as plate.top
-- `start`: centre of the first round end, [x, y] in the plane's two world axes
+- `start`: centre of the first round end: [x, y] in the named plane's two axes ([y, z] on YZ, [x, z] on XZ); on a side, a point [x, y, z] of the model that lies on it
 - `end`: centre of the other
 - `d`: a number above 0; width of the slot
 - `at`: a number; where a named plane sits along its third axis; not used on a side
 
 ```python
 adjust = plate - extrude(slot(XY, start=[20, 30], end=[50, 30], d=5), 6)
+groove = plate - extrude(slot(plate.top, start=[20, 30, plate.top], end=[50, 30, plate.top], d=5), -2)
 ```
+
+In use: [soap_dish](../../examples/language/soap_dish.tiacad), [control_knob](../../examples/language/control_knob.tiacad)
 
 ### `polygon(plane, points, ..., at=0)`
 
 A straight-sided outline through the points, in order around it. It closes itself.
 
 - `plane`: XY, YZ, XZ, or a side of a piece such as plate.top
-- `points`: [x, y] in the plane's two world axes
+- `points`: [x, y] in the named plane's two axes ([y, z] on YZ, [x, z] on XZ); on a side, a point [x, y, z] of the model that lies on it
 - `at`: a number; where a named plane sits along its third axis; not used on a side
 
 ```python
 ramp = extrude(polygon(YZ, [0, 6], [60, 6], [60, 30]), 80)
 ```
 
+In use: [shelf_bracket](../../examples/language/shelf_bracket.tiacad), [duck_call](../../examples/language/duck_call.tiacad)
+
 ### `path(plane, start, segments, ..., at=0)`
 
 An outline of `line` and `arc` pieces. It closes itself with a straight line.
 
 - `plane`: XY, YZ, XZ, or a side of a piece such as plate.top
-- `start`: [x, y] in the plane's two world axes
+- `start`: [x, y] in the named plane's two axes ([y, z] on YZ, [x, z] on XZ); on a side, a point [x, y, z] of the model that lies on it
 - `segments`: line(...) and arc(...), in order
 - `at`: a number; where a named plane sits along its third axis; not used on a side
 
@@ -523,26 +586,32 @@ An outline of `line` and `arc` pieces. It closes itself with a straight line.
 dee = extrude(path(XY, [0, 0], line([20, 0]), arc([30, 10], [20, 20]), line([0, 20])), 5)
 ```
 
+In use: [cable_clip](../../examples/language/cable_clip.tiacad)
+
 ### `line(to)`
 
 A straight piece of a `path`.
 
-- `to`: [x, y] in the plane's two world axes
+- `to`: where it ends, written as the path's start is
 
 ```python
 tri = extrude(path(XY, [0, 0], line([20, 0]), line([0, 20])), 5)
 ```
 
+In use: [cable_clip](../../examples/language/cable_clip.tiacad)
+
 ### `arc(through, to)`
 
 A round piece of a `path`, through one point and on to the next.
 
-- `through`: any point on the arc, [x, y] in the plane's two world axes
+- `through`: any point on the arc, written as the path's start is
 - `to`: where it ends
 
 ```python
 half = extrude(path(XY, [-10, 0], line([10, 0]), arc([0, 10], [-10, 0])), 5)
 ```
+
+In use: [cable_clip](../../examples/language/cable_clip.tiacad)
 
 ### `text(plane, s, size=, center=, at=0, font="Liberation Sans", style="regular")`
 
@@ -551,7 +620,7 @@ Lettering. On a side it reads left to right seen from outside.
 - `plane`: XY, YZ, XZ, or a side of a piece such as plate.top
 - `s`: the text, or a number
 - `size`: a number above 0; font size in mm; capitals are about 0.7 of it
-- `center`: on a side: a world point [x, y, z] on it (default its centre); on a named plane: [x, y]
+- `center`: [x, y] on a named plane (default [0, 0]); on a side, a point [x, y, z] that lies on it (default the side's centre)
 - `at`: a number; where a named plane sits along its third axis; not used on a side
 - `style`: "regular", "bold" or "italic"
 
@@ -562,6 +631,8 @@ engraved = plate - extrude(text(plate.front, "A1", size=4), -0.6)
 
 - Capitals under about 5 mm tall do not print readably with a 0.4 nozzle.
 
+In use: [text_on_faces](../../examples/language/text_on_faces.tiacad)
+
 ## From profile to solid
 
 ### `extrude(profile, length, taper=0)`
@@ -570,13 +641,15 @@ Pushes a profile into a solid.
 
 - `profile`: a profile, such as rect(...) or circle(...)
 - `length`: a number; out of a side, or toward the plane's positive third axis; negative goes in
-- `taper`: a number; degrees it narrows by
+- `taper`: a number; degrees the sides lean in; negative leans them out
 
 ```python
 rib = extrude(rect(plate.top, width=60, cx=plate.cx, depth=2, cy=plate.cy), 12)
 ```
 
 - Subtract a negative one for a pocket or engraving; add a positive one for a boss or raised text.
+
+In use: [text_on_faces](../../examples/language/text_on_faces.tiacad), [soap_dish](../../examples/language/soap_dish.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad)
 
 ### `revolve(profile, axis=Z, angle=360, about=[0, 0, 0])`
 
@@ -593,16 +666,23 @@ knob = revolve(polygon(XZ, [0, 0], [15, 0], [12, 20], [0, 20]))
 
 - Draw half the section, on one side of the axis.
 
+In use: [duck_call](../../examples/language/duck_call.tiacad)
+
 ### `sweep(profile, path=)`
 
 Carries a profile along straight segments; corners are mitred.
 
 - `profile`: a profile, such as rect(...) or circle(...)
-- `path`: a list of [x, y, z] points; the profile sits at the first, facing along it
+- `path`: a list of [x, y, z] points; the profile is drawn at the first, facing along it
 
 ```python
 pipe = sweep(circle(XY, d=8) - circle(XY, d=6), path=[[0, 0, 0], [0, 0, 30], [40, 0, 30]])
 ```
+
+- Start the path square to the profile: a slanted start makes the bar thinner than it was drawn.
+- A profile that is not at the path's first point is an error.
+
+In use: [bent_pipe](../../examples/language/bent_pipe.tiacad)
 
 ### `loft(profiles, ..., ruled=False)`
 
@@ -615,6 +695,10 @@ Blends from one profile to the next.
 adapter = loft(rect(XY, width=30, depth=30), circle(XY, d=16, at=25))
 ```
 
+- The profiles are solid outlines, apart from each other (`at=`). For a hollow shape loft the outside and the inside, then subtract.
+
+In use: [square_to_round](../../examples/language/square_to_round.tiacad)
+
 ## Checks
 
 ### `expect(piece, check=value, ...)  or  expect(relation(...))`
@@ -626,7 +710,7 @@ States what must be true of a piece. `tiacad verify` measures the finished solid
 - `volume_tol`: how many mm^3 the volume may be off instead
 - `solids`: how many separate solids, or [low, high]
 - `watertight`: True
-- `thickness_min`: the thinnest wall allowed (sampled)
+- `thickness_min`: the thinnest wall allowed, between surfaces that face each other within 45 degrees (sampled); a knife edge counts, an ordinary corner does not
 - `left right front back bottom top cx cy cz`: where that side or centre is
 - `tol`: how far a length may be off (default 0.1 mm)
 
@@ -639,6 +723,8 @@ expect(boss, bottom=6, top=16, cx=40)
 - Prefer checks that say what is meant: `holes_in`, `touching`, `clearance`, `no_overlap`.
 - To check one spot, intersect with a thin column: `probe = part & box(cx=5, width=0.2, cy=9, depth=0.2, bottom=0, top=99)`, then `expect(probe, top=2)`.
 
+In use: [bent_pipe](../../examples/language/bent_pipe.tiacad), [m3_screw](../../examples/language/m3_screw.tiacad), [square_to_round](../../examples/language/square_to_round.tiacad)
+
 ### `touching(a, b)`
 
 The two pieces touch, with no gap.
@@ -649,6 +735,8 @@ The two pieces touch, with no gap.
 ```python
 expect(touching(boss, plate))
 ```
+
+In use: [sticker_divider](../../examples/language/sticker_divider.tiacad), [bolted_bracket](../../examples/language/bolted_bracket.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad)
 
 ### `clearance(a, b)`
 
@@ -661,6 +749,8 @@ The smallest gap between two pieces. Give `min=`, `max=` or both to expect().
 lid = place(box(width=80, depth=60, height=2), bottom=plate.top + 0.3)
 expect(clearance(lid, plate), min=0.2, max=0.4)
 ```
+
+In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad), [pcb_assembly](../../examples/language/pcb_assembly.tiacad)
 
 ### `no_overlap(a, b)`
 
@@ -675,6 +765,8 @@ expect(no_overlap(boss, plate))
 
 - Model what has to fit as a piece of its own (a bolt, a connector, a display) and check it against the part.
 
+In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad), [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad)
+
 ### `coaxial(a, b)`
 
 Two pieces with a `start` and `end` mark, such as cylinders, share one axis.
@@ -686,6 +778,8 @@ Two pieces with a `start` and `end` mark, such as cylinders, share one axis.
 shaft = cylinder(d=8, length=30, start=[40, 30, 0])
 expect(coaxial(boss, shaft))
 ```
+
+In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad)
 
 ### `holes_in(piece, d=, count=, at=, through=, depth=, along=, open=, tol=0.1)`
 
@@ -706,6 +800,8 @@ drilled = plate - drill(plate.top, d=4.5, at=[[8, 8, 6], [72, 8, 6]])
 expect(holes_in(drilled, d=4.5, through=True, at=[[8, 8, 0], [72, 8, 0]]))
 ```
 
+In use: [m3_standoff](../../examples/language/m3_standoff.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad), [mounting_plate](../../examples/language/mounting_plate.tiacad)
+
 ### `cylinders_in(piece, d=, count=, length=, at=, along=, tol=0.1)`
 
 The round outsides of one diameter in the finished piece: pins, shafts, hubs.
@@ -722,6 +818,8 @@ The round outsides of one diameter in the finished piece: pins, shafts, hubs.
 part = plate + boss
 expect(cylinders_in(part, d=20, length=10))
 ```
+
+In use: [mounting_plate](../../examples/language/mounting_plate.tiacad), [sealed_cap](../../examples/language/sealed_cap.tiacad)
 
 ## Direction words, planes and axes
 

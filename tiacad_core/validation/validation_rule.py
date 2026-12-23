@@ -6,6 +6,7 @@ Defines the abstract base class for all validation rules.
 
 from abc import ABC, abstractmethod
 from typing import List, Optional, Tuple, TYPE_CHECKING
+from ..utils.geometry import exact_bounding_box
 from .validation_constants import ValidationConstants
 
 if TYPE_CHECKING:
@@ -100,10 +101,10 @@ class ValidationRule(ABC):
             return _BoundsAdapter(bounds)
         if hasattr(geometry, 'val'):
             # CadQuery Workplane - get the shape
-            return geometry.val().BoundingBox()
+            return exact_bounding_box(geometry.val())
         else:
             # Direct shape
-            return geometry.BoundingBox()
+            return exact_bounding_box(geometry)
 
     def _bbox_center(self, bbox) -> Tuple[float, float, float]:
         """Calculate center point of a bounding box (for ValidationIssue.world_position)."""

@@ -112,6 +112,8 @@ def _contract_entries(path, checks, registry):
         if bad:
             near = {"components": "solids", "thickness": "thickness_min", "size": "bbox", **V1_BOUNDS}
             hint = "".join(f"; did you mean '{near[b]}'?" for b in bad if b in near)
+            if bad & {"width", "depth", "height"}: hint += "; write bbox=[width, depth, height]"
+            if "holes" in bad: hint += f"; write expect(holes_in({label}, d=, count=))"
             raise ModelError(f"{where}: expect() has no {sorted(bad)}{hint}; it takes {sorted(PIECE_CHECKS)}")
         size = kw.get("bbox", [0, 0, 0])
         if not isinstance(size, (list, tuple)) or len(size) != 3 or not all(isinstance(v, (int, float)) for v in size):

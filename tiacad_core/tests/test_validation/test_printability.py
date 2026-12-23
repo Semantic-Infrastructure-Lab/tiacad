@@ -34,6 +34,12 @@ def _t_shape(tmp_path=None):
     return trimesh.load(str(out))
 
 
+def _mesh_of(workplane):
+    out = Path(tempfile.mkdtemp()) / "m.stl"
+    workplane.val().exportStl(str(out))
+    return trimesh.load(str(out))
+
+
 @pytest.fixture
 def t_shape(tmp_path):
     return _t_shape(tmp_path)
@@ -105,6 +111,19 @@ class TestWallThickness:
     def test_solid_box_thickness_is_its_extent(self):
         report = min_wall_thickness(trimesh.creation.box(extents=[10, 10, 4]), samples=2000)
         assert report.min_thickness == pytest.approx(4.0, abs=1e-3)
+
+    @staticmethod
+    def _prism(points):
+        import cadquery as cq
+        return _mesh_of(cq.Workplane("XZ").polyline(points).close().extrude(30))
+
+    def test_a_corner_is_not_a_thin_wall(self):
+        """Beside an edge under 90 degrees the ray leaves through the next face; a leaning wall read as 0.006."""
+        leaning = self._prism([(0, 0), (3, 0), (8, 20), (5, 20)])
+        assert min_wall_thickness(leaning).min_thickness == pytest.approx(3 * 20 / (20 ** 2 + 5 ** 2) ** 0.5, abs=1e-2)
+
+    def test_a_knife_edge_is(self):
+        assert min_wall_thickness(self._prism([(0, 0), (20, 0), (20, 5)])).min_thickness < 0.1
 
     def test_location_is_on_the_surface(self):
         report = min_wall_thickness(trimesh.creation.box(extents=[10, 10, 4]), samples=500)

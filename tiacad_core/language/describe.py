@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import cadquery as cq
 
+from ..utils.geometry import exact_bounding_box
 from .evaluator import BB, ModelError, Piece, run
 from .features import find_cylinders, find_holes
 
@@ -27,7 +28,7 @@ def _r(v: float) -> float:
 
 
 def _box(shape) -> Dict[str, float]:
-    b = shape.BoundingBox()
+    b = exact_bounding_box(shape)
     return {k: _r(getattr(b, BB[k])) for k in (*SIDES, "width", "depth", "height")}
 
 
@@ -49,7 +50,7 @@ def _bool(a, b, op):
 
 def _reached(region, of) -> List[str]:
     """The sides of `of`'s bounding box that `region` reaches."""
-    r, o = region.BoundingBox(), of.BoundingBox()
+    r, o = exact_bounding_box(region), exact_bounding_box(of)
     return [side for side in SIDES if abs(getattr(r, BB[side]) - getattr(o, BB[side])) < 1e-4]
 
 
@@ -96,7 +97,7 @@ def _step(op, acc, term, label) -> Dict[str, Any]:
 
 def _within(inner, outer) -> bool:
     """`outer` covers all of `inner`. The boxes decide most pairs without a boolean."""
-    i, o = inner.BoundingBox(), outer.BoundingBox()
+    i, o = exact_bounding_box(inner), exact_bounding_box(outer)
     if any(getattr(i, k + "min") < getattr(o, k + "min") - _EPS or getattr(i, k + "max") > getattr(o, k + "max") + _EPS
            for k in "xyz"):
         return False
@@ -181,7 +182,7 @@ def describe(path, name: str, overrides: Optional[Dict[str, Any]] = None) -> Dic
         raise ModelError(f"{path}: '{name}' is {what}; pieces are {', '.join(pieces)}")
     shape, ev, node = piece.shape, env["__eval__"], env["__nodes__"][name]
     box = _box(shape)
-    centre = shape.BoundingBox().center
+    centre = exact_bounding_box(shape).center
     out: Dict[str, Any] = {
         "name": name,
         "line": env["__lines__"][name],

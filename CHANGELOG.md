@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (BREAKING for language files) - 2026-12-23 (positions on a side; results that were silently wrong)
+
+`polygon`, `path`, `slot`, `ngon` and `ellipse` on a side (`plate.back`) measured from the middle of the face, mirrored on three of
+them. They now take points of the model, `[x, y, z]`, as `circle` and `text` always did; 2D points there are an error. About 15
+other calls that built something else without saying so are errors too (`sweep` away from its path, a hollow `loft`, a `shell`
+too thick to hollow, an unknown font). `thickness_min` no longer reads an ordinary corner as a thin wall. Seven new sample models:
+every word now has one, and `tiacad help WORD` names them.
+
 ### Removed - 2026-12-22 (the YAML feature demos; `volume_tol=` added)
 
 20 YAML demos of constraints, anchors, auto-references and `align_to_face` are deleted: the language replaces those

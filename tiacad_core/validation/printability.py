@@ -86,19 +86,25 @@ def find_overhangs(mesh, angle: float = DEFAULT_OVERHANG_ANGLE) -> OverhangRepor
     return OverhangReport(angle=angle, area=float(areas[needs_support].sum()), total_area=float(areas.sum()))
 
 
+FACING_ANGLE = 45.0      # two surfaces within this of parallel are the two sides of a wall
+
+
 def min_wall_thickness(mesh, samples: int = DEFAULT_WALL_SAMPLES, seed: int = 0) -> WallReport:
     """Estimate the thinnest wall by casting rays inward from sampled surface points.
 
     For each sample the ray runs against the surface normal; the distance to the first
-    hit is the local thickness. This is a sampled estimate: a feature thinner than the
-    sampling density can be missed, and it measures perpendicular thickness, so a thin
-    sliver between non-parallel faces is under-reported near the edge. Rays that leave
-    the mesh without a hit are ignored.
+    hit is the local thickness, when the surface it hits faces back within FACING_ANGLE
+    degrees. A wall is two surfaces facing each other; beside an ordinary corner the ray
+    leaves through the neighbouring face at once, which says nothing about thickness (a
+    2.4 mm wall leaning 8 degrees read as 0.006). A knife edge, whose two faces meet at less
+    than that angle, still counts. This is a sampled estimate: a feature thinner than the
+    sampling density can be missed. Rays that leave the mesh without a hit are ignored.
     """
     import pyvista as pv
     import trimesh
     import vtk
 
+    facing = -np.cos(np.radians(FACING_ANGLE))
     points, face_idx = trimesh.sample.sample_surface(mesh, samples, seed=seed)
     normals = mesh.face_normals[face_idx]
 
@@ -116,6 +122,8 @@ def min_wall_thickness(mesh, samples: int = DEFAULT_WALL_SAMPLES, seed: int = 0)
         start = p - n * 1e-3
         end = p - n * reach
         if locator.IntersectWithLine(start.tolist(), end.tolist(), 1e-6, t, x, pcoords, sub_id, cell_id):
+            if float(mesh.face_normals[int(cell_id)].dot(n)) > facing:
+                continue
             d = float(np.linalg.norm(np.array(x) - p))
             if best is None or d < best:
                 best, where = d, (float(p[0]), float(p[1]), float(p[2]))

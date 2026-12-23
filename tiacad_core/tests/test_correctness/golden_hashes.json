@@ -109,6 +109,17 @@
     "part": "plate",
     "volume": 31999.999999999996
   },
+  "examples/language/ball_joint.tiacad": {
+    "bbox": [
+      20.0,
+      20.0,
+      32.0
+    ],
+    "canonical_mesh_hash": "54dd44640dad673811f3fcec69801bec20b3057289c73457d7a9f8f82a579063",
+    "mesh_hash": "a81dd6124b8cbd4dd9cdd93e8f913c3221cc6e154d5156539339588161e32f7d",
+    "part": "stud",
+    "volume": 4030.7759588758986
+  },
   "examples/language/bent_pipe.tiacad": {
     "bbox": [
       25.0,
@@ -164,6 +175,28 @@
     "part": "bracket",
     "volume": 6973.805328941534
   },
+  "examples/language/cable_clip.tiacad": {
+    "bbox": [
+      28.6,
+      12.0,
+      11.866904748
+    ],
+    "canonical_mesh_hash": "7ea5665aac4a34d614c1b6a29896c5e9b1a72904879161d802a4e2bffbfc7a8f",
+    "mesh_hash": "90e4a6805a21276866d154ca0116462126f864b8e1650b3a50c26ff255e8d23d",
+    "part": "clip",
+    "volume": 1539.9784963555062
+  },
+  "examples/language/control_knob.tiacad": {
+    "bbox": [
+      29.671875200000216,
+      29.671875200000137,
+      16.000000200000002
+    ],
+    "canonical_mesh_hash": "47bcc1e5065fcfc2709625d3e4a4f10c6a6451ad01609dfdbedd8124a8a95b45",
+    "mesh_hash": "95fa4b50d02e489dc3362199fc21629eade20df24f212342881f4b5010278181",
+    "part": "knob",
+    "volume": 10062.472027952375
+  },
   "examples/language/duck_call.tiacad": {
     "bbox": [
       22.0,
@@ -174,6 +207,17 @@
     "mesh_hash": "81086a2b82c0402ec5295d57ab9b571a3bbac9a12dcdfb18575a40568c807999",
     "part": "insert",
     "volume": 7471.649970300048
+  },
+  "examples/language/fan_guard.tiacad": {
+    "bbox": [
+      40.0,
+      40.0,
+      4.0
+    ],
+    "canonical_mesh_hash": "c270072ed08fbbbdc8043e8c0945ec49e25620d3d3800050e00ef2b29e12a9cd",
+    "mesh_hash": "721dff6ca351f15335cb1ae40db4b6700b76c8d432fc20d0d58a3360e604d5dc",
+    "part": "guard",
+    "volume": 2901.071003351422
   },
   "examples/language/guitar_hanger.tiacad": {
     "bbox": [
@@ -252,6 +296,28 @@
     "part": "body",
     "volume": 60796.4764344829
   },
+  "examples/language/pipe_strap.tiacad": {
+    "bbox": [
+      54.0,
+      15.0,
+      13.0
+    ],
+    "canonical_mesh_hash": "de23c6571b441ef6ab6ee0ddf9ad8923ec11d02d7ce3beef0a3e04b3421cc128",
+    "mesh_hash": "402333fc532c4d258a80f9132d2dbe7ac95b8acf36da4474b217705aaf44ac57",
+    "part": "strap",
+    "volume": 2812.8721565173187
+  },
+  "examples/language/sealed_cap.tiacad": {
+    "bbox": [
+      48.0,
+      48.0,
+      18.0
+    ],
+    "canonical_mesh_hash": "d57d3329db14c8885bb27533437754550ba677f87b6be6ecd35f73a2c34163a1",
+    "mesh_hash": "255832b85fb38f3a193696eec226c7d0f8430f5c9cc123767e042c8412da2e06",
+    "part": "stopper",
+    "volume": 23250.248645204883
+  },
   "examples/language/shelf_bracket.tiacad": {
     "bbox": [
       40.0,
@@ -262,6 +328,17 @@
     "mesh_hash": "73cb835d6a98588273f8eebd8b0f96153b72f8bad975d39e71dedb20337d84cd",
     "part": "finished",
     "volume": 18335.964594300516
+  },
+  "examples/language/soap_dish.tiacad": {
+    "bbox": [
+      116.18379692690526,
+      82.18379692690526,
+      22.000000317641597
+    ],
+    "canonical_mesh_hash": "048430d4d893e14cd1dadf9bdf623de940ee50696616698b7223e5f6acc433e4",
+    "mesh_hash": "55f7515e8292b0cfdb662398ae7300fa87d83ec7dd597ff8d8b14e81fc478afb",
+    "part": "drained",
+    "volume": 28528.015139329378
   },
   "examples/language/square_to_round.tiacad": {
     "bbox": [

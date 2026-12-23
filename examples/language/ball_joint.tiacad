@@ -1,0 +1,25 @@
+"""A ball joint: a ball on a stem, and a cup that holds it. The cup's hollow is the ball itself grown by the clearance,
+so the two cannot disagree. Exported apart, each the way up it prints. Units mm."""
+ball_d = 16
+gap = 0.25              # between ball and cup, all round
+stem_d = 8
+cup_d = 24
+mouth_above = 3         # the cup closes this far past the ball's middle, which is what holds it
+
+foot = cylinder(d=20, length=4, start=[0, 0, 0])
+stem = cylinder(d=stem_d, length=14, start=foot.top.center)
+ball = sphere(d=ball_d, center=[0, 0, 24])
+stud = foot + stem + ball
+
+# The cup hangs over the ball: its mouth is below, its closed end above
+block = cylinder(d=cup_d, length=15, start=[0, 0, ball.cz - mouth_above])
+cup = chamfer(block, d=1, edges=top) - offset(ball, gap)
+
+cup_print = place(tilt(cup, toward=back, by=180), left=foot.right + 15, bottom=0)      # turned over, mouth up
+
+expect(stud, bbox=[20, 20, 32], solids=1, bottom=0)
+expect(cup_print, bbox=[24, 24, 15], solids=1, bottom=0, thickness_min=3)
+expect(no_overlap(cup, stud))
+expect(clearance(cup, stud), min=0.24, max=0.26)
+expect(touching(stem, foot))
+export(stud, cup_print, color="gray")

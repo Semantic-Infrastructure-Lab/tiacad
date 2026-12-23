@@ -283,9 +283,11 @@ Every named plane extrudes toward the positive third axis (this removed the YAML
 **A side as a plane** supplies the plane, the direction a positive extrude grows (out of the face)
 and, for text, the reading direction (left to right seen from outside). It never introduces a local
 coordinate system that would mirror on the back or bottom face: positions on it are world points,
-and a point placed on a side must lie on it. Its coordinate on the side's axis is checked, not
+and a point placed on a side must lie on it. This holds for every position in every shape of section 8.2 (a `polygon`'s points, a
+`slot`'s ends, a `path`'s segments); 2D points on a side are an error. Its coordinate on the side's axis is checked, not
 ignored, so the writer states it with the side itself: `center=[shelf.cx, y, shelf.top]`. The side
-must be a real flat face of the piece (section 9). *(implemented)*
+must be a real flat face of the piece (section 9). `at=` is for named planes only. *(implemented; `polygon`, `path`, `slot`, `ngon`
+and `ellipse` measured from the face's centre until 2026-12-23)*
 
 ### 8.2 Shapes
 
@@ -300,7 +302,9 @@ must be a real flat face of the piece (section 9). *(implemented)*
 | `path(plane, start=[x,y], line(to), arc(through, to), ...)` | lines and arcs, closed back to `start` *(implemented)* |
 | `text(plane, "string", size=, font=, style=, center=)` | on a side, reads left to right seen from outside; `center` is a world point on it *(implemented)* |
 
-Profiles join with `+` and `-` like pieces: a tube profile is `circle(YZ, r=5) - circle(YZ, r=4)`.
+In this table `[x,y]` is a point on a named plane; on a side each is a world point `[x, y, z]`.
+
+Profiles join with `+` and `-` like pieces, when they are on the same plane: a tube profile is `circle(YZ, r=5) - circle(YZ, r=4)`.
 *(implemented)* Text cannot be joined; it can only be extruded.
 
 ### 8.3 From profile to piece

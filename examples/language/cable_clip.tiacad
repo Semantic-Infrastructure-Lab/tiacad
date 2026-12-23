@@ -1,0 +1,33 @@
+"""A screw-down clip for an 8 mm cable. The hook is one outline of lines and arcs, pushed 12 mm deep; the cable presses
+in through the gap at the top. Units mm."""
+cable_d = 8
+w = 12                  # front to back
+r_in = 4.2              # 0.2 around the cable
+wall = 2.4
+base_t = 3
+cy_h = base_t + r_in    # height of the cable's centre
+r_out = r_in + wall
+s = 0.70710678          # sin 45: the hook ends 45 degrees short of the top on the right
+
+# Seen from the front, [x, z]: along the base, up the outside of the hook, back down the inside
+hook = path(XZ, [-r_out, 0],
+            line([22, 0]), line([22, base_t]), line([r_out - 0.6, base_t]),
+            arc([r_out, cy_h], [r_out * s, cy_h + r_out * s]),
+            line([r_in * s, cy_h + r_in * s]),
+            arc([0, cy_h - r_in], [-r_in * s, cy_h + r_in * s]),
+            line([-r_out * s, cy_h + r_out * s]),
+            arc([-r_out * 0.92387953, cy_h + r_out * 0.38268343], [-r_out, cy_h]))
+strip = extrude(hook, w)
+
+# A countersunk screw hole: the hole, and a cone for the head
+spot = [15, strip.cy, base_t]
+hole = cylinder(d=3.6, length=base_t, along=bottom, start=spot)
+sink = cone(d1=7.2, d2=3.6, length=1.8, along=bottom, start=spot)
+clip = strip - hole - sink
+
+cable = cylinder(d=cable_d, length=30, along=back, start=[0, -9, cy_h])
+
+expect(clip, bbox=[28.6, 12, 11.867], solids=1, bottom=0, thickness_min=1.8)
+expect(holes_in(clip, d=3.6, count=1, at=[15, 6, 0], along=top))
+expect(clearance(clip, cable), min=0.15, max=0.25)
+export(clip, color="black")

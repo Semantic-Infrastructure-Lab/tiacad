@@ -57,6 +57,33 @@ def load(tmp_path):
     ("def f(x):\n    return x\n", r":1: 'def' is not part of the language; put the reusable part in its own file"),
     ("a = 3 if True else 4\n", r":1: 'if' is not part of the language"),
     ("", r"the file is empty"),
+    # built the wrong thing, or nothing, with no error, before 2026-12-23
+    ("p = sweep(circle(XY, d=5), path=[[10, 0, 0], [10, 0, 30]])\n", r":1: sweep\(\): the path starts at \[10.0, 0.0, 0.0\], but the profile"),
+    ("p = sweep(circle(XY, d=5), path=[[0, 0, 0], [30, 0, 0]])\n", r":1: sweep\(\): the path leaves along the profile's own plane"),
+    ("p = revolve(circle(XY, d=4, center=[20, 0]))\n", r":1: the result has no volume: the profile spins in its own plane"),
+    ("p = revolve(circle(XZ, d=4, center=[20, 0]), angle=400)\n", r":1: revolve\(\): angle=400"),
+    ("p = loft(circle(XY, d=9), circle(XY, d=5))\n", r":1: the result has no volume: the profiles lie on one plane"),
+    ("p = loft(circle(XY, d=9) - circle(XY, d=5), circle(XY, d=9, at=9))\n", r":1: loft\(\) blends outlines, so a hole"),
+    ("p = extrude(rect(XY, width=10, depth=10), 20, taper=30)\n", r":1: extrude\(\): with taper=30 the shape closes to an edge at 8.66"),
+    ('p = extrude(text(XY, "A", size=9), 2, taper=5)\n', r":1: extrude\(\): text cannot be tapered"),
+    ('p = extrude(text(XY, "A", size=9, font="No Such Font"), 2)\n', r":1: text\(\): no font 'No Such Font'"),
+    ("p = circle(XY, d=9) - circle(XY, d=5, at=5)\n", r":1: two profiles join only on one plane"),
+    ("p = extrude(circle(XY, d=5) - circle(XY, d=5, center=[20, 0]), 2)\n", r":1: the profile taken away misses"),
+    (B + "p = extrude(rect(b.top, width=5, depth=5, at=3), 2)\n", r":2: at= places XY, YZ or XZ"),
+    (B + "p = shell(b, t=12, open=[top])\n", r":2: shell\(\): a wall of t=12 leaves no hollow"),
+    (B + "p = inset(b, wall=-1)\n", r":2: inset\(\): wall=-1 is a thickness"),
+    (B + "p = ring(b, count=4)\n", r":2: ring\(\): all 4 copies land in the same place"),
+    (B + "p = place(b)\n", r":2: place\(\) is not told where"),
+    # said what was wrong, but not what to write
+    (B + "p = fillet(b, r=1, edges=b.top)\n", r":2: edges= takes the side word alone: edges=top"),
+    (B + "p = fillet(b, r=1, edges=[top, bottom])\n", r":2: edges= takes one selector"),
+    (B + "p = fillet(b, radius=1)\n", r":2: fillet\(\) has no 'radius'; write r="),
+    (B + "p = b + [b]\n", r":2: cannot mix a piece and a list; join pieces one by one"),
+    ("p = loft([circle(XY, d=9), circle(XY, d=5, at=9)])\n", r":1: loft\(\): profiles needs .* got \[a profile, a profile\]; list them one after another"),
+    (B + "p = text(b.top, M4, size=5)\n", r""":2: unknown name 'M4'; text is written in quotes: "M4\""""),
+    ("w = 5 mm\n", r":1: not valid TiaCAD syntax: .*a unit joins its number with no space: 5mm"),
+    (B + "expect(b, width=20)\n", r":2: expect\(\) has no \['width'\]; write bbox=\[width, depth, height\]"),
+    (B + "p = b - pocket\n", r":2: unknown name 'pocket' \(no line above defines it\)"),
 ])
 def test_message(load, text, message):
     with pytest.raises(TiaCADParserError, match=message):
@@ -95,6 +122,43 @@ def test_a_side_does_not_move_when_the_piece_is_meshed():
 def test_drilling_a_rounded_box_after_hull_used_it(load):
     load("a = fillet(box(width=80, depth=50, height=30, front=0), r=3, edges=vertical)\nh = hull(a, move(a, toward=top, by=5))\n"
          "b = a - drill(a.front, d=5)\nexport(b)\n")
+
+
+PLATE = "p = box(width=80, depth=60, height=6, left=0, front=0, bottom=0)\n"
+
+
+@pytest.mark.parametrize("profile, sides", [
+    # polygon, path, slot, ngon and ellipse measured from the middle of the side, mirrored on the back, left and bottom
+    ("slot(p.back, start=[10, 60, 3], end=[30, 60, 3], d=2)", "left=9, right=31, bottom=2, top=4, back=62"),
+    ("polygon(p.bottom, [10, 5, 0], [20, 5, 0], [20, 30, 0])", "left=10, right=20, front=5, back=30, bottom=-2"),
+    ("path(p.right, [80, 5, 1], line([80, 20, 1]), arc([80, 12, 5], [80, 5, 1]))", "front=5, back=20, bottom=1, right=82"),
+    ("ngon(p.left, sides=6, d=4, center=[0, 50, 3])", "left=-2, cy=50, cz=3"),
+    ("ngon(p.top, sides=6, d=4)", "cx=40, cy=30, top=8"),
+    ("ellipse(p.front, rx=5, ry=2, center=[70, 0, 3])", "left=65, right=75, bottom=1, top=5, front=-2"),
+    ("circle(p.back, d=4, center=[10, 60, 3])", "left=8, right=12, back=62"),
+])
+def test_a_position_on_a_side_is_a_point_of_the_model(load, profile, sides):
+    doc = load(PLATE + f"q = extrude({profile}, 2)\nexpect(q, {sides}, tol=0.001)\nexport(q)\n")
+    result = check_contract(doc)
+    assert result.ok, result.summary()
+
+
+@pytest.mark.parametrize("points, message", [
+    ("p.back, start=[10, 3], end=[30, 3]", r"a position on a side is a point \[x, y, z\] on it, .*got \[10, 3\]"),
+    ("p.back, start=[10, 0, 3], end=[30, 0, 3]", r"is not on this back side \(y = 60\)"),
+    ("YZ, start=[10, 0, 3], end=[30, 0, 3]", r"slot\(\): a point on YZ is \[y, z\]; got \[10, 0, 3\]"),
+])
+def test_a_position_written_for_the_other_kind_of_plane(load, points, message):
+    with pytest.raises(TiaCADParserError, match=message):
+        load(PLATE + f"q = slot({points}, d=2)\n")
+
+
+def test_expect_measures_the_exact_shape_after_a_thickness_check(load):
+    """thickness_min meshes the piece; its bottom then read -0.039, so a tight check failed on a correct part."""
+    doc = load("d = shell(extrude(ellipse(XY, rx=55, ry=38), 22, taper=-8), t=2.4, open=[top])\n"
+               "expect(d, thickness_min=2)\nexpect(d, bottom=0, top=22, tol=0.001)\nexport(d)\n")
+    result = check_contract(doc)
+    assert result.ok, result.summary()
 
 
 # --- several exports ---

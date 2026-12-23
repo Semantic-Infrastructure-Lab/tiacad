@@ -32,5 +32,5 @@ or `./tiacad help`. The older YAML format's terms are in [YAML_REFERENCE.md](YAM
 | **Probe** | A piece intersected with a thin column, to check a height or thickness at one spot. |
 | **Watertight** | The surface closes with no gaps, so a slicer can tell inside from outside. |
 | **Membrane** | A skin thinner than 0.05 mm, usually left by a cutter that stops just short of a face. |
-| **Knife edge** | Where two faces meet at almost no thickness. `thickness_min` finds it; it will not print. |
+| **Knife edge** | Where two faces meet at a sharp angle and almost no thickness. `thickness_min` finds it; it will not print. |
 | **Golden** | A recorded result (volume, size, mesh hash) that tests compare a model's build against. |

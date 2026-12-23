@@ -1,0 +1,26 @@
+"""A guard for a 40 mm fan: three bars across the opening, and a trap in the back of each corner for an M3 nut.
+Units mm."""
+size = 40
+t = 4
+opening_d = 36
+bar_w = 2
+screw_d = 3.4
+nut_flats = 5.7         # an M3 nut is 5.5 across its flats
+nut_t = 2.5
+
+frame = fillet(box(width=size, depth=size, height=t, bottom=0), r=3, edges=vertical)
+ring_shape = frame - drill(frame.top, d=opening_d)
+
+bar = box(width=size - 2, depth=bar_w, height=t, bottom=0)
+bars = bar + turn(bar, toward=right, by=60) + turn(bar, toward=right, by=120)
+hub = cylinder(d=10, length=t, start=[0, 0, 0])
+web = (bars + hub) & cylinder(d=opening_d + 1, length=t, start=[0, 0, 0])      # trimmed just inside the frame
+
+screws = [[-16, -16, 0], [16, -16, 0], [-16, 16, 0], [16, 16, 0]]
+nut = extrude(ngon(XY, sides=6, d=nut_flats * 1.1547), nut_t)                  # across flats to across corners
+traps = copies(nut, offsets=screws)
+guard = ring_shape + web - drill(frame.top, d=screw_d, at=screws) - traps
+
+expect(guard, bbox=[40, 40, 4], solids=1)
+expect(holes_in(guard, d=3.4, at=[[-16, -16, 0], [16, -16, 0], [-16, 16, 0], [16, 16, 0]]))
+export(guard, color="black")

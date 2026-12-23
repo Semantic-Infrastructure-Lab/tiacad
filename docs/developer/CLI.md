@@ -52,7 +52,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ./tiacad help fillet where      # what these mean, with examples
 ```
 
-It also answers words from other tools: `help rotate` says to write `tilt` or `turn`. `--markdown` prints the whole
+Each word ends with the simplest models in `examples/language/` that use it. It also answers words from other tools: `help rotate`
+says to write `tilt` or `turn`, and `help countersink` gives the two cutters. `--markdown` prints the whole
 reference, which is how [LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md) is made.
 
 ## verify
@@ -113,7 +114,8 @@ Meshes each exported piece and checks that it is watertight and in one part, the
 exit code:
 
 - `--bed 256x256x256` says whether it fits the printer, as modelled or turned.
-- `--min-wall MM` warns about walls thinner than this (default 0.8). It is an estimate from 20,000 sampled points.
+- `--min-wall MM` warns about walls thinner than this (default 0.8). It is an estimate from 20,000 sampled points,
+  between surfaces that face each other within 45 degrees, so a corner is not mistaken for a thin wall.
 - `--overhang-angle DEG` sets what counts as needing support (default 45).
 
 ## section

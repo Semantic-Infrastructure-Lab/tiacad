@@ -1,0 +1,29 @@
+"""A control knob for a 6 mm D-shaped shaft: grip flutes, a pointer line cut into the top, and a flat in the bore.
+It prints the way it stands. Units mm."""
+body_d = 30
+body_h = 16
+shaft_d = 6.2           # a 6 mm shaft with 0.2 to slide on
+shaft_flat = 4.7        # across the flat of a 4.5 mm D shaft, with the same 0.2
+bore_h = 12
+flutes = 12
+
+body = cylinder(d=body_d, length=body_h, start=[0, 0, 0])
+rounded = fillet(body, r=2, edges=top)                                  # round first, then cut the grip
+flute = cylinder(d=5, length=body_h, start=[body.right + 1, 0, 0])
+grip = rounded - ring(flute, count=flutes)
+
+round_bore = cylinder(d=shaft_d, length=bore_h, start=[0, 0, 0])
+flat = box(width=shaft_d, cx=0, front=round_bore.front + shaft_flat, back=round_bore.back, bottom=0, height=bore_h)
+bore = round_bore - flat                                                # the flat is at the back
+
+# Points on a side are the model's own [x, y, z]
+pointer = extrude(slot(body.top, start=[0, -11, body.top], end=[0, -4, body.top], d=1.6), -0.8)
+knob = grip - bore - pointer
+
+shaft = cylinder(d=6, length=20, along=bottom, start=[0, 0, 11]) & box(width=6, depth=4.5, front=-3, bottom=-9, top=11)
+
+expect(knob, bottom=0, top=16, solids=1)
+expect(pointer, front=-11.8, back=-3.2, bottom=15.2, top=16)            # points at the front
+expect(bore, bbox=[6.2, 4.7, 12])
+expect(clearance(knob, shaft), min=0.08, max=0.12)                      # 0.1 all round
+export(knob, color="black")

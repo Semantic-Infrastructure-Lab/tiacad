@@ -8,6 +8,7 @@ This is the production backend used for real CAD operations.
 import cadquery as cq
 from typing import Tuple, Dict, Any, List, Optional
 
+from ..utils.geometry import exact_bounding_box
 from .base import GeometryBackend
 
 
@@ -133,7 +134,7 @@ class CadQueryBackend(GeometryBackend):
         Uses bounding box center as approximation.
         """
         try:
-            bbox = geom.val().BoundingBox()
+            bbox = exact_bounding_box(geom.val())
             if hasattr(bbox, 'center'):
                 return (bbox.center.x, bbox.center.y, bbox.center.z)
             else:
@@ -149,7 +150,7 @@ class CadQueryBackend(GeometryBackend):
 
     def get_bounding_box(self, geom: cq.Workplane) -> Dict[str, Tuple[float, float, float]]:
         """Get bounding box using CadQuery"""
-        bbox = geom.val().BoundingBox()
+        bbox = exact_bounding_box(geom.val())
         return {
             'min': (bbox.xmin, bbox.ymin, bbox.zmin),
             'max': (bbox.xmax, bbox.ymax, bbox.zmax),

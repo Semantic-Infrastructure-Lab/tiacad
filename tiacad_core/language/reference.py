@@ -7,8 +7,11 @@ when a built-in word has no entry or the document is out of date (test_reference
 Examples may use `plate` and `boss` from PRELUDE.
 """
 
+import ast
 import difflib
+import functools
 import inspect
+from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional
 
 from . import evaluator as ev
@@ -33,8 +36,8 @@ SOLIDS, PLACING, REPEATING, FEATURES, EDGES, PROFILES, SOLIDIFY, CHECKS, FILE, R
 GROUPS = (FILE, SOLIDS, READING, PLACING, REPEATING, FEATURES, EDGES, PROFILES, SOLIDIFY, CHECKS, WORDS, NUMBERS)
 
 _AT = "where a named plane sits along its third axis; not used on a side"
-_2D = "[x, y] in the plane's two world axes"
-_ON_SIDE = "on a side: a world point [x, y, z] on it (default its centre); on a named plane: [x, y]"
+_2D = "[x, y] in the named plane's two axes ([y, z] on YZ, [x, z] on XZ); on a side, a point [x, y, z] of the model that lies on it"
+_CENTER = "[x, y] on a named plane (default [0, 0]); on a side, a point [x, y, z] that lies on it (default the side's centre)"
 _PLANE = "XY, YZ, XZ, or a side of a piece such as plate.top"
 _ROUND = "diameter; or give r=, the radius"
 
@@ -142,30 +145,31 @@ ENTRIES: Dict[str, Entry] = {
         "pocket = plate - extrude(rect(plate.top, width=30, cx=plate.cx, depth=20, cy=plate.cy), -2)", {"plane": _PLANE, "at": _AT}, [],
         "rect(plane, two words for each of its two axes, at=0)"),
     "circle": Entry(PROFILES, "A circle.", "tube = extrude(circle(XY, d=20) - circle(XY, d=16), 30)",
-        {"plane": _PLANE, "d": _ROUND, "center": _ON_SIDE, "at": _AT}),
+        {"plane": _PLANE, "d": _ROUND, "center": _CENTER, "at": _AT}),
     "ellipse": Entry(PROFILES, "An ellipse.", "oval = extrude(ellipse(XY, rx=20, ry=12), 4)",
-        {"plane": _PLANE, "rx": "half its width along the plane's first axis", "ry": "half its width along the second", "center": _2D, "rotation": "degrees", "at": _AT}),
+        {"plane": _PLANE, "rx": "half its width along the plane's first axis", "ry": "half its width along the second", "center": _CENTER, "rotation": "degrees", "at": _AT}),
     "ngon": Entry(PROFILES, "A regular polygon.", "hexagon = extrude(ngon(XY, sides=6, d=11.55), 5)",
-        {"plane": _PLANE, "d": "across the corners; a hexagon is 1.1547 times its size across the flats", "center": _2D, "at": _AT}),
+        {"plane": _PLANE, "d": "across the corners; a hexagon is 1.1547 times its size across the flats", "center": _CENTER, "at": _AT}),
     "slot": Entry(PROFILES, "A stadium: two half circles joined by straight sides.",
-        "adjust = plate - extrude(slot(XY, start=[20, 30], end=[50, 30], d=5), 6)",
-        {"plane": _PLANE, "start": f"centre of the first round end, {_2D}", "end": "centre of the other", "d": "width of the slot", "at": _AT}),
+        "adjust = plate - extrude(slot(XY, start=[20, 30], end=[50, 30], d=5), 6)\n"
+        "groove = plate - extrude(slot(plate.top, start=[20, 30, plate.top], end=[50, 30, plate.top], d=5), -2)",
+        {"plane": _PLANE, "start": f"centre of the first round end: {_2D}", "end": "centre of the other", "d": "width of the slot", "at": _AT}),
     "polygon": Entry(PROFILES, "A straight-sided outline through the points, in order around it. It closes itself.",
         "ramp = extrude(polygon(YZ, [0, 6], [60, 6], [60, 30]), 80)", {"plane": _PLANE, "points": _2D, "at": _AT}),
     "path": Entry(PROFILES, "An outline of `line` and `arc` pieces. It closes itself with a straight line.",
         "dee = extrude(path(XY, [0, 0], line([20, 0]), arc([30, 10], [20, 20]), line([0, 20])), 5)",
         {"plane": _PLANE, "start": _2D, "segments": "line(...) and arc(...), in order", "at": _AT}),
-    "line": Entry(PROFILES, "A straight piece of a `path`.", "tri = extrude(path(XY, [0, 0], line([20, 0]), line([0, 20])), 5)", {"to": _2D}),
+    "line": Entry(PROFILES, "A straight piece of a `path`.", "tri = extrude(path(XY, [0, 0], line([20, 0]), line([0, 20])), 5)", {"to": "where it ends, written as the path's start is"}),
     "arc": Entry(PROFILES, "A round piece of a `path`, through one point and on to the next.",
-        "half = extrude(path(XY, [-10, 0], line([10, 0]), arc([0, 10], [-10, 0])), 5)", {"through": f"any point on the arc, {_2D}", "to": "where it ends"}),
+        "half = extrude(path(XY, [-10, 0], line([10, 0]), arc([0, 10], [-10, 0])), 5)", {"through": "any point on the arc, written as the path's start is", "to": "where it ends"}),
     "text": Entry(PROFILES, "Lettering. On a side it reads left to right seen from outside.",
         'raised = plate + extrude(text(plate.top, "M4", size=10), 0.8)\nengraved = plate - extrude(text(plate.front, "A1", size=4), -0.6)',
-        {"plane": _PLANE, "s": "the text, or a number", "size": "font size in mm; capitals are about 0.7 of it", "center": _ON_SIDE, "at": _AT,
+        {"plane": _PLANE, "s": "the text, or a number", "size": "font size in mm; capitals are about 0.7 of it", "center": _CENTER, "at": _AT,
          "style": '"regular", "bold" or "italic"'},
         ["Capitals under about 5 mm tall do not print readably with a 0.4 nozzle."]),
     # ---- profile to solid ----
     "extrude": Entry(SOLIDIFY, "Pushes a profile into a solid.", "rib = extrude(rect(plate.top, width=60, cx=plate.cx, depth=2, cy=plate.cy), 12)",
-        {"length": "out of a side, or toward the plane's positive third axis; negative goes in", "taper": "degrees it narrows by"},
+        {"length": "out of a side, or toward the plane's positive third axis; negative goes in", "taper": "degrees the sides lean in; negative leans them out"},
         ["Subtract a negative one for a pocket or engraving; add a positive one for a boss or raised text."]),
     "revolve": Entry(SOLIDIFY, "Spins a profile around a world axis, like a lathe.",
         "knob = revolve(polygon(XZ, [0, 0], [15, 0], [12, 20], [0, 20]))",
@@ -173,14 +177,17 @@ ENTRIES: Dict[str, Entry] = {
         ["Draw half the section, on one side of the axis."]),
     "sweep": Entry(SOLIDIFY, "Carries a profile along straight segments; corners are mitred.",
         "pipe = sweep(circle(XY, d=8) - circle(XY, d=6), path=[[0, 0, 0], [0, 0, 30], [40, 0, 30]])",
-        {"path": "a list of [x, y, z] points; the profile sits at the first, facing along it"}),
+        {"path": "a list of [x, y, z] points; the profile is drawn at the first, facing along it"},
+        ["Start the path square to the profile: a slanted start makes the bar thinner than it was drawn.",
+         "A profile that is not at the path's first point is an error."]),
     "loft": Entry(SOLIDIFY, "Blends from one profile to the next.", "adapter = loft(rect(XY, width=30, depth=30), circle(XY, d=16, at=25))",
-        {"ruled": "True for straight sides between them"}),
+        {"ruled": "True for straight sides between them"},
+        ["The profiles are solid outlines, apart from each other (`at=`). For a hollow shape loft the outside and the inside, then subtract."]),
     # ---- checks ----
     "expect": Entry(CHECKS, "States what must be true of a piece. `tiacad verify` measures the finished solid and fails if it is not.",
         "expect(plate, bbox=[80, 60, 6], solids=1)\nexpect(boss, bottom=6, top=16, cx=40)",
         {"bbox": "[width, depth, height] of the whole piece", "volume": "mm^3, within 1% (and never tighter than 1 mm^3)", "volume_tol": "how many mm^3 the volume may be off instead", "solids": "how many separate solids, or [low, high]",
-         "watertight": "True", "thickness_min": "the thinnest wall allowed (sampled)", "left right front back bottom top cx cy cz": "where that side or centre is",
+         "watertight": "True", "thickness_min": "the thinnest wall allowed, between surfaces that face each other within 45 degrees (sampled); a knife edge counts, an ordinary corner does not", "left right front back bottom top cx cy cz": "where that side or centre is",
          "tol": "how far a length may be off (default 0.1 mm)"},
         ["Write the numbers out. A check computed from the model's own parameters moves with the mistake, and `verify` warns about it.",
          "Prefer checks that say what is meant: `holes_in`, `touching`, `clearance`, `no_overlap`.",
@@ -273,6 +280,24 @@ def arguments(word) -> List[str]:
     return lines
 
 
+_EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "language"
+
+
+@functools.lru_cache(maxsize=None)
+def _calls_by_model() -> Dict[str, set]:
+    """model -> the words it calls, shortest model first; empty when the examples are not installed."""
+    calls = {}
+    for path in sorted(_EXAMPLES.glob("*.tiacad"), key=lambda p: (p.stat().st_size, p.name)):
+        calls[path.stem] = {n.func.id for n in ast.walk(ast.parse(ev.UNIT_RE.sub(r"\1", path.read_text())))
+                            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    return calls
+
+
+def in_use(word, most=3) -> List[str]:
+    """The simplest complete models that call this word."""
+    return [model for model, words in _calls_by_model().items() if word in words][:most]
+
+
 def lookup(word) -> Optional[str]:
     """The entry that explains a word: `top` is under the side words, `cm` under units."""
     return word if word in ENTRIES else next((k for k in ENTRIES if word in k.split()), None)
@@ -294,6 +319,7 @@ def explain(word) -> str:
     if arguments(key): lines += [""] + [f"  {a}" for a in arguments(key)]
     lines += ["", "  Example:"] + [f"    {line}" for line in entry.example.split("\n")]
     if entry.notes: lines += [""] + [f"  - {n}" for n in entry.notes]
+    if in_use(key): lines += ["", "  In use: " + "  ".join(f"examples/language/{m}.tiacad" for m in in_use(key))]
     return "\n".join(lines)
 
 
@@ -306,6 +332,7 @@ def index() -> str:
             continue
         lines.append(f"  {group}: " + " ".join(k for k, e in ENTRIES.items() if e.group == group))
     return "\n".join(lines + ["", "Every piece answers where it is (`tiacad help top`, `tiacad help width`). Pieces join with + - &.",
+                              "Words from other tools are answered too: `tiacad help countersink`, `hexagon`, `rotate`, `union`, `thread`.",
                               "Start with docs/user/LANGUAGE_QUICKSTART.md; complete models are in examples/language/."])
 
 
@@ -346,4 +373,5 @@ def markdown() -> str:
             if arguments(key): out.append("\n".join("- `{}`: {}".format(*a.split(": ", 1)) for a in arguments(key)) + "\n")
             out.append(f"```python\n{entry.example}\n```\n")
             if entry.notes: out.append("\n".join(f"- {n}" for n in entry.notes) + "\n")
+            if in_use(key): out.append("In use: " + ", ".join(f"[{m}](../../examples/language/{m}.tiacad)" for m in in_use(key)) + "\n")
     return "\n".join(out)

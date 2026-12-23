@@ -15,7 +15,7 @@ Usage:
     # Regenerate goldens for every model with an expect: block
     python scripts/update_determinism_goldens.py
 
-    # Regenerate a single model
+    # Regenerate (or add) only these models
     python scripts/update_determinism_goldens.py --model examples/simple_guitar_hanger.yaml
 
 Author: TIA
@@ -35,8 +35,8 @@ from tiacad_core.testing.determinism import build_snapshot, golden_snapshot_dict
 def main() -> int:
     parser = argparse.ArgumentParser(description="Regenerate determinism golden hashes")
     parser.add_argument(
-        "--model", "-m", default=None,
-        help="Regenerate a single model path only (default: every model with an expect: block)",
+        "--model", "-m", default=None, nargs="+", metavar="FILE",
+        help="Regenerate only these model paths (default: every model with an expect: block)",
     )
     args = parser.parse_args()
 
@@ -45,7 +45,7 @@ def main() -> int:
     golden_path = project_root / "tiacad_core" / "tests" / "test_correctness" / "golden_hashes.json"
 
     if args.model:
-        paths = [args.model]
+        paths = args.model
     else:
         paths = discover_models_with_expect(str(examples_dir))
 

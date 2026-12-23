@@ -1,0 +1,23 @@
+"""A strap that holds a 20 mm pipe to a wall: an arch with a screw ear on each side. One ear is made, the other is its
+reflection. Print it standing on its front face. Units mm."""
+pipe_d = 20
+strap_w = 15            # front to back
+t = 3
+ear_out = 14            # how far each ear reaches past the arch
+
+arch_d = pipe_d + 2 * t
+arch = cylinder(d=arch_d, length=strap_w, along=back, start=[0, 0, 0]) & box(width=arch_d, front=0, depth=strap_w, bottom=0, height=arch_d)
+
+ear = box(left=arch.right - t, width=t + ear_out, front=0, back=arch.back, bottom=0, height=t)
+drilled = ear - drill(ear.top, d=4.5, at=[arch.right + ear_out / 2, ear.cy, ear.top])
+ears = drilled + mirror(drilled, x=0)                                   # mirror gives only the reflection: keep both
+joined = fillet(arch + ears, r=2, edges=where(arch, ears))              # stiffer where the ears meet the arch
+strap = joined - cylinder(d=pipe_d, length=strap_w, along=back, start=[0, 0, 0])
+
+pipe = cylinder(d=20, length=60, along=back, start=[0, -20, 0])
+
+expect(strap, bbox=[54, 15, 13], solids=1, bottom=0, thickness_min=2.9)
+expect(holes_in(strap, d=4.5, through=True, at=[[20, 7.5, 0], [-20, 7.5, 0]], along=top))
+expect(touching(strap, pipe))
+expect(no_overlap(strap, pipe))
+export(strap, color="gray")

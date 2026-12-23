@@ -7,10 +7,11 @@ with one meaning each (front faces the viewer, -Y), sizes labelled by axis word,
 `on=` and marks, rotation by what moves (`tilt`, `turn`), and features that return pieces (`drill`).
 docs/architecture/language_prototype/v2/proto_v2.py is the frozen prototype it was ported from.
 """
-import ast, difflib, inspect, math, os, re
+import ast, difflib, functools, inspect, math, os, re
 import cadquery as cq
 
 from ..utils.exceptions import TiaCADParserError
+from ..utils.geometry import exact_bounding_box
 
 
 class ModelError(TiaCADParserError):
@@ -56,7 +57,7 @@ class Axis:
     def __neg__(self): return Axis(self.name, -self.sign)
     def vec(self): return cq.Vector(*[self.sign if a == self.name else 0 for a in 'XYZ'])
     def __and__(self, o): return _sel(self) & o
-    def __repr__(self): return ('+' if self.sign > 0 else '-') + self.name
+    def __repr__(self): return ('' if self.sign > 0 else '-') + self.name
 
 
 class Dir(Axis):
@@ -88,13 +89,22 @@ RESERVED_MARKS = set(PIECE_ATTRS) | {'on'}
 def _sel(s):
     if isinstance(s, Selector): return s
     if isinstance(s, Axis): return Selector(('>' if s.sign > 0 else '<') + s.name, label=repr(s))
+    if isinstance(s, Side): raise ModelError(f"edges= takes the side word alone: edges={s.dir.word}")
+    if isinstance(s, (list, tuple)) and s:
+        raise ModelError("edges= takes one selector (combine two with & to mean both at once). To finish several sets of "
+                         "edges, do one after the other: b = fillet(a, r=1, edges=top), then c = fillet(b, r=1, edges=bottom)")
     if isinstance(s, str) and s in SHADOWABLE: raise ModelError(f"edges= takes the word itself, without quotes: edges={s}")
     raise ModelError(f"edges= needs an edge selector (top, vertical, circles, all, ...), got {_what(s)}")
 
 
 def _what(v):
     if isinstance(v, Piece): return "a piece (does a piece in this file use that name?)"
-    return repr(v)
+    if isinstance(v, Profile): return "a profile"
+    if isinstance(v, Namespace): return "a model read by use()"
+    if isinstance(v, Selector): return f"the edges {v.label}"
+    if isinstance(v, Segment): return f"{v.kind}(...)"
+    if isinstance(v, list): return "[" + ", ".join("a piece" if isinstance(e, Piece) else _what(e) for e in v) + "]"
+    return "`through`" if v is THROUGH else repr(v)
 
 
 def _dir(d, kw, allowed=None):
@@ -117,14 +127,7 @@ class Piece:
         self._bb = None
 
     def bb(self):
-        """The bounding box of the exact shape. cadquery's own reads the mesh once a shape has one (a
-        thickness check or hull() makes it), which moved sides by a thousandth depending on what ran first."""
-        if self._bb is None:
-            from OCP.Bnd import Bnd_Box
-            from OCP.BRepBndLib import BRepBndLib
-            box = Bnd_Box()
-            BRepBndLib.AddOptimal_s(self.shape.wrapped, box, False, False)      # no mesh, no added tolerance
-            self._bb = cq.BoundBox(box)
+        if self._bb is None: self._bb = exact_bounding_box(self.shape)
         return self._bb
     def wp(self): return cq.Workplane().add(self.shape)
     def __add__(self, o): return Piece(self.wp().union(o.wp()), self.marks)
@@ -221,26 +224,44 @@ def _real_side(s, fn):
                      f"rounded there?); make the feature before tilting, or place it with a mark")
 
 
+def _check_on_side(s, p):
+    if not isinstance(p, (list, tuple)) or len(p) != 3:
+        raise ModelError(f"a position on a side is a point [x, y, z] on it, in the model's own coordinates; got {_what(p)}")
+    if abs(float(p['XYZ'.index(s.dir.name)]) - float(s)) > 1e-6:
+        raise ModelError(f"the point {[round(float(v), 4) for v in p]} is not on this {s.dir.word} side "
+                         f"({s.dir.name.lower()} = {float(s):g}); use the side itself as the "
+                         f"{s.dir.name.lower()} coordinate (piece.{s.dir.word})")
+
+
 def _side_frame(s, origin=None):
     """A side as a sketch plane. Positions on it are world points, and a point must lie on the side:
     its coordinate on the side's axis is checked, not ignored."""
     _real_side(s, 'a profile on a side')
     f = _face_frame(s.piece, s.dir)
     axis = 'XYZ'.index(s.dir.name)
-    if origin is not None:
-        if len(origin) != 3: raise ModelError(f"a position on a side is a point [x, y, z]; got {list(origin)}")
-        if abs(float(origin[axis]) - float(s)) > 1e-6:
-            raise ModelError(f"the point {[round(float(v), 4) for v in origin]} is not on this {s.dir.word} side "
-                             f"({s.dir.name.lower()} = {float(s):g}); use the side itself as the "
-                             f"{s.dir.name.lower()} coordinate (piece.{s.dir.word})")
+    if origin is not None: _check_on_side(s, origin)
     o = f.plane.origin if origin is None else cq.Vector(*origin)
     lvl = list(o.toTuple()); lvl[axis] = float(s)
     return Frame(tuple(lvl), f.plane.xDir.toTuple(), f.plane.zDir.toTuple(), f.out.toTuple())
 
 
-def _frame(plane, at):
-    if isinstance(plane, Side): return _side_frame(plane)
+def _frame(plane, at, origin=None):
+    if isinstance(plane, Side):
+        if at: raise ModelError(f"at= places XY, YZ or XZ; a profile on a side is already at that side ({_what(plane)}), so leave it out")
+        return _side_frame(plane, origin)
     return named_frame(plane, at)
+
+
+def _spot(fn, plane, f, p):
+    """One position of an outline, in its frame's own 2D. It is written in the model's coordinates: [x, y, z]
+    on a side, or the named plane's two axes. Never relative to the face, which would mirror on the back."""
+    if isinstance(plane, Side):
+        _check_on_side(plane, p)
+        q = f.plane.toLocalCoords(cq.Vector(*p))
+        return (q.x, q.y)
+    if not isinstance(p, (list, tuple)) or len(p) != 2:
+        raise ModelError(f"{fn}(): a point on {plane} is [{plane[0].lower()}, {plane[1].lower()}]; got {_what(p)}")
+    return tuple(p)
 
 
 class Profile:
@@ -254,10 +275,18 @@ class Profile:
 
     def _join(self, o, op):
         a, b = self, o
+        na, nb = a.frame.plane.zDir, b.frame.plane.zDir
+        if abs(na.dot(nb)) < 1 - 1e-9 or abs((b.frame.plane.origin - a.frame.plane.origin).dot(na)) > 1e-6:
+            raise ModelError("two profiles join only on one plane, and these are on different ones; give both the same plane "
+                             "and at=, or make a piece of each and join those")
         def make():
             r = getattr(a.face(), op)(b.face())
             faces = r.Faces()
-            if len(faces) != 1: raise ModelError("a profile join must leave one region")
+            if len(faces) != 1:
+                raise ModelError(f"joining these profiles leaves {len(faces) or 'no'} separate shapes, and a profile is one; "
+                                 "make a piece of each and join those")
+            if op == 'cut' and abs(faces[0].Area() - a.face().Area()) < 1e-9:
+                raise ModelError("the profile taken away misses the other one, so it removes nothing")
             return faces[0]
         return Profile(self.frame, make)
 
@@ -265,11 +294,11 @@ class Profile:
     def __sub__(self, o): return self._join(o, 'cut')
 
 
-def _crossing(pts):
-    """The first two sides of a closed outline that cross, as text, or None."""
+def _crossing(pts, shown):
+    """The first two sides of a closed outline that cross, as text (with the points as written), or None."""
     n = len(pts)
     def side(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    def name(i): return f"side {i + 1} ({list(pts[i])} to {list(pts[(i + 1) % n])})"
+    def name(i): return f"side {i + 1} ({list(shown[i])} to {list(shown[(i + 1) % n])})"
     for i in range(n):
         for j in range(i + 2, n - (i == 0)):
             a, b, c, d = pts[i], pts[i + 1], pts[j], pts[(j + 1) % n]
@@ -320,6 +349,8 @@ def inset(piece, wall, floor=None, roof=None, open=()):
     bottom and `roof` thick at the top (both default to `wall`), and nothing on the `open` sides,
     which reach the outside. inset(outer, wall=1, floor=2, open=[top]) is a tray's cavity.
     Every argument is a thickness, never a position."""
+    for k, v in (('wall', wall), ('floor', floor), ('roof', roof)):
+        if v is not None and v < 0: raise ModelError(f"inset(): {k}={v:g} is a thickness, so it cannot be below 0")
     t = {k: wall for k in DIRS}
     if floor is not None: t['bottom'] = floor
     if roof is not None: t['top'] = roof
@@ -382,6 +413,7 @@ def sphere(d=None, r=None, center=(0, 0, 0)):
 
 def mark(piece, **points):
     """Name points on a piece. They follow it through move, place, tilt, turn, mirror and features."""
+    if not points: raise ModelError("mark() names no point; write mark(p, hole_top=[x, y, z])")
     for k in points:
         if k in RESERVED_MARKS:
             raise ModelError(f"'{k}' is a side or bound word, so it cannot be a mark name")
@@ -395,6 +427,7 @@ def mark(piece, **points):
 def place(piece, on=None, **where):
     """Move a piece so its named sides, centres or one mark land where given.
     place(p, bottom=base.top) · place(p, on=base) (bottom on top, centred) · place(p, foot=bin.slot1)"""
+    if on is None and not where: raise ModelError("place() is not told where; give on=, a side such as left=, or a mark")
     marks = [k for k in where if k in piece.marks]
     bad = [k for k in where if k not in BB and k not in ('cx', 'cy', 'cz') and k not in piece.marks]
     if bad and bad[0] in V1_BOUNDS:
@@ -481,11 +514,16 @@ def ring(piece, count, center=(0, 0, 0), along=top):
     """`count` copies spaced evenly around an axis through `center` that points toward a side word:
     the default `along=top` is vertical; a wheel whose axle runs front to back is `along=back`."""
     c = Point(center).vec(); axis = _dir(along, 'along').vec()
-    return _join_all([Piece(piece.shape.rotate(c, c + axis, 360.0 * i / count)) for i in range(int(count))])
+    out = _join_all([Piece(piece.shape.rotate(c, c + axis, 360.0 * i / count)) for i in range(int(count))])
+    if count > 1 and abs(out.shape.Volume() - piece.shape.Volume()) < 1e-6:
+        raise ModelError(f"ring(): all {int(count)} copies land in the same place, because the piece sits on the axis; move it out to "
+                         "where the first copy belongs, or give center=")
+    return out
 
 
 def copies(piece, offsets):
     """One copy of the piece moved by each offset point."""
+    if not offsets: raise ModelError("copies(): offsets is empty, so there is nothing to make")
     return _join_all([piece.moved(v) for v in offsets])
 
 
@@ -594,7 +632,11 @@ def shell(piece, t, open=()):
         result = piece.wp().faces(sel).shell(-t)
     else:
         result = piece.wp().shell(-t)
-    return Piece(result, piece.marks)
+    out = Piece(result, piece.marks)
+    if piece.shape.Volume() - out.shape.Volume() < 1e-6:        # the kernel hands the solid back unchanged
+        raise ModelError(f"shell(): a wall of t={t:g} leaves no hollow in this piece ({piece.bb().xlen:g} wide, "
+                         f"{piece.bb().ylen:g} deep, {piece.bb().zlen:g} high); use a thinner wall")
+    return out
 
 
 def offset(piece, d):
@@ -602,6 +644,7 @@ def offset(piece, d):
     from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeOffsetShape
     from OCP.BRepOffset import BRepOffset_Skin
     from OCP.GeomAbs import GeomAbs_Arc
+    if d == 0: raise ModelError("offset(): d is 0, which changes nothing")
     mk = BRepOffsetAPI_MakeOffsetShape()
     mk.PerformByJoin(piece.shape.wrapped, d, 1e-4, BRepOffset_Skin, False, False, GeomAbs_Arc)
     if not mk.IsDone(): raise ModelError(f"offset by {d} failed")
@@ -685,7 +728,7 @@ def clearance(a, b):
 def no_overlap(a, b):
     """The volume the two solids share."""
     def where():
-        box = a.shape.intersect(b.shape).BoundingBox()
+        box = exact_bounding_box(a.shape.intersect(b.shape))
         return ', '.join(f"{axis} {getattr(box, axis + 'min'):.2f} to {getattr(box, axis + 'max'):.2f}" for axis in 'xyz')
     return Relation('no_overlap', lambda: a.shape.intersect(b.shape).Volume(), where)
 
@@ -734,15 +777,16 @@ def parallel(axis):
 # ---- profiles: on a named plane (XY, YZ, XZ) or on a side of a piece -------------------------
 
 def polygon(plane, *points, at=0):
-    """A closed outline through [x, y] points in the plane's two world axes."""
+    """A closed outline through points: [x, y] in the plane's two world axes, or [x, y, z] on a side."""
+    if len(points) == 1 and isinstance(points[0], list) and points[0] and isinstance(points[0][0], (list, tuple)):
+        raise ModelError("polygon() takes its points one after another, without the outer [ ]: polygon(XY, [0, 0], [10, 0], [0, 10])")
     if len(points) < 3: raise ModelError(f"polygon() needs at least 3 points, got {len(points)}")
-    if any(not isinstance(p, (list, tuple)) or len(p) != 2 for p in points):
-        raise ModelError("polygon() takes 2D points [x, y] in the plane's two world axes")
-    crossing = _crossing(points)
+    f = _frame(plane, at)
+    flat = [_spot('polygon', plane, f, p) for p in points]
+    crossing = _crossing(flat, points)
     if crossing: raise ModelError(f"polygon(): the outline crosses itself between {crossing[0]} and {crossing[1]}; "
                                   f"list the points in order around it")
-    f = _frame(plane, at)
-    return Profile(f, lambda: _face_from_points(f, points))
+    return Profile(f, lambda: _face_from_points(f, flat))
 
 
 def rect(plane, *, width=None, depth=None, height=None, left=None, right=None, front=None, back=None,
@@ -750,7 +794,7 @@ def rect(plane, *, width=None, depth=None, height=None, left=None, right=None, f
     """A rectangle by the same side words as box(), for the two axes in its plane (world values)."""
     g = dict(width=width, depth=depth, height=height, left=left, right=right, front=front, back=back,
              bottom=bottom, top=top, cx=cx, cy=cy, cz=cz)
-    if isinstance(plane, Side): normal, level, frame = plane.dir.name, float(plane), _side_frame(plane)
+    if isinstance(plane, Side): normal, level, frame = plane.dir.name, float(plane), _frame(plane, at)
     elif plane in ('XY', 'YZ', 'XZ'):
         normal = {'XY': 'Z', 'YZ': 'X', 'XZ': 'Y'}[plane]; level = at; frame = named_frame(plane, at)
     else: raise ModelError(f"rect() needs a plane (XY, YZ, XZ) or a side of a piece, got {_what(plane)}")
@@ -769,31 +813,34 @@ def circle(plane, d=None, r=None, center=None, at=0):
     """On a side: center is a world point on that side (default the face centre). On XY/YZ/XZ: 2D."""
     r = _radius('circle', d, r)
     if isinstance(plane, Side):
-        f = _side_frame(plane, center)
+        f = _frame(plane, at, center)
         return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.plane.origin, f.plane.zDir)))
-    f = named_frame(plane, at); c = center or (0, 0)
+    f = named_frame(plane, at); c = (0, 0) if center is None else _spot('circle', plane, f, center)
     return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeCircle(r, f.world(c), f.plane.zDir)))
 
 
-def ellipse(plane, rx, ry, center=(0, 0), rotation=0, at=0):
+def ellipse(plane, rx, ry, center=None, rotation=0, at=0):
     """An ellipse: rx and ry are its half-widths along the plane's two axes, turned by `rotation` degrees."""
     f = _frame(plane, at)
+    c = (0, 0) if center is None else _spot('ellipse', plane, f, center)
     return Profile(f, lambda: cq.Face.makeFromWires(cq.Wire.makeEllipse(
-        rx, ry, f.world(center), f.plane.zDir, f.plane.xDir, rotation_angle=rotation)))
+        rx, ry, f.world(c), f.plane.zDir, f.plane.xDir, rotation_angle=rotation)))
 
 
-def ngon(plane, sides, d, center=(0, 0), at=0):
+def ngon(plane, sides, d, center=None, at=0):
     """Regular polygon, `d` across corners, first corner on the profile's +x side."""
     if sides < 3: raise ModelError("ngon needs at least 3 sides")
-    pts = [(center[0] + d / 2 * math.cos(2 * math.pi * i / sides),
-            center[1] + d / 2 * math.sin(2 * math.pi * i / sides)) for i in range(int(sides))]
-    return polygon(plane, *pts, at=at)
+    f = _frame(plane, at)
+    cx, cy = (0, 0) if center is None else _spot('ngon', plane, f, center)
+    pts = [(cx + d / 2 * math.cos(2 * math.pi * i / sides),
+            cy + d / 2 * math.sin(2 * math.pi * i / sides)) for i in range(int(sides))]
+    return Profile(f, lambda: _face_from_points(f, pts))
 
 
 def slot(plane, start, end, d, at=0):
     """A stadium: half-circles of diameter d at start and end, joined by straight sides."""
     f = _frame(plane, at)
-    (x0, y0), (x1, y1) = start, end
+    (x0, y0), (x1, y1) = _spot('slot', plane, f, start), _spot('slot', plane, f, end)
     L = math.hypot(x1 - x0, y1 - y0)
     if L == 0: return circle(plane, d=d, center=start, at=at)
     nx, ny = -(y1 - y0) / L * d / 2, (x1 - x0) / L * d / 2       # half-width normal
@@ -813,7 +860,7 @@ class Segment:
 
 
 def line(to):
-    """A straight segment of a path(), to the point [x, y]."""
+    """A straight segment of a path(), to a point written as the path's start is."""
     return Segment('line', to)
 
 
@@ -827,62 +874,117 @@ def path(plane, start, *segments, at=0):
     f = _frame(plane, at)
     for sg in segments:
         if not isinstance(sg, Segment): raise ModelError("path() takes line(to) and arc(through, to) after start")
+    if not segments: raise ModelError("path() needs line(to) and arc(through, to) after its start")
+    first = _spot('path', plane, f, start)
+    steps = [[_spot('path', plane, f, p) for p in sg.pts] for sg in segments]
     def make():
-        edges, here = [], start
-        for sg in segments:
-            if sg.kind == 'line':
-                edges.append(cq.Edge.makeLine(f.world(here), f.world(sg.pts[0]))); here = sg.pts[0]
-            else:
-                edges.append(cq.Edge.makeThreePointArc(f.world(here), f.world(sg.pts[0]), f.world(sg.pts[1])))
-                here = sg.pts[1]
-        if tuple(here) != tuple(start): edges.append(cq.Edge.makeLine(f.world(here), f.world(start)))
+        edges, here = [], first
+        for pts in steps:                       # one point: a line to it; two: an arc through the first
+            if len(pts) == 1: edges.append(cq.Edge.makeLine(f.world(here), f.world(pts[0])))
+            else: edges.append(cq.Edge.makeThreePointArc(f.world(here), f.world(pts[0]), f.world(pts[1])))
+            here = pts[-1]
+        if math.dist(here, first) > 1e-9: edges.append(cq.Edge.makeLine(f.world(here), f.world(first)))
         return cq.Face.makeFromWires(cq.Wire.assembleEdges(edges))
     return Profile(f, make)
 
 
-def text(plane, s, size, center=None, at=0, font="Liberation Sans", style="regular"):
+TEXT_FONT = "Liberation Sans"
+
+
+@functools.lru_cache(maxsize=None)
+def _fonts():
+    """Fonts the kernel can see. It draws an unknown one in some other font without saying so."""
+    from OCP.Font import Font_FontMgr
+    from OCP.TColStd import TColStd_SequenceOfHAsciiString
+    names = TColStd_SequenceOfHAsciiString()
+    Font_FontMgr.GetInstance_s().GetAvailableFontsNames(names)
+    return sorted({n.ToCString() for n in names})
+
+
+def text(plane, s, size, center=None, at=0, font=TEXT_FONT, style="regular"):
     """On a side: reads left to right seen from outside; center is a world point on that side
     (default the face centre). On XY/YZ/XZ: a 2D point."""
+    if not str(s).strip(): raise ModelError("text() has nothing to draw")
+    if style not in ('regular', 'bold', 'italic'): raise ModelError(f'text(): style is "regular", "bold" or "italic", not {style!r}')
+    if font != TEXT_FONT and font not in _fonts():
+        near = difflib.get_close_matches(font, _fonts(), 3)
+        raise ModelError(f"text(): no font {font!r} on this computer" + (f"; did you mean {', '.join(near)}?" if near else ""))
     if isinstance(plane, Side):
-        return Profile(_side_frame(plane, center), text=dict(s=str(s), size=size, center=(0, 0), font=font, style=style))
+        return Profile(_frame(plane, at, center), text=dict(s=str(s), size=size, center=(0, 0), font=font, style=style))
     return Profile(named_frame(plane, at), text=dict(s=str(s), size=size, center=center or (0, 0), font=font, style=style))
+
+
+def _solid(shape, why):
+    """The kernel calls a flat result valid; a piece with no volume is a mistake in how it was asked for."""
+    if abs(shape.Volume()) < 1e-6: raise ModelError(f"the result has no volume: {why}")
+    return Piece(shape)
 
 
 def extrude(profile, length, taper=0):
     """Positive length grows along the frame's `out` direction (out of a side); negative goes in."""
     f = profile.frame
+    if length == 0: raise ModelError("extrude(): the length is 0; give a positive one (out of a side) or a negative one (into it)")
     if profile.text:
+        if taper: raise ModelError("extrude(): text cannot be tapered; leave out taper=")
         t = profile.text
         sign = 1 if f.out.dot(f.plane.zDir) > 0 else -1
         wp = cq.Workplane(f.plane).center(*t['center'])
         return Piece(wp.text(t['s'], t['size'], sign * length, font=t['font'], kind=t['style'],
                              halign='center', valign='center', combine=False))
-    return Piece(cq.Solid.extrudeLinear(profile.face(), f.out * length, taper=taper))
+    piece = _solid(cq.Solid.extrudeLinear(profile.face(), f.out * length, taper=taper), "the outline encloses no area")
+    if not piece.shape.isValid(): raise ModelError("extrude(): the outline crosses itself; list its points in order around it")
+    if taper:
+        b, out = piece.bb(), f.out
+        reached = abs(b.xlen * out.x) + abs(b.ylen * out.y) + abs(b.zlen * out.z)
+        if reached < abs(length) - 1e-3:
+            raise ModelError(f"extrude(): with taper={taper:g} the shape closes to an edge at {reached:.2f}, before its length "
+                             f"{abs(length):g}; use a smaller taper or a shorter length")
+    return piece
 
 
 def revolve(profile, axis=Z, angle=360, about=(0, 0, 0)):
     """Spin a profile around a world axis through `about`. The profile must stay on one side of the axis."""
     if not isinstance(axis, Axis) or isinstance(axis, Dir): raise ModelError(f"revolve() axis= is a world axis X, Y or Z, got {_what(axis)}")
+    if not 0 < abs(angle) <= 360: raise ModelError(f"revolve(): angle={angle:g} must be between 0 and 360 degrees")
     o = Point(about).vec()
-    return Piece(cq.Solid.revolve(profile.face(), angle, o, o + axis.vec()))
+    return _solid(cq.Solid.revolve(profile.face(), angle, o, o + axis.vec()),
+                  f"the profile spins in its own plane; for axis={axis.name} draw it on a plane that contains {axis.name}, "
+                  f"such as {'XZ' if axis.name != 'Y' else 'YZ'}")
 
 
 def sweep(profile, path):
     """Carry a profile along a list of points; corners are mitred."""
-    if not isinstance(path, (list, tuple)) or len(path) < 2: raise ModelError("sweep() path= needs a list of at least 2 points")
+    if not isinstance(path, (list, tuple)) or len(path) < 2:
+        raise ModelError("sweep() path= needs a list of at least 2 points [x, y, z] to run along"
+                         + ("; path(...) draws a flat outline to extrude, not a route" if isinstance(path, Profile) else ""))
     w = cq.Wire.makePolygon([Point(p).vec() for p in path])
     f = profile.face()
+    start = [round(v, 4) for v in Point(path[0])]
+    if cq.Vertex.makeVertex(*Point(path[0])).distance(cq.Face.makeFromWires(f.outerWire())) > 1e-4:
+        c = f.outerWire().BoundingBox().center
+        raise ModelError(f"sweep(): the path starts at {start}, but the profile is drawn around "
+                         f"{[round(v, 4) + 0.0 for v in c.toTuple()]}; draw it at the path's first point (center= and at=)")
+    first = (Point(path[1]) - path[0]).vec()
+    if first.Length < 1e-9: raise ModelError("sweep(): the path's first two points are the same")
+    if abs(first.normalized().dot(profile.frame.plane.zDir)) < 0.02:
+        raise ModelError("sweep(): the path leaves along the profile's own plane, so nothing is swept out; draw the profile on the "
+                         "plane the path goes through: XY for a path going up, YZ for right, XZ for back")
     return Piece(cq.Solid.sweep(f.outerWire(), f.innerWires(), w, makeSolid=True, transitionMode='right'))
 
 
 def loft(*profiles, ruled=False):
     """Blend between profiles on parallel planes; ruled=True joins them with straight lines."""
     if len(profiles) < 2: raise ModelError(f"loft() needs at least 2 profiles, got {len(profiles)}")
-    return Piece(cq.Solid.makeLoft([p.face().outerWire() for p in profiles], ruled))
+    faces = [p.face() for p in profiles]
+    if any(f.innerWires() for f in faces):
+        raise ModelError("loft() blends outlines, so a hole in a profile would be filled; loft the outside and the inside "
+                         "separately, then subtract")
+    return _solid(cq.Solid.makeLoft([f.outerWire() for f in faces], ruled), "the profiles lie on one plane; set them apart with at=")
 
 
 def hull(*pieces):
     """Convex hull of the pieces' tessellated vertices."""
+    if not pieces: raise ModelError("hull() needs at least one piece")
     import numpy as np
     from scipy.spatial import ConvexHull
     pts = np.array([v.toTuple() for p in pieces for v in p.shape.tessellate(0.01)[0]])
@@ -928,8 +1030,10 @@ def _kind_problem(kind, v):
     if fits: return None
     got = ('a piece' if isinstance(v, Piece) else 'a profile (extrude it first)' if isinstance(v, Profile) and kind == PIECE
            else 'a profile' if isinstance(v, Profile) else 'a model read by use(); name the piece in it, such as part.body'
-           if isinstance(v, Namespace) else repr(v))
-    fix = f"; write [{v!r}]" if kind == LIST and isinstance(v, Dir) else ''
+           if isinstance(v, Namespace) else _what(v))
+    fix = (f"; write [{v!r}]" if kind == LIST and isinstance(v, Dir)
+           else f"; {v!r} is a direction, and this is a position such as 0" if kind == NUMBER and isinstance(v, Axis)
+           else "; list them one after another, without [ ]" if kind in (PIECE, PROFILE) and isinstance(v, list) else '')
     return f"needs {KIND_TEXT[kind]}, got {got}{fix}"
 
 
@@ -1010,7 +1114,26 @@ HINTS = {
     'flush': 'touching(a, b)', 'hole': 'drill(plate.top, d=, at=...) to make one; expect(holes_in(p, d=, count=)) to check them',
     'linear_pattern': 'row(p, count=, spacing=, toward=right)',
     'polar_pattern': 'ring(p, count=)', 'circular_pattern': 'ring(p, count=)',
+    **dict.fromkeys(('grid', 'array'), 'row(row(p, count=4, spacing=10), count=3, spacing=10, toward=back)'),
+    **dict.fromkeys(('fuse', 'join', 'combine', 'add'), 'a + b'), **dict.fromkeys(('cut', 'subtract'), 'a - b'),
+    'intersect': 'a & b', 'scale': 'the size you want into its own dimensions; a finished piece is not stretched',
+    'minkowski': 'offset(p, d=) to grow it, or fillet(p, r=) to round it',
+    'countersink': 'cone(d1=9, d2=4.5, length=2.25, along=bottom, start=[x, y, plate.top]) and subtract it with the drill()',
+    'counterbore': 'drill(plate.top, d=4.5) + drill(plate.top, d=9, depth=3), and subtract both',
+    'pocket': 'plate - extrude(rect(plate.top, cx=, width=, cy=, depth=), -3)',
+    'thread': 'a plain hole: 2.8 lets an M3 screw cut its own thread, 3.4 lets it pass. Threads are not modelled',
+    **dict.fromkeys(('hexagon', 'hex', 'nut'), 'extrude(ngon(plane, sides=6, d=1.1547 * across_flats), length)'),
+    **dict.fromkeys(('prism', 'wedge'), 'extrude(polygon(YZ, [0, 0], [20, 0], [20, 10]), length)'),
+    'tube': 'cylinder(d=20, length=30) - cylinder(d=16, length=30)', 'pipe': 'sweep(circle(XY, d=8) - circle(XY, d=6), path=[...])',
+    'rounded': 'fillet(p, r=, edges=)', 'bevel': 'chamfer(p, d=, edges=)',
+    'spline': 'path(plane, start, arc(through, to), ...); curves are arcs', 'triangle': 'polygon(plane, [0, 0], [10, 0], [0, 10])',
     # keywords
+    'radius': 'r=', 'diameter': 'd=', 'thickness': 't=', 'distance': 'by=', 'degrees': 'by=', 'direction': 'toward=', 'n': 'count=',
+    'shell.wall': 't= (one thickness everywhere; for a different floor subtract inset(p, wall=, floor=, open=[top]))',
+    **{f'torus.{k}': 'major= (radius to the middle of the tube) and minor= (radius of the tube)' for k in ('d', 'r', 'd1', 'd2')},
+    **{f'ngon.{k}': 'd=, across the corners; for a hexagon that is 1.1547 times its size across the flats' for k in ('flats', 'width', 'size')},
+    'ring.spacing': 'count= alone; the copies are spaced evenly around the full circle',
+    **{f'extrude.{k}': 'the length by position: extrude(profile, 5)' for k in ('height', 'depth', 'distance', 'by')},
     'size': 'width=, depth=, height= (left to right, front to back, bottom to top)',
     'min': 'the side words: left=, front=, bottom= (two per axis)', 'max': 'right=, back=, top=',
     'axis': 'along= with a side word (along=right)', 'base': 'start=', 'step': 'row(p, count=, spacing=, toward=)',
@@ -1115,7 +1238,9 @@ def run(path, overrides=None):
         tree = ast.parse(src, path)
     except SyntaxError as e:
         line = (e.text or '') if e.lineno else ''
-        tip = "; ${...} is the YAML format's template: write the expression plainly (width=w)" if '${' in line else ''
+        spaced = re.search(r'(\d+(?:\.\d+)?)\s+(mm|cm|in|ft)\b', line)
+        tip = ("; ${...} is the YAML format's template: write the expression plainly (width=w)" if '${' in line
+               else f"; a unit joins its number with no space: {spaced[1]}{spaced[2]}" if spaced else '')
         raise ModelError(f"{path}:{e.lineno}: not valid TiaCAD syntax: {e.msg}{tip}")
     env, lines, exports, checks, deps, nodes = {}, {}, [], [], {}, {}
     export_lines, check_reads = {}, {}
@@ -1129,9 +1254,12 @@ def run(path, overrides=None):
         if name in table: return table[name]
         if what == 'name' and name in later:
             fail(n, f"'{name}' is defined on line {later[name]}; a name has to be defined before it is used")
-        if name in HINTS: fail(n, f"unknown {what} '{name}'" + hint(name))
         near = difflib.get_close_matches(name, [k for k in table if not k.startswith('_')], 1)
-        fail(n, f"unknown {what} '{name}'" + (f"; did you mean '{near[0]}'?" if near else ""))
+        # A name nobody defined is more likely a typing slip than another tool's word: a hint that is a keyword cannot help it
+        if name in HINTS and (what == 'function' or not near and not re.match(r'\w+=', HINTS[name])):
+            fail(n, f"unknown {what} '{name}'" + (" (no line above defines it)" if what == 'name' else "") + hint(name))
+        quotes = f'; text is written in quotes: "{name}"' if what == 'name' else ""
+        fail(n, f"unknown {what} '{name}'" + (f"; did you mean '{near[0]}'?" if near else quotes))
 
     def check_kw(n, name, fn, kw):
         if fn.__code__.co_flags & 0x08: return        # **names: mark() and place() take mark names
@@ -1179,7 +1307,11 @@ def run(path, overrides=None):
                    ast.Div: lambda x, y: x / y, ast.BitAnd: lambda x, y: x & y, ast.Pow: lambda x, y: x ** y}
             if type(n.op) not in ops: fail(n, "the operators are + - * / ** and & (pieces: + - &)")
             solid = (Piece, Profile)
-            if isinstance(a, solid) != isinstance(b, solid): fail(n, "cannot mix a piece and a number (to repeat a piece, use row(), ring() or copies())")
+            if isinstance(a, solid) != isinstance(b, solid):
+                other = b if isinstance(a, solid) else a
+                fail(n, "cannot mix a piece and " + ("a list; join pieces one by one: a + b + c" if isinstance(other, list) else
+                                                     "text; draw it with extrude(text(...), 1) first" if isinstance(other, str) else
+                                                     "a number (to repeat a piece, use row(), ring() or copies())"))
             if isinstance(a, solid) and type(n.op) not in (ast.Add, ast.Sub, ast.BitAnd):
                 fail(n, "pieces join with + (union), - (subtract) or & (intersect)")
             try:
@@ -1189,6 +1321,8 @@ def run(path, overrides=None):
             except ZeroDivisionError:
                 fail(n, f"division by zero, in {ast.unparse(n)}")
             except Exception as e:
+                if isinstance(a, str) != isinstance(b, str):
+                    fail(n, f"text and a number do not join, in {ast.unparse(n)}; make it one text, or draw two text()s")
                 if not isinstance(a, solid): fail(n, f"cannot work out {ast.unparse(n)}: {e}")
                 join = {ast.Add: 'a join (+)', ast.Sub: 'a subtract (-)', ast.BitAnd: 'an intersect (&)'}
                 fail(n, kernel_message(join.get(type(n.op), 'this join'), e))

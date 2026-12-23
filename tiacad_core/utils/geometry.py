@@ -13,6 +13,23 @@ from .exceptions import InvalidGeometryError
 logger = logging.getLogger(__name__)
 
 
+def exact_bounding_box(shape):
+    """The bounding box of the exact shape, as a cadquery BoundBox.
+
+    cadquery's own `BoundingBox()` reads the mesh once a shape has one (a thickness check, an STL export
+    or hull() makes it), so a side moved by up to 0.04 mm depending on what had run before. Everything
+    that reports or checks where a piece is measures it here.
+    """
+    if not hasattr(shape, 'wrapped'):           # a mock, in tests
+        return shape.BoundingBox()
+    import cadquery as cq
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    box = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape.wrapped, box, False, False)       # no mesh, no added tolerance
+    return cq.BoundBox(box)
+
+
 def get_center(geometry) -> Tuple[float, float, float]:
     """
     Extract center point from CadQuery geometry.
@@ -38,7 +55,7 @@ def get_center(geometry) -> Tuple[float, float, float]:
 
     # Real CadQuery geometry
     try:
-        bbox = geometry.val().BoundingBox()
+        bbox = exact_bounding_box(geometry.val())
 
         # Try to use bbox.center if available
         if hasattr(bbox, 'center'):
@@ -77,7 +94,7 @@ def get_bounding_box(geometry) -> Dict[str, Tuple[float, float, float]]:
         (0.0, 0.0, 0.0)
     """
     try:
-        bbox = geometry.val().BoundingBox()
+        bbox = exact_bounding_box(geometry.val())
         return {
             'min': (bbox.xmin, bbox.ymin, bbox.zmin),
             'max': (bbox.xmax, bbox.ymax, bbox.zmax),

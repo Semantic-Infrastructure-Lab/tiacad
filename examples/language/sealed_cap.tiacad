@@ -1,0 +1,28 @@
+"""A cap for a 40 mm tube, sealed by an O-ring: a plug with a groove, and the ring drawn in place to check the squeeze.
+Units mm."""
+tube_id = 40
+plug_d = 39.6
+plug_h = 14
+cap_d = 48
+cap_t = 4
+ring_t = 3              # thickness of the O-ring
+groove_floor_d = 34.8   # leaves 2.6 for a 3 mm ring: it is squeezed 0.4, about 13%
+groove_w = 4
+
+cap = chamfer(cylinder(d=cap_d, length=cap_t, start=[0, 0, 0]), d=0.8, edges=bottom)
+plug = cylinder(d=plug_d, length=plug_h, start=cap.top.center)
+groove_at = [0, 0, plug.cz - groove_w / 2]
+groove = cylinder(d=plug_d, length=groove_w, start=groove_at) - cylinder(d=groove_floor_d, length=groove_w, start=groove_at)
+stopper = cap + chamfer(plug, d=1, edges=top) - groove
+
+o_ring = torus(major=groove_floor_d / 2 + ring_t / 2, minor=ring_t / 2, center=plug.center)
+tube = cylinder(d=46, length=30, start=cap.top.center) - cylinder(d=tube_id, length=30, start=cap.top.center)
+squeezed = o_ring & tube                                                    # the part of the ring the tube presses in
+
+expect(stopper, bbox=[48, 48, 18], solids=1)
+expect(cylinders_in(stopper, d=34.8, length=4))                             # the groove's floor
+expect(o_ring, bbox=[40.8, 40.8, 3])
+expect(no_overlap(o_ring, stopper))                                         # it sits in the groove without touching the sides
+expect(no_overlap(stopper, tube))
+expect(squeezed, bbox=[40.8, 40.8, 2.04], tol=0.05)
+export(stopper, color="gray")

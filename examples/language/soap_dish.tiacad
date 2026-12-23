@@ -1,0 +1,15 @@
+"""An oval soap dish: one even wall that leans out, open at the top, with drain slots in the floor. Units mm."""
+long = 110             # the oval, at the bottom
+short = 76
+h = 22
+wall = 2.4
+
+block = extrude(ellipse(XY, rx=long / 2, ry=short / 2), h, taper=-8)       # negative: wider toward the top
+dish = shell(block, t=wall, open=[top])
+
+drain = extrude(slot(XY, start=[0, -14], end=[0, 14], d=4), wall)
+drained = dish - row(place(drain, cx=-24), count=5, spacing=12)
+
+expect(drained, bbox=[116.184, 82.184, 22], solids=1, bottom=0, top=22, thickness_min=2)
+expect(drain, bbox=[4, 32, 2.4])
+export(drained, color="white")

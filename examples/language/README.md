@@ -30,6 +30,11 @@ tests. Open the one closest to what you need, then change it.
 | Model | What it is | Shows |
 |---|---|---|
 | [bolt_circle_plate](bolt_circle_plate.tiacad) | Plate with holes on a circle | `ring` |
+| [control_knob](control_knob.tiacad) | Knob for a D-shaped shaft | A slot cut into a side, `ring` for the grip, checking the fit on the shaft |
+| [cable_clip](cable_clip.tiacad) | Snap-in clip with a countersunk screw | `path` with `line` and `arc`, `cone` for the countersink |
+| [pipe_strap](pipe_strap.tiacad) | Two-eared strap | `mirror`, and keeping both halves |
+| [fan_guard](fan_guard.tiacad) | 40 mm fan guard | `turn`, `ngon` nut traps |
+| [soap_dish](soap_dish.tiacad) | Oval dish with drain slots | `ellipse`, a leaning wall with `taper`, `shell` |
 | [pipe_flange](pipe_flange.tiacad) | Flange with a blended hub | `where(a, b)` for a join and for a cut's rim |
 | [guitar_hanger](guitar_hanger.tiacad) | Wall hanger with raised arms | `tilt`, and checking where a tilted part ended up |
 | [toy_brick](toy_brick.tiacad) | Hollow studded brick | `inset` from below, `row`, `&` to trim |
@@ -45,6 +50,8 @@ tests. Open the one closest to what you need, then change it.
 |---|---|---|
 | [bolted_bracket](bolted_bracket.tiacad) | Bolt through a tilted bracket | Marks, `coaxial`, `touching` |
 | [bracket_part](bracket_part.tiacad) | The bracket it uses | A component that marks where to attach |
+| [ball_joint](ball_joint.tiacad) | Ball stud and the cup that holds it | `sphere`, `offset` to make the clearance, checking the pair assembled |
+| [sealed_cap](sealed_cap.tiacad) | Tube cap with an O-ring | `torus`, measuring how far the ring is squeezed |
 | [pcb_assembly](pcb_assembly.tiacad) | Board on standoffs with screws | `use` with sizes, `copies`, checks between all the parts |
 | [m3_standoff](m3_standoff.tiacad), [m3_screw](m3_screw.tiacad) | The hardware it uses | Small parametric components |
 | [sticker_fit_check](sticker_fit_check.tiacad) | Two bins, divider and clip together | Proving designed clearances before printing |
