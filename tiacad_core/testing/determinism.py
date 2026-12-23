@@ -10,6 +10,7 @@ the model that produces it.
 """
 
 import hashlib
+import math
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -191,6 +192,16 @@ def golden_snapshot_dict(snapshot: BuildSnapshot, part_name: str) -> dict:
     }
 
 
+# Another machine's floating point may differ in the last digits (control_knob: 5e-11 of 10062 mm^3 on CI).
+# These are as fine as canonical_mesh_hash's rounding; builds on one machine still have to agree exactly.
+GOLDEN_VOLUME_REL = 1e-9
+GOLDEN_LENGTH_ABS = 1e-6      # mm
+
+
+def _same_size(a, b) -> bool:
+    return bool(a) and len(a) == len(b) and all(math.isclose(x, y, rel_tol=0, abs_tol=GOLDEN_LENGTH_ABS) for x, y in zip(a, b))
+
+
 def check_against_golden(snapshot: BuildSnapshot, part_name: str, golden: dict) -> List[DeterminismViolation]:
     """Compare a fresh build against a reviewed golden_hashes.json entry."""
     violations: List[DeterminismViolation] = []
@@ -198,11 +209,11 @@ def check_against_golden(snapshot: BuildSnapshot, part_name: str, golden: dict) 
         violations.append(DeterminismViolation(
             'golden_part', f"actual={part_name!r} golden={golden.get('part')!r}"
         ))
-    if golden.get('volume') != snapshot.volume:
+    if not math.isclose(golden.get('volume', math.nan), snapshot.volume, rel_tol=GOLDEN_VOLUME_REL):
         violations.append(DeterminismViolation(
             'golden_volume', f"actual={snapshot.volume!r} golden={golden.get('volume')!r}"
         ))
-    if golden.get('bbox') != snapshot.bbox:
+    if not _same_size(golden.get('bbox'), snapshot.bbox):
         violations.append(DeterminismViolation(
             'golden_bbox', f"actual={snapshot.bbox!r} golden={golden.get('bbox')!r}"
         ))

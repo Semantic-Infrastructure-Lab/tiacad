@@ -30,6 +30,7 @@ import pytest
 
 from tiacad_core.testing.contracts import discover_models_with_expect, resolve_contract_part
 from tiacad_core.testing.determinism import (
+    BuildSnapshot,
     build_snapshot,
     check_against_golden,
     check_determinism,
@@ -60,6 +61,17 @@ def test_at_least_one_model_is_checked():
         "found nothing under examples/. Add an expect: block to a model or this "
         "file has nothing to guard."
     )
+
+
+@pytest.mark.parametrize("volume, width, wrong", [
+    (10062.47202795242, 30.0, []),                      # what CI measured against a golden of ...952375
+    (10062.4721, 30.0, ["golden_volume"]),
+    (10062.472027952375, 30.00001, ["golden_bbox"]),
+])
+def test_golden_comparison_allows_only_rounding_noise(volume, width, wrong):
+    golden = {"part": "knob", "volume": 10062.472027952375, "bbox": [30.0, 30.0, 16.0], "canonical_mesh_hash": "a"}
+    built = BuildSnapshot(volume=volume, bbox=[width, 30.0, 16.0], mesh_hash="x", canonical_mesh_hash="a")
+    assert [v.check for v in check_against_golden(built, "knob", golden)] == wrong
 
 
 @pytest.mark.parametrize("path", _discovered_paths(), ids=lambda p: Path(p).name)
