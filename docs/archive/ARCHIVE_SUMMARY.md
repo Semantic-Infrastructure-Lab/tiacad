@@ -86,6 +86,10 @@ This directory contains **historical planning and tracking documents** from TiaC
 - [`PROJECT.md`](PROJECT.md) - project status card frozen at "v3 complete" (July 2026); the README, ROADMAP and `TASKS.md` hold current status.
 - [`SIL_INTEGRATION.md`](SIL_INTEGRATION.md) - how TiaCAD fit the Semantic Infrastructure Lab's principles; the lab framing is no longer used.
 
+### Archived 2026-12-23 (KNOWN_LIMITATIONS rewrite)
+
+- [`YAML_ENGINE_ISSUES.md`](YAML_ENGINE_ISSUES.md) - the old KNOWN_LIMITATIONS.md: 24 numbered entries, mostly fixed YAML bugs. Code comments cite them by number.
+
 ---
 
 ## Why Archive These?
@@ -122,8 +126,6 @@ They're archived because:
 
 ## Archive Statistics
 
-- **Total Files:** 16 markdown documents (8 from the original Nov-Dec 2025
-  archive + 8 archived 2026-07-11)
 - **Date Range:** Nov 2, 2025 - 2026-04-18 (content dates; archiving itself
   happened on 2025-12-01 and 2026-07-11)
 - **Coverage:** v3.0 → v3.1.2 development cycle, plus the Q2-Q3 2026

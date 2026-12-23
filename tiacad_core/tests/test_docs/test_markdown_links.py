@@ -17,6 +17,8 @@ def _active_markdown_files():
     yield ROOT / "README.md"
     yield ROOT / "ROADMAP.md"
     yield ROOT / "BACKLOG.md"
+    yield ROOT / "KNOWN_LIMITATIONS.md"
+    yield from sorted((ROOT / "examples").rglob("README.md"))
 
     for path in sorted(DOCS.rglob("*.md")):
         rel = path.relative_to(ROOT).as_posix()

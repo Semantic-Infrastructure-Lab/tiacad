@@ -82,7 +82,7 @@ def _check_stl_watertight(output_file: Path) -> None:
             if changed:
                 print_info(
                     "Removed degenerate pole-tessellation shard(s); re-exported "
-                    "STL is watertight (KNOWN_LIMITATIONS.md #19)."
+                    "STL is watertight (docs/archive/YAML_ENGINE_ISSUES.md #19)."
                 )
             return
 

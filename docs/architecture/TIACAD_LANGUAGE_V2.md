@@ -455,7 +455,7 @@ been written in version 2; a sweep, a hull and the small guitar-hanger assembly 
 
 Gaps in what the language can say, found after version 2 (edges inside a cut, fillet and slot
 checks, curved sweeps, computed outlines), are in
-[KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md) section 24 and TCAD-53.
+[KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md) and TCAD-53.
 
 ## Related
 

@@ -112,7 +112,7 @@ def _validate_part(args, doc, part_name: str, parse_time: float) -> int:
         if shards_removed:
             print_info(
                 "Stripped degenerate pole-tessellation shard(s) from the mesh "
-                "before analysis (KNOWN_LIMITATIONS.md #19) — the results "
+                "before analysis (docs/archive/YAML_ENGINE_ISSUES.md #19) — the results "
                 "below reflect the repaired geometry."
             )
 

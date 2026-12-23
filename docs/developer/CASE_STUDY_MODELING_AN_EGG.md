@@ -166,7 +166,7 @@ than a clean error, so shipping either would have reintroduced exactly the
 failure mode the rest of this session was fixing. Full detail — including a
 retracted false "OCCT bug" claim from the investigation's own broken
 verification tooling — in
-[KNOWN_LIMITATIONS.md #18](../../KNOWN_LIMITATIONS.md#18-fixed-partially--sketch-dsl-had-no-arcellipsespline-primitive)
+[KNOWN_LIMITATIONS.md #18, now archived](../archive/YAML_ENGINE_ISSUES.md)
 and `tiacad_core/sketch.py`'s `Path2D` docstring. Tracked as `TCAD-DSL-2`.
 
 **Update (same day, TCAD-DSL-2 re-investigation):** both blockers above
