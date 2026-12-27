@@ -2946,9 +2946,9 @@ priority: medium
 effort: 2h
 tags: [printing, spool-holder]
 created: '2026-12-12T21:11:26Z'
-updated: '2026-12-12T22:17:54Z'
+updated: '2026-12-27T20:38:18Z'
 session: platinum-glow-1211
-notes_next: 4
+notes_next: 5
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2956,6 +2956,7 @@ notes_next: 4
 - [#1 2026-12-12T21:11:38Z session:platinum-glow-1211] 2026-12-12 first print (blue slot 4, 0.4 nozzle, 5 wall loops, 15% gyroid, 0.2 layers, no tower; 6h32m, 290.7 g, wall check OK, no brim): 'okay'. 1 lb position (holders 2.5 in apart) fits the 1 kg spool well; 3 lb position (4 in) is 1/8-1/4 in too wide; the big bottom plate curled/lifted a bit off the bed at the edges. Geometry: the two 1 in x 6.5-7 in wheel holders stand one under each flange, so slot spacing = spool width; left slot fixed, right holder in the middle slot (1 lb) or right slot (3 lb); no shim.
 - [#2 2026-12-12T21:11:38Z session:platinum-glow-1211] Plan: (1) set width_3lb to about 3.8125 in (96.8 mm), or the measured 3 lb flange-to-flange width (Scott to measure); (2) fillet the plate's 4 vertical corners (~10 mm) and re-slice with a 6-8 mm brim, PLA door-open rule per PRINTERS.md, clean bed; (3) if it still lifts, cut windows in the empty plate between the slots; (4) measure the real holder's height (stand-ins assume 50 mm) and whether a 6.5 in holder is too loose in the 7 in slot; (5) check the plate sits flat on the floor. Model: examples/spool_holder/spool_holder.tiacad (gcode kept in examples/spool_holder/printing/, not committed).
 - [#3 2026-12-12T22:17:54Z session:platinum-glow-1211] 2026-12-12: spool_holder_base gcode still on the USB stick (already printed); remove it next time the stick is in.
+- [#4 2026-12-27T20:38:18Z session:azure-spectrum-1221] 2026-12-27: spool_holder_base gcode removed from the USB stick; the copy in examples/spool_holder/printing/ is kept.
 
 
 ## TASK-TCAD-56 · A syntax error in a language file is misread as YAML: misleading error with no line (spec section 14 promises file and line)
