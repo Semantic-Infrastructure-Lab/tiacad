@@ -203,3 +203,11 @@ def test_log_replaces_an_unprinted_slice_and_keeps_a_printed_one(tmp_path):
     assert [(r["grams"], r["result"]) for r in print_part.read_log(log)] == [("2", "fits"), ("3", "")]
     with pytest.raises(SystemExit, match="no G-code named"):
         print_part.log_result(log, "b.gcode", "fits")
+
+
+@pytest.mark.parametrize("one_filament, nozzles, bridge", [(True, ["0.8"] * 4, "100%"), (False, ["0.4", "0.4", "0.8", "0.4"], "0.4")])
+def test_a_one_filament_part_bridges_with_full_lines(monkeypatch, one_filament, nozzles, bridge):
+    """0.4 mm bridge lines from the 0.8 nozzle drooped on a real part; OrcaSlicer only forbids 0.8 when a 0.4 tool is declared."""
+    monkeypatch.setattr(slice_orca, "resolve", lambda *_: {})
+    machine, settings, _ = slice_orca.profiles("", 3, "0.8", one_filament=one_filament)
+    assert machine["nozzle_diameter"] == nozzles and settings["bridge_line_width"] == bridge

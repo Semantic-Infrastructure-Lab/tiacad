@@ -54,6 +54,10 @@ How a part prints goes in `MODEL.print.toml` next to the model: material, suppor
 
 Each slice adds a row to `print_log.tsv` next to the model (model commit, settings, time, weight, result). Commit it, and record the result after printing.
 
+**Bridges on the 0.8 nozzle.** A one-colour part gets full 0.8 mm bridge lines. A two-colour part on mixed nozzles still gets 0.4 mm
+ones, because OrcaSlicer refuses a bridge line wider than the smallest nozzle declared; they carry half the plastic and droop, so
+avoid visible bridges there. Over a wide gap, model a break-away comb one layer short of the ceiling with fins about 4 mm apart.
+
 **Read the report before printing.** After every slice `slice_orca.py` prints time, weight, support share and longest bridge line. A large support share means hard-to-remove supports: try another way up first (a small mount went from 24% support to none by printing face down). It refuses a plate, and renames it, in two cases:
 
 - **Placement:** anything printed within 3 mm of the purge line (X 216-256, Y 0) becomes `PURGE_LINE_CLASH_*`.

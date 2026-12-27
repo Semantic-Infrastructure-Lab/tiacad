@@ -61,6 +61,10 @@ WIDE_PROCESS = {
     "internal_solid_infill_line_width": "105%", "top_surface_line_width": "105%",
     "support_line_width": "105%", "bridge_line_width": "0.4",
 }
+# OrcaSlicer refuses a bridge line wider than the smallest nozzle on the machine, used or not, so the mixed setup has to
+# say 0.4: from the 0.8 nozzle that is half the plastic a line needs, and it droops (a mount's back wall, 2026-12-27).
+# A part in one filament has no such limit: every tool is declared as its nozzle.
+ONE_NOZZLE = {"bridge_line_width": "100%"}
 SUPPORTS = {
     "none": {"enable_support": "0"},
     "bed": {"enable_support": "1", "support_on_build_plate_only": "1"},
@@ -100,18 +104,18 @@ def resolve(root, kind, name):
     sys.exit(f"profile not found: {kind}/{name}")
 
 
-def profiles(root, body_slot, body_nozzle, material="PLA", supports="none", process=()):
+def profiles(root, body_slot, body_nozzle, material="PLA", supports="none", process=(), one_filament=False):
     """The resolved machine, process and four filament profiles; `process` is KEY=VALUE items, last one wins."""
     wide = body_nozzle == "0.8"
     machine = resolve(root, "machine", MACHINE)
     if wide:
         for key, narrow, big in (("nozzle_diameter", "0.4", "0.8"), ("max_layer_height", "0.28", "0.56"),
                                  ("min_layer_height", "0.08", "0.16")):
-            machine[key] = [big if slot == body_slot else narrow for slot in SLOTS]
+            machine[key] = [big if one_filament or slot == body_slot else narrow for slot in SLOTS]
     settings = resolve(root, "process", PROCESS)
     settings.update(PROCESS_OVERRIDES, name="TiaCAD part @C5P", **{"from": "User"})
     if wide:
-        settings.update(WIDE_PROCESS)
+        settings.update(WIDE_PROCESS, **(ONE_NOZZLE if one_filament else {}))
     settings.update(SUPPORTS[supports])
     settings.update(item.split("=", 1) for item in process)
     filaments = []
@@ -166,7 +170,7 @@ def slice_part(out, body, inlay=None, *, body_slot=3, inlay_slot=2, body_nozzle=
     for stale in (*out.glob("*plate_1.gcode"), *out.glob("*.gcode.3mf")):   # never check an earlier run's output
         stale.unlink()
     machine, settings, filaments = profiles(profile_root(), body_slot, body_nozzle or SLOTS[body_slot].nozzle,
-                                            material, supports, process)
+                                            material, supports, process, one_filament=inlay is None)
     (out / "machine.json").write_text(json.dumps(machine, indent=1))
     (out / "process.json").write_text(json.dumps(settings, indent=1))
     for number, data in zip(SLOTS, filaments):
