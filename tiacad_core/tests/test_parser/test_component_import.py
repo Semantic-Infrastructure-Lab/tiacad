@@ -492,7 +492,7 @@ class TestResolvePath:
 
     def test_stdlib_uri_routed(self):
         result = ComponentImporter._resolve_path("tiacad://std/hardware/m3_screw", Path("/any"))
-        assert result == str(_STDLIB_DIR / "hardware" / "m3_screw.yaml")
+        assert result == str(_STDLIB_DIR / "hardware" / "m3_screw.tiacad")
 
     def test_github_uri_routed(self, tmp_path):
         # Patch _fetch_github to avoid network
@@ -510,17 +510,16 @@ class TestStdlibImports:
 
     def test_m3_screw_resolves(self):
         path = ComponentImporter._resolve_stdlib("tiacad://std/hardware/m3_screw")
-        assert path == str(_STDLIB_DIR / "hardware" / "m3_screw.yaml")
-        assert Path(path).exists(), "m3_screw.yaml must exist in stdlib"
+        assert path == str(_STDLIB_DIR / "hardware" / "m3_screw.tiacad")
+        assert Path(path).exists(), "m3_screw must exist in stdlib"
 
-    def test_yaml_extension_auto_added(self):
+    def test_extension_auto_added(self):
         path = ComponentImporter._resolve_stdlib("tiacad://std/hardware/m4_screw")
-        assert path.endswith("m4_screw.yaml")
+        assert path.endswith("m4_screw.tiacad")
 
-    def test_yaml_extension_not_doubled(self):
+    def test_the_old_yaml_name_still_resolves(self):
         path = ComponentImporter._resolve_stdlib("tiacad://std/hardware/m5_screw.yaml")
-        assert path.endswith("m5_screw.yaml")
-        assert not path.endswith(".yaml.yaml")
+        assert path.endswith("m5_screw.tiacad")
 
     def test_all_stdlib_components_exist(self):
         expected = ["m3_screw", "m4_screw", "m5_screw", "m6_bolt", "m3_washer", "m3_standoff"]
@@ -556,6 +555,25 @@ parts:
         part_names = doc.parts.list_parts()
         assert any("screw." in n for n in part_names), f"screw.* parts missing from {part_names}"
         assert "plate" in part_names
+
+    def test_a_language_component_takes_parameters_and_flags_its_steps(self, tmp_path):
+        (tmp_path / "peg.tiacad").write_text("h = 10\nbody = cylinder(d=6, length=h, start=[0, 0, 0])\n"
+                                             "bore = drill(body.top, d=3)\npeg = body - bore\nexport(peg)\n")
+        main_yaml = tmp_path / "assembly.yaml"
+        main_yaml.write_text("imports:\n  - {path: ./peg.tiacad, as: tall, parameters: {h: 25}}\n"
+                             "parts:\n  plate: {primitive: box, size: [5, 5, 5]}\n"
+                             "operations:\n  up: {type: transform, input: tall.peg, transforms: [{translate: [0, 0, 5]}]}\n")
+        doc = TiaCADParser.parse_file(str(main_yaml))
+        assert doc.parts.get("up").get_bounds()["max"][2] == pytest.approx(30)
+        assert doc.parts.get("tall.bore").metadata.get("component_internal")
+        assert not doc.parts.get("tall.peg").metadata.get("component_internal")
+
+    def test_a_mistake_in_a_language_component_names_its_line(self, tmp_path):
+        (tmp_path / "peg.tiacad").write_text("body = cylinder(d=6)\nexport(body)\n")
+        main_yaml = tmp_path / "assembly.yaml"
+        main_yaml.write_text("imports:\n  - {path: ./peg.tiacad, as: p}\nparts:\n  a: {primitive: box, size: [5, 5, 5]}\n")
+        with pytest.raises(Exception, match=r"peg\.tiacad:1: cylinder\(\) needs length="):
+            TiaCADParser.parse_file(str(main_yaml))
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,12 @@
+"""M3 flat washer (DIN 125). Centred on the origin. Its marks `start` and `end` are its two faces. Units mm."""
+outer_radius = 3.5
+inner_radius = 1.6      # clears an M3 screw
+thickness = 0.5
+
+disc = cylinder(r=outer_radius, length=thickness)
+hole = drill(disc.top, d=2 * inner_radius)
+washer = disc - hole
+
+expect(washer, bbox=[7, 7, 0.5], solids=1)
+expect(holes_in(washer, d=3.2, through=True, at=[0, 0, 0]))
+export(washer)

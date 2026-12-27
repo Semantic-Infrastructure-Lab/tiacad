@@ -17,10 +17,16 @@ hub = cylinder(d=10, length=t, start=[0, 0, 0])
 web = (bars + hub) & cylinder(d=opening_d + 1, length=t, start=[0, 0, 0])      # trimmed just inside the frame
 
 screws = [[-16, -16, 0], [16, -16, 0], [-16, 16, 0], [16, 16, 0]]
-nut = extrude(ngon(XY, sides=6, d=nut_flats * 1.1547), nut_t)                  # across flats to across corners
-traps = copies(nut, offsets=screws)
+trap = extrude(ngon(XY, sides=6, d=nut_flats * 1.1547), nut_t)                 # across flats to across corners
+traps = copies(trap, offsets=screws)
 guard = ring_shape + web - drill(frame.top, d=screw_d, at=screws) - traps
 
 expect(guard, bbox=[40, 40, 4], solids=1)
 expect(holes_in(guard, d=3.4, at=[[-16, -16, 0], [16, -16, 0], [-16, 16, 0], [16, 16, 0]]))
+# A real nut and screw from the standard library, in one corner
+nut = place(use("std/hardware/m3_nut.tiacad").nut, end=[-16, -16, 2.5])
+screw = place(use("std/hardware/m3_screw.tiacad", length=10).screw, seat=[-16, -16, 4])
+expect(no_overlap(nut, guard))
+expect(no_overlap(screw, guard))
+expect(coaxial(screw, nut))
 export(guard, color="black")

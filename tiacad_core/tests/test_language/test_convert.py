@@ -211,7 +211,7 @@ def test_coverage_of_the_shipped_models_does_not_fall():
             done += 1
         except Exception:       # unsupported, or one of the deliberately broken files
             pass
-    assert done >= 95
+    assert done >= 82       # falls only when a YAML model is replaced by its language form
 
 
 @pytest.mark.parametrize("body, construct", [

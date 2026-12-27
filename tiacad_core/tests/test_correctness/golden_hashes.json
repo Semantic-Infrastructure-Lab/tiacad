@@ -456,10 +456,10 @@
       6.0,
       10.0
     ],
-    "canonical_mesh_hash": "45993b55f7815063cad61e4d109da33b8e3948af49eacb19718a9b5d10ab4c53",
-    "mesh_hash": "e2b431e53aaa938df3394ebc4339cb91c7290c8051bdcf87db24d93e32280ad0",
+    "canonical_mesh_hash": "38d36d812b62b3cc7122d2a3d6319059f54af1d3942893cb2825d2d01a159125",
+    "mesh_hash": "a4b50922db61dc32a331ba17cc72fa8d2d98ea3cda128191fa4f1930165f4c14",
     "part": "standoff_fl",
-    "volume": 202.31856689118257
+    "volume": 202.3185668911825
   },
   "examples/pipe_sweep_simple.yaml": {
     "bbox": [
@@ -1116,8 +1116,8 @@
       6.0,
       10.0
     ],
-    "canonical_mesh_hash": "c42baac9b63528fd4dab2ddfefeb684e671b9a2a624dfabeeeac5757149ec4ba",
-    "mesh_hash": "9fde0e3a0024e84fa5f15a27173286816b7dd344fe1fe27fdafbd8c881239c21",
+    "canonical_mesh_hash": "3420c5af4d9f24f3fbba1a3f27e72e7891645b52708603b3d7a87b958a5bacd1",
+    "mesh_hash": "45b05de58f26d0723ef6cb00d18ac411d334b89e56d4f6e3e5cba76420d3a3e6",
     "part": "standoff_pos",
     "volume": 202.31856689118263
   }

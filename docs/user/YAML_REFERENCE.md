@@ -149,7 +149,7 @@ imports:
     as: bracket
 ```
 
-These resolve to `tiacad_core/stdlib/hardware/*.yaml` — no install needed.
+These resolve to `tiacad_core/stdlib/hardware/*.tiacad` — no install needed.
 
 ### GitHub (Remote, Cached)
 

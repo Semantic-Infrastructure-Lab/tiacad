@@ -1,0 +1,13 @@
+"""M3 hex nut (ISO 4032): 5.5 across the flats, 2.4 thick, plain bore. Sits on z = 0.
+Its marks `start` and `end` are the ends of the bore. Units mm."""
+diameter = 6.35    # across the corners: 5.5 across the flats / cos(30)
+thickness = 2.4
+bore_radius = 1.5
+
+hex_body = extrude(ngon(XY, sides=6, d=diameter), thickness)
+bore = drill(hex_body.top, d=2 * bore_radius)
+nut = mark(hex_body - bore, start=hex_body.bottom.center, end=hex_body.top.center)
+
+expect(nut, bbox=[6.35, 5.5, 2.4], bottom=0, solids=1)
+expect(holes_in(nut, d=3, through=True, at=[0, 0, 0], along=top))
+export(nut)

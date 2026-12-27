@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - 2026-12-26 (the standard library in the language; nuts with a hole through them)
+
+`use("std/hardware/m3_screw.tiacad", length=12).screw` reads the bundled screws, nuts, washer, standoff and bracket
+([list](tiacad_core/stdlib/README.md)). YAML models still import them as `tiacad://std/...`, and may now import any language file.
+**Fixed:** the bore of all four nuts stopped halfway through. `examples/components/` is removed; its files were copies.
+
 ### Fixed (BREAKING for language files) - 2026-12-23 (positions on a side; results that were silently wrong)
 
 `polygon`, `path`, `slot`, `ngon` and `ellipse` on a side (`plate.back`) measured from the middle of the face, mirrored on three of

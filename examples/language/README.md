@@ -33,7 +33,7 @@ tests. Open the one closest to what you need, then change it.
 | [control_knob](control_knob.tiacad) | Knob for a D-shaped shaft | A slot cut into a side, `ring` for the grip, checking the fit on the shaft |
 | [cable_clip](cable_clip.tiacad) | Snap-in clip with a countersunk screw | `path` with `line` and `arc`, `cone` for the countersink |
 | [pipe_strap](pipe_strap.tiacad) | Two-eared strap | `mirror`, and keeping both halves |
-| [fan_guard](fan_guard.tiacad) | 40 mm fan guard | `turn`, `ngon` nut traps |
+| [fan_guard](fan_guard.tiacad) | 40 mm fan guard | `turn`, `ngon` nut traps, checking them with a nut and screw from the [standard library](../../tiacad_core/stdlib/README.md) |
 | [soap_dish](soap_dish.tiacad) | Oval dish with drain slots | `ellipse`, a leaning wall with `taper`, `shell` |
 | [pipe_flange](pipe_flange.tiacad) | Flange with a blended hub | `where(a, b)` for a join and for a cut's rim |
 | [guitar_hanger](guitar_hanger.tiacad) | Wall hanger with raised arms | `tilt`, and checking where a tilted part ended up |

@@ -31,8 +31,10 @@ GitHub import details:
   - Cache is permanent; delete ~/.tiacad/cache/github/ to force refresh
 
 Standard library details:
-  - tiacad://std/hardware/m3_screw → tiacad_core/stdlib/hardware/m3_screw.yaml
-  - Available: m3_screw, m4_screw, m5_screw, m6_bolt, m3_washer, m3_standoff
+  - tiacad://std/hardware/m3_screw → tiacad_core/stdlib/hardware/m3_screw.tiacad
+  - Written in the TiaCAD language; what is there: tiacad_core/stdlib/README.md
+
+An imported file may be YAML or the TiaCAD language, told apart by its content.
 """
 
 import logging
@@ -165,7 +167,7 @@ class ComponentImporter:
         Resolve tiacad://std/<subpath> to an absolute path in the bundled stdlib.
 
         Example:
-            tiacad://std/hardware/m3_screw  →  .../tiacad_core/stdlib/hardware/m3_screw.yaml
+            tiacad://std/hardware/m3_screw  →  .../tiacad_core/stdlib/hardware/m3_screw.tiacad
         """
         # Strip scheme prefix
         subpath = uri[len("tiacad://std/"):]
@@ -174,15 +176,14 @@ class ComponentImporter:
                 f"Invalid stdlib URI '{uri}': path is empty after 'tiacad://std/'"
             )
 
-        # Add .yaml if not already present
-        if not subpath.endswith(".yaml"):
-            subpath += ".yaml"
+        # The library is written in the language; .yaml is accepted because its files used to be YAML
+        subpath = subpath.removesuffix(".yaml").removesuffix(".tiacad") + ".tiacad"
 
         abs_path = _STDLIB_DIR / subpath
         if not abs_path.exists():
             # List available components in the same directory to help the user
             parent = abs_path.parent
-            available = sorted(p.stem for p in parent.glob("*.yaml")) if parent.exists() else []
+            available = sorted(p.stem for p in parent.glob("*.tiacad")) if parent.exists() else []
             hint = f" Available in {parent.name}/: {', '.join(available)}" if available else ""
             raise ComponentImportError(
                 f"Standard library component not found: '{uri}'.{hint}",
@@ -279,6 +280,15 @@ class ComponentImporter:
                 path=abs_path
             )
 
+        from ..loader import LANGUAGE, detect_format
+        if detect_format(yaml_string) == LANGUAGE:
+            from ..language import build_document
+            try:
+                model = build_document(abs_path, param_overrides)
+            except TiaCADParserError as e:
+                raise ComponentImportError(f"Failed to read component '{abs_path}': {e}", path=abs_path) from e
+            return ComponentImporter._namespaced(model.parts, namespace, model.consumed_part_names())
+
         try:
             yaml_data, line_tracker = parse_yaml_with_lines(yaml_string, filename=abs_path)
         except (yaml.YAMLError, ValueError) as e:
@@ -318,20 +328,20 @@ class ComponentImporter:
         # flag them so renderers draw only what the component finished with.
         from .operation_inputs import consumed_part_names
 
-        part_names = doc.parts.list_parts()
-        internal = consumed_part_names(doc.operations, part_names)
+        internal = consumed_part_names(doc.operations, doc.parts.list_parts())
+        logger.info(f"Imported {len(doc.parts)} parts from '{abs_path}' as namespace '{namespace}'")
+        return ComponentImporter._namespaced(doc.parts, namespace, internal)
 
+    @staticmethod
+    def _namespaced(parts: PartRegistry, namespace: str, internal) -> PartRegistry:
+        """`parts` as {namespace}.{name}, with the ones the component used up itself flagged."""
         namespaced = PartRegistry()
-        for part_name in part_names:
-            part = doc.parts.get(part_name)
+        for part_name in parts.list_parts():
+            part = parts.get(part_name)
             namespaced_part = part.clone(f"{namespace}.{part_name}")
             if part_name in internal:
                 namespaced_part.metadata['component_internal'] = True
             namespaced.add(namespaced_part)
-
-        logger.info(
-            f"Imported {len(namespaced)} parts from '{abs_path}' as namespace '{namespace}'"
-        )
         return namespaced
 
     @staticmethod

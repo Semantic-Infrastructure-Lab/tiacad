@@ -123,6 +123,9 @@ tight = use("./stub.tiacad", clr=0.2).stub         # one component, built three 
 loose = place(use("./stub.tiacad", clr=0.6).stub, left=tight.right + 5)
 ```
 
+Screws, nuts, a washer and a standoff come with TiaCAD: `use("std/hardware/m3_screw.tiacad", length=12).screw`. Place one where it goes and
+check that it fits ([the list](../../tiacad_core/stdlib/README.md)).
+
 Numbers that two parts must agree on belong in one shared file, so changing one cannot leave the other behind.
 
 ## When something is wrong

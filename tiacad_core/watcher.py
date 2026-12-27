@@ -20,6 +20,7 @@ from typing import Callable, Optional, Set
 
 import yaml
 
+from .language.evaluator import used_file
 from .loader import LANGUAGE, detect_format
 from .parser.component_importer import ComponentImporter
 
@@ -105,7 +106,7 @@ class FileWatcher:
             text = resolved.read_text(encoding="utf-8")
             if detect_format(text) == LANGUAGE:
                 for used in _USE.findall(text):
-                    walk(resolved.parent / used)
+                    walk(Path(used_file(used, str(resolved))))
                 return
 
             try:

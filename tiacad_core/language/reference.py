@@ -54,7 +54,7 @@ ENTRIES: Dict[str, Entry] = {
         "export(piece, ..., color=, material=, may_overlap=)"),
     "use": Entry(FILE, "Reads another model and gives its public names. Its top-level numbers and text can be set.",
         'dims = use("./dims.tiacad", wall=2)\nlid = box(width=dims.outer_w, depth=30, height=dims.wall)', {},
-        ["The path is relative to this file.", "Names starting with `_` are private to their file.",
+        ["The path is relative to this file. `std/...` is the library that ships with TiaCAD: `use(\"std/hardware/m3_nut.tiacad\").nut` (screws, nuts, a washer, a standoff).", "Names starting with `_` are private to their file.",
          "Use the same file several times with different numbers to get several sizes of one part."],
         'use("./file.tiacad", name=value, ...)'),
     # ---- solids ----

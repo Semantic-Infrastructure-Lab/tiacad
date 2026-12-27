@@ -35,6 +35,7 @@ language** (`.tiacad`); the older YAML format still loads and its docs are group
 | [TUTORIAL](user/TUTORIAL.md) | You want to be walked through a part |
 | [LANGUAGE_REFERENCE](user/LANGUAGE_REFERENCE.md) | Looking up a function, keyword or check (generated; the same text as `./tiacad help`) |
 | [TIACAD_LANGUAGE_SPEC](architecture/TIACAD_LANGUAGE_SPEC.md) | You need the exact rules behind a word (sections 1-15) |
+| [Standard library](../tiacad_core/stdlib/README.md) | You need a screw, nut, washer or standoff to check a fit |
 | [GLOSSARY](user/GLOSSARY.md) | A term in these docs is unclear |
 | [MODEL_VALIDATION](developer/MODEL_VALIDATION.md) | Proving a model is right, not only that it builds |
 | [PRINTERS](developer/PRINTERS.md) | Slicing and printing (Creator 5 Pro, CR-6 SE), print results |

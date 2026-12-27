@@ -52,7 +52,7 @@ dims = use("./dims.tiacad", wall=2)
 lid = box(width=dims.outer_w, depth=30, height=dims.wall)
 ```
 
-- The path is relative to this file.
+- The path is relative to this file. `std/...` is the library that ships with TiaCAD: `use("std/hardware/m3_nut.tiacad").nut` (screws, nuts, a washer, a standoff).
 - Names starting with `_` are private to their file.
 - Use the same file several times with different numbers to get several sizes of one part.
 
@@ -337,7 +337,7 @@ foot = cylinder(d=8, length=3, along=bottom, start=[8, 8, 0])
 stand = plate + copies(foot, offsets=[[0, 0, 0], [64, 0, 0], [32, 44, 0]])
 ```
 
-In use: [fan_guard](../../examples/language/fan_guard.tiacad), [pcb_assembly](../../examples/language/pcb_assembly.tiacad), [guitar_hanger](../../examples/language/guitar_hanger.tiacad)
+In use: [pcb_assembly](../../examples/language/pcb_assembly.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad), [guitar_hanger](../../examples/language/guitar_hanger.tiacad)
 
 ## Features
 
@@ -376,7 +376,7 @@ soft = fillet(plate, r=5, edges=vertical)
 - Too large a radius is an error that says what fits.
 - Round the big radii first, and before cutting small features.
 
-In use: [fan_guard](../../examples/language/fan_guard.tiacad), [mounting_plate](../../examples/language/mounting_plate.tiacad), [shelf_bracket](../../examples/language/shelf_bracket.tiacad)
+In use: [mounting_plate](../../examples/language/mounting_plate.tiacad), [shelf_bracket](../../examples/language/shelf_bracket.tiacad), [pipe_strap](../../examples/language/pipe_strap.tiacad)
 
 ### `chamfer(piece, d=, edges=all)`
 
@@ -649,7 +649,7 @@ rib = extrude(rect(plate.top, width=60, cx=plate.cx, depth=2, cy=plate.cy), 12)
 
 - Subtract a negative one for a pocket or engraving; add a positive one for a boss or raised text.
 
-In use: [text_on_faces](../../examples/language/text_on_faces.tiacad), [soap_dish](../../examples/language/soap_dish.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad)
+In use: [text_on_faces](../../examples/language/text_on_faces.tiacad), [soap_dish](../../examples/language/soap_dish.tiacad), [shelf_bracket](../../examples/language/shelf_bracket.tiacad)
 
 ### `revolve(profile, axis=Z, angle=360, about=[0, 0, 0])`
 
@@ -779,7 +779,7 @@ shaft = cylinder(d=8, length=30, start=[40, 30, 0])
 expect(coaxial(boss, shaft))
 ```
 
-In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad)
+In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad)
 
 ### `holes_in(piece, d=, count=, at=, through=, depth=, along=, open=, tol=0.1)`
 
@@ -800,7 +800,7 @@ drilled = plate - drill(plate.top, d=4.5, at=[[8, 8, 6], [72, 8, 6]])
 expect(holes_in(drilled, d=4.5, through=True, at=[[8, 8, 0], [72, 8, 0]]))
 ```
 
-In use: [m3_standoff](../../examples/language/m3_standoff.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad), [mounting_plate](../../examples/language/mounting_plate.tiacad)
+In use: [m3_standoff](../../examples/language/m3_standoff.tiacad), [mounting_plate](../../examples/language/mounting_plate.tiacad), [shelf_bracket](../../examples/language/shelf_bracket.tiacad)
 
 ### `cylinders_in(piece, d=, count=, length=, at=, along=, tol=0.1)`
 

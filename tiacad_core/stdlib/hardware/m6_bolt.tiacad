@@ -1,0 +1,16 @@
+"""M6 bolt (DIN 931), its hexagonal head simplified to a round one. Plain shaft, no thread. Centred on its shaft, head up.
+`bolt` is the whole bolt; attach it by its marks `seat` (under the head) and `start` (the tip). Units mm."""
+length = 30          # of the shaft, without the head
+head_height = 4.0    # DIN 931
+head_radius = 5.5
+shaft_radius = 3.0
+
+shaft = cylinder(r=shaft_radius, length=length)
+head = cylinder(r=head_radius, length=head_height)
+position_head = place(head, bottom=shaft.top)
+bolt = mark(shaft + position_head, seat=shaft.top.center)
+
+expect(bolt, bbox=[11, 11, 34], bottom=-15, solids=1)
+expect(cylinders_in(bolt, d=6, length=30))
+expect(coaxial(bolt, head))
+export(bolt)

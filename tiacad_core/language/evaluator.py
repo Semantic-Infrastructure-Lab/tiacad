@@ -1231,6 +1231,19 @@ def _input_names(node):
     return names
 
 
+STD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'stdlib')
+
+
+def used_file(spec, path):
+    """The file use(spec) reads in the model at `path`: std/... is the library that ships with TiaCAD."""
+    return os.path.join(STD, *spec.split('/')[1:]) if spec.startswith('std/') else os.path.join(os.path.dirname(path), spec)
+
+
+def _library():
+    return sorted('std/' + os.path.relpath(os.path.join(d, f), STD).replace(os.sep, '/')
+                  for d, _, files in os.walk(STD) for f in files if f.endswith('.tiacad'))
+
+
 def run(path, overrides=None):
     overrides = dict(overrides or {})
     src = UNIT_RE.sub(r'(\1*_unit_\2)', open(path).read())   # 2.91in -> (2.91*_unit_in)
@@ -1337,7 +1350,10 @@ def run(path, overrides=None):
             if name == 'use':
                 if len(args) != 1 or not isinstance(args[0], str):
                     fail(n, 'use() takes one file name and that model\'s parameters: use("./part.tiacad", size=5)')
-                target = os.path.join(os.path.dirname(path), args[0])
+                target = used_file(args[0], path)
+                if not os.path.isfile(target) and args[0].startswith('std/'):
+                    near = difflib.get_close_matches(args[0], _library(), 1)
+                    fail(n, f"use(): the library has no {args[0]!r}" + (f"; did you mean {near[0]!r}?" if near else f"; it has {', '.join(_library())}"))
                 if not os.path.isfile(target):
                     fail(n, f"use(): no file {args[0]!r} next to this model (looked for {target})")
                 sub_env, _ = run(target, kw)

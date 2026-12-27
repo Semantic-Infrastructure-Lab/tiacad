@@ -1,0 +1,14 @@
+"""A plain L bracket without holes: a base centred on the origin and a flange standing on its back edge. Units mm."""
+width = 50              # left to right
+base_depth = 30         # front to back
+flange_height = 40      # above the base
+thickness = 5
+
+base = box(width=width, depth=base_depth, height=thickness)
+flange = box(width=width, depth=thickness, height=flange_height)
+position_flange = place(flange, back=base.back, bottom=base.top)
+bracket = base + position_flange
+
+expect(bracket, bbox=[50, 30, 45], back=15, bottom=-2.5, solids=1)
+expect(touching(position_flange, base))
+export(bracket)

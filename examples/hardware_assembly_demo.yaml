@@ -18,30 +18,30 @@ metadata:
   author: TIA
 
 imports:
-  - path: ./components/m3_screw.yaml
+  - path: tiacad://std/hardware/m3_screw
     as: m3
     parameters:
       length: 8
 
-  - path: ./components/m4_screw.yaml
+  - path: tiacad://std/hardware/m4_screw
     as: m4
     parameters:
       length: 16
 
-  - path: ./components/m5_screw.yaml
+  - path: tiacad://std/hardware/m5_screw
     as: m5
     parameters:
       length: 20
 
-  - path: ./components/m6_bolt.yaml
+  - path: tiacad://std/hardware/m6_bolt
     as: m6
     parameters:
       length: 25
 
-  - path: ./components/m3_washer.yaml
+  - path: tiacad://std/hardware/m3_washer
     as: washer
 
-  - path: ./components/m3_standoff.yaml
+  - path: tiacad://std/hardware/m3_standoff
     as: standoff
     parameters:
       height: 8

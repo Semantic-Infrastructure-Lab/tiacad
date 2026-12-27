@@ -1,0 +1,16 @@
+"""M4 pan head screw (DIN 7985). Plain shaft, no thread. Centred on its shaft, head up.
+`screw` is the whole screw; attach it by its marks `seat` (under the head) and `start` (the tip). Units mm."""
+length = 16          # of the shaft, without the head
+head_height = 3.1    # DIN 7985
+head_radius = 4.0
+shaft_radius = 2.0
+
+shaft = cylinder(r=shaft_radius, length=length)
+head = cylinder(r=head_radius, length=head_height)
+position_head = place(head, bottom=shaft.top)
+screw = mark(shaft + position_head, seat=shaft.top.center)
+
+expect(screw, bbox=[8, 8, 19.1], bottom=-8, solids=1)
+expect(cylinders_in(screw, d=4, length=16))
+expect(coaxial(screw, head))
+export(screw)

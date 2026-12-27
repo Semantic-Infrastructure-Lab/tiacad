@@ -19,6 +19,7 @@ Two tiers:
 import pytest
 from pathlib import Path
 
+from tiacad_core.loader import load_model
 from tiacad_core.parser.tiacad_parser import TiaCADParser
 from tiacad_core.testing.dimensions import get_dimensions
 
@@ -150,7 +151,7 @@ class TestComponentImportDemo:
     component_import_demo.yaml: wall panel assembly using imported components.
 
     Imports:
-      - mounting_bracket.yaml as 'bracket' (width=60, base_depth=35, flange_height=50, thickness=5)
+      - mounting_bracket as 'bracket' (width=60, base_depth=35, flange_height=50, thickness=5)
       - m3_screw.yaml as 'screw_short' (length=12) and 'screw_long' (length=25)
 
     Local parts:
@@ -249,7 +250,7 @@ class TestComponentImportDemo:
 
 
 # ---------------------------------------------------------------------------
-# Tier 2: hardware_assembly_demo — 29-part assembly geometric contracts
+# Tier 2: hardware_assembly_demo — 33-part assembly geometric contracts
 # ---------------------------------------------------------------------------
 
 # Ground truth from `tiacad check examples/hardware_assembly_demo.yaml` 2026-03-16
@@ -258,11 +259,11 @@ class TestComponentImportDemo:
 # plate: box with width=100, height=4 (thin), depth=80 → X=100, Y=80, Z=4
 # Part count was 25 as of 2026-03-16; the Tier 4 assembly pass (2026-07-11,
 # VALIDATION_STRENGTHENING.md section 3) added 4 `m{3,4,5,6}_head_pos`
-# operations (KNOWN_LIMITATIONS.md #11), bringing it to 29.
+# operations (KNOWN_LIMITATIONS.md #11), bringing it to 29; the library now also offers each fastener whole, which makes 33.
 
 class TestHardwareAssemblyDemo:
     """
-    hardware_assembly_demo.yaml: 29-part assembly using 6 imported components.
+    hardware_assembly_demo.yaml: 33-part assembly using 6 imported components.
 
     Imported: m3_screw (shaft r=1.5, length=8), m4_screw (shaft r=2.0, length=16),
               m5_screw (shaft r=2.5, length=20), m6_bolt (shaft r=3.0, length=25),
@@ -352,8 +353,8 @@ class TestHardwareAssemblyDemo:
         assert standoff_vol < body_vol, "bore must remove material from standoff"
         assert standoff_vol > 0
 
-    def test_all_29_parts_present(self):
-        """All 29 parts build without error.
+    def test_all_33_parts_present(self):
+        """All 33 parts build without error.
 
         Was 25 until the Tier 4 assembly pass (VALIDATION_STRENGTHENING.md
         section 3) added `m{3,4,5,6}_head_pos` operations so each screw/bolt
@@ -361,7 +362,7 @@ class TestHardwareAssemblyDemo:
         KNOWN_LIMITATIONS.md #11.
         """
         doc = self._parse()
-        assert len(doc.parts.list_parts()) == 29
+        assert len(doc.parts.list_parts()) == 33      # 29, and each fastener as one whole piece
 
 
 # ---------------------------------------------------------------------------
@@ -369,12 +370,12 @@ class TestHardwareAssemblyDemo:
 # ---------------------------------------------------------------------------
 
 import math as _math
-_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m3_nut.yaml"
+_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m3_nut.tiacad"
 
 
 class TestM3NutContracts:
     """
-    tiacad_core/stdlib/hardware/m3_nut.yaml: ISO 4032 M3 hex nut.
+    tiacad_core/stdlib/hardware/m3_nut.tiacad: ISO 4032 M3 hex nut.
 
     Parameters (defaults): diameter=6.35, thickness=2.4, bore_radius=1.5
     Expected geometry:
@@ -384,7 +385,7 @@ class TestM3NutContracts:
     """
 
     def _parse(self):
-        return TiaCADParser.parse_file(str(_NUT_STDLIB))
+        return load_model(str(_NUT_STDLIB))
 
     def test_hex_body_builds(self):
         doc = self._parse()
@@ -427,19 +428,19 @@ class TestM3NutContracts:
 # Tier 2: m4_nut stdlib component
 # ---------------------------------------------------------------------------
 
-_M4_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m4_nut.yaml"
+_M4_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m4_nut.tiacad"
 
 
 class TestM4NutContracts:
     """
-    tiacad_core/stdlib/hardware/m4_nut.yaml: ISO 4032 M4 hex nut.
+    tiacad_core/stdlib/hardware/m4_nut.tiacad: ISO 4032 M4 hex nut.
 
     Parameters (defaults): diameter=8.08, thickness=3.2, bore_radius=2.0
     AF=7mm → circumscribed=7/cos(30°)≈8.08mm
     """
 
     def _parse(self):
-        return TiaCADParser.parse_file(str(_M4_NUT_STDLIB))
+        return load_model(str(_M4_NUT_STDLIB))
 
     def test_hex_body_builds(self):
         doc = self._parse()
@@ -478,19 +479,19 @@ class TestM4NutContracts:
 # Tier 2: m5_nut stdlib component
 # ---------------------------------------------------------------------------
 
-_M5_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m5_nut.yaml"
+_M5_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m5_nut.tiacad"
 
 
 class TestM5NutContracts:
     """
-    tiacad_core/stdlib/hardware/m5_nut.yaml: ISO 4032 M5 hex nut.
+    tiacad_core/stdlib/hardware/m5_nut.tiacad: ISO 4032 M5 hex nut.
 
     Parameters (defaults): diameter=9.24, thickness=4.7, bore_radius=2.5
     AF=8mm → circumscribed=8/cos(30°)≈9.24mm
     """
 
     def _parse(self):
-        return TiaCADParser.parse_file(str(_M5_NUT_STDLIB))
+        return load_model(str(_M5_NUT_STDLIB))
 
     def test_hex_body_builds(self):
         doc = self._parse()
@@ -529,19 +530,19 @@ class TestM5NutContracts:
 # Tier 2: m6_nut stdlib component
 # ---------------------------------------------------------------------------
 
-_M6_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m6_nut.yaml"
+_M6_NUT_STDLIB = Path(__file__).parents[3] / "tiacad_core" / "stdlib" / "hardware" / "m6_nut.tiacad"
 
 
 class TestM6NutContracts:
     """
-    tiacad_core/stdlib/hardware/m6_nut.yaml: ISO 4032 M6 hex nut.
+    tiacad_core/stdlib/hardware/m6_nut.tiacad: ISO 4032 M6 hex nut.
 
     Parameters (defaults): diameter=11.55, thickness=5.2, bore_radius=3.0
     AF=10mm → circumscribed=10/cos(30°)≈11.55mm
     """
 
     def _parse(self):
-        return TiaCADParser.parse_file(str(_M6_NUT_STDLIB))
+        return load_model(str(_M6_NUT_STDLIB))
 
     def test_hex_body_builds(self):
         doc = self._parse()

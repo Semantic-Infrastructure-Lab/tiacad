@@ -126,6 +126,11 @@ checks. Acceptance now includes the converted file's contracts, not only its sol
 | Same solids, but a default check fails: `text_simple`, `trust/linear_pattern` | 2 | Several solids: add `expect(p, solids=5)` |
 | Wrong in the YAML: `lego_brick_2x1`, `lego_brick_3x1`, `validation/T3_lego_2x1` (sealed voids), `pipe_sweep` (no volume) | 4 | TCAD-37: replace, do not convert |
 
+**2026-12-26: 73 of the 104 YAML models left that build are accepted, none mismatched.** The standard library is written in the language (11 files; `examples/components/` held copies of 7 and is deleted).
+`use("std/hardware/m3_screw.tiacad")` reads it, and so do YAML models that import `tiacad://std/...`: the YAML importer accepts
+language files, so a component can move before the models that use it. Every finished piece keeps its name and shape except the nuts,
+whose bore stopped halfway through; the screws, the bolt and the bracket also gained one whole piece (`screw`, `bolt`, `bracket`).
+
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 
 14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. `expect(p, volume=, volume_tol=)`

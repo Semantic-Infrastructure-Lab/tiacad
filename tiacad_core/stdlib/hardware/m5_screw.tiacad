@@ -1,0 +1,16 @@
+"""M5 pan head screw (DIN 7985). Plain shaft, no thread. Centred on its shaft, head up.
+`screw` is the whole screw; attach it by its marks `seat` (under the head) and `start` (the tip). Units mm."""
+length = 20          # of the shaft, without the head
+head_height = 3.7    # DIN 7985
+head_radius = 5.0
+shaft_radius = 2.5
+
+shaft = cylinder(r=shaft_radius, length=length)
+head = cylinder(r=head_radius, length=head_height)
+position_head = place(head, bottom=shaft.top)
+screw = mark(shaft + position_head, seat=shaft.top.center)
+
+expect(screw, bbox=[10, 10, 23.7], bottom=-10, solids=1)
+expect(cylinders_in(screw, d=5, length=20))
+expect(coaxial(screw, head))
+export(screw)

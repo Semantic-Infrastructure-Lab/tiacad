@@ -18,19 +18,19 @@ metadata:
 
 # Import reusable components with parameter customization
 imports:
-  - path: ./components/mounting_bracket.yaml
+  - path: tiacad://std/hardware/mounting_bracket
     as: bracket
     parameters:
       width: 60
       base_depth: 35
       flange_height: 50
 
-  - path: ./components/m3_screw.yaml
+  - path: tiacad://std/hardware/m3_screw
     as: screw_short
     parameters:
       length: 12
 
-  - path: ./components/m3_screw.yaml
+  - path: tiacad://std/hardware/m3_screw
     as: screw_long
     parameters:
       length: 25

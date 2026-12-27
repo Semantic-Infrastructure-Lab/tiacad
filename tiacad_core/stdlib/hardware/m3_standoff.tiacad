@@ -1,0 +1,13 @@
+"""M3 standoff, its hexagonal body simplified to a cylinder; the bore is plain, no thread. Centred on the origin.
+Attach to it by its marks `foot` and `seat`, the middles of its two ends. Units mm."""
+height = 10
+outer_radius = 3.0
+bore_radius = 1.6
+
+body = cylinder(r=outer_radius, length=height)
+bore = drill(body.top, d=2 * bore_radius)
+standoff = mark(body - bore, foot=body.bottom.center, seat=body.top.center)
+
+expect(standoff, bbox=[6, 6, 10], solids=1)
+expect(holes_in(standoff, d=3.2, through=True, at=[0, 0, 0]))
+export(standoff)
