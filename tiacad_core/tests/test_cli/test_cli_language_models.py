@@ -84,3 +84,34 @@ def test_watch_rebuilds_checks_and_follows_used_files(tmp_path):
     watcher.stop()
     thread.join(10)
     assert "expected=10" in results[-1].error
+
+
+@pytest.mark.parametrize("fragment", ["", "w", "w = 1\nblock = bo", "imports:", "imports:\n  - {path: tiacad://std/hardware/m3_scr, as: s}"])
+@pytest.mark.parametrize("which", ["m.tiacad", "part.tiacad"])
+def test_watch_survives_a_file_read_halfway_through_a_save(tmp_path, which, fragment):
+    """CI caught it: the used file read as "w", the watch thread died, and later saves were ignored."""
+    (tmp_path / "part.tiacad").write_text("block = box(width=9, depth=5, height=5)\nexport(block)\n")
+    (tmp_path / "m.tiacad").write_text('block = use("./part.tiacad").block\nexport(block)\n')
+    results = []
+    watcher = FileWatcher(tmp_path / "m.tiacad", results.append)
+
+    class Observer:
+        def unschedule_all(self): pass
+        def schedule(self, *a, **k): pass
+    whole = {p: p.read_text() for p in tmp_path.glob("*.tiacad")}
+    watcher._refresh_watch_roots(Observer(), None)
+    assert watcher._watched_files == set(whole)
+    (tmp_path / which).write_text(fragment)
+    watcher._rebuild()
+    watcher._refresh_watch_roots(Observer(), None)
+    assert len(results) == 1 and tmp_path / which in watcher._watched_files
+    (tmp_path / which).write_text(whole[tmp_path / which])
+    watcher._rebuild()
+    watcher._refresh_watch_roots(Observer(), None)
+    assert results[-1].ok and watcher._watched_files == set(whole)
+
+
+def test_watch_reports_a_file_that_is_missing_for_a_moment(tmp_path):
+    results = []
+    FileWatcher(tmp_path / "gone.tiacad", results.append)._rebuild()
+    assert "gone.tiacad" in results[0].error

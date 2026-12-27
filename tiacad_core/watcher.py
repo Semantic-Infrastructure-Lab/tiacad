@@ -117,7 +117,10 @@ class FileWatcher:
                 # the file that changed and let the normal rebuild path report errors.
                 return
 
-            for import_def in yaml_data.get("imports", []):
+            if not isinstance(yaml_data, dict):     # read halfway through a save: a fragment such as "w"
+                return
+
+            for import_def in yaml_data.get("imports") or []:
                 if not isinstance(import_def, dict):
                     continue
 
@@ -138,7 +141,13 @@ class FileWatcher:
 
     def _refresh_watch_roots(self, observer, handler) -> None:
         """Resubscribe the observer to parent directories of all watched files."""
-        watch_paths = self._resolve_watch_paths()
+        try:
+            watch_paths = self._resolve_watch_paths()
+        except Exception as exc:
+            # A file caught mid-save, or an import that names nothing yet. The rebuild reports it; here it must
+            # not end the watch, so keep following what was followed before.
+            logger.debug("Could not list the files to watch: %s", exc)
+            watch_paths = self._watched_files or {self.file_path}
         if watch_paths == self._watched_files:
             return
 
@@ -239,7 +248,12 @@ class FileWatcher:
         so unchanged parts are served from cache rather than re-computed.
         A language model is rebuilt whole and its expect() checks are run.
         """
-        if detect_format(self.file_path.read_text(encoding="utf-8")) == LANGUAGE:
+        try:
+            source = self.file_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:        # some editors save by replacing the file
+            self.on_rebuild(WatchBuildResult(is_initial=is_initial, error=str(exc)))
+            return
+        if detect_format(source) == LANGUAGE:
             self.on_rebuild(self._rebuild_language(is_initial))
             return
         from .dag.incremental_builder import IncrementalBuilder
