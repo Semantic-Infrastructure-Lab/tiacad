@@ -1338,7 +1338,7 @@ Other keys: `relations` (`flush`, `coaxial`, `clearance` with `min`/`max`, `gap`
 for assemblies. Because numeric values accept `${...}`, one contract stays correct for every
 `tiacad verify --set NAME=VALUE` variant. See [MODEL_VALIDATION.md](../developer/MODEL_VALIDATION.md)
 (how to write good contracts), [VALIDATION_STRENGTHENING.md](../developer/VALIDATION_STRENGTHENING.md)
-section 4.1 (design) and `examples/sticker_drawer/sticker_tray.yaml` (a worked parametric contract).
+section 4.1 (design) and `examples/sticker_drawer/sticker_tray.tiacad` (a worked contract, in the language).
 
 ---
 

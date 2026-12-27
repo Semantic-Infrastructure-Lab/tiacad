@@ -30,8 +30,8 @@ The plan in full, with what each phase replaces:
 acceptance rule and order. In short:
 
 - **Converter** for the mechanical majority (TCAD-44), each file accepted by
-  `scripts/compare_models.py` at zero symmetric-difference volume. The standard library is done; next the models
-  that import it, and `examples/validation/`, whose `.tiacad` files are still YAML.
+  `scripts/compare_models.py` at zero symmetric-difference volume. The standard library, the sticker drawer and
+  `examples/validation/` are done; next `examples/trust/` and the models at the top of `examples/`.
 - **Fix the two examples that are wrong but pass** (TCAD-37) by hand, not by conversion.
 
 ### 2. Remove YAML (phase 6)

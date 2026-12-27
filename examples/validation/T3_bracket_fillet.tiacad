@@ -1,3 +1,4 @@
+"""Tier 3 composite: fillet-all-edges box with one fully-contained through-hole; exact closed-form volume oracle"""
 # Tier 3 — composite part: a fillet-all-edges box with one fully-contained
 # through-hole. Combines the exact rounded-box Minkowski-sum formula proven
 # in T1_fillet.tiacad with inclusion-exclusion for the hole -- both terms are
@@ -26,71 +27,18 @@
 #      hole_vol = pi * hole_r^2 * box_d = pi * 6^2 * 20         = 2261.9467
 #   4. final_vol = V_rounded - hole_vol = 29263.5927 - 2261.9467 = 27001.6460
 # Matches the measured build (`tiacad audit --write-contract`) to 3 decimals.
-#
-# No `watertight: true` (deliberately, same as T1_fillet.tiacad and
-# KNOWN_LIMITATIONS.md #8): the curved fillet surfaces leave unwelded mesh
-# islands in the default STL tessellation even though the BREP solid is
-# provably valid (components: 1, exact volume match above) -- a mesh-export
-# artifact, not a real manifold defect. `components: 1` is asserted and does
-# use the correct BREP-level solid count (tiacad_core/testing/contracts.py
-# count_solids), not the misleading mesh-island count.
 
-schema_version: "3.0"
+box_w = 50
+box_h = 30
+box_d = 20
+fillet_r = 3
+hole_r = 6
 
-metadata:
-  name: T3 Bracket with Fillet and Hole
-  description: "Tier 3 composite: fillet-all-edges box with one fully-contained through-hole; exact closed-form volume oracle"
-  version: "1.0"
+block = box(width=box_w, depth=box_d, height=box_h)
+hole = cylinder(box_d + 4, r=hole_r)
+rounded = fillet(block, r=fillet_r)
+hole_oriented = tilt(hole, toward=front, by=90, about=[0, 0, 0])
+bracket = rounded - hole_oriented
 
-parameters:
-  box_w: 50
-  box_h: 30
-  box_d: 20
-  fillet_r: 3.0
-  hole_r: 6.0
-
-parts:
-  block:
-    primitive: box
-    size: ['${box_w}', '${box_d}', '${box_h}']
-
-  hole:
-    primitive: cylinder
-    radius: ${hole_r}
-    length: ${box_d + 4}
-    origin: center
-
-operations:
-  rounded:
-    type: finishing
-    finish: fillet
-    input: block
-    radius: ${fillet_r}
-    edges: all
-
-  # Hole default axis is Z; rotate 90 deg about X so it drills through the
-  # box's depth (Y) axis instead of running parallel to it.
-  hole_oriented:
-    type: transform
-    input: hole
-    transforms:
-      - rotate:
-          angle: 90
-          axis: X
-          origin: [0, 0, 0]
-
-  bracket:
-    type: boolean
-    operation: difference
-    base: rounded
-    subtract: [hole_oriented]
-
-export:
-  default_part: bracket
-
-expect:
-  final: bracket
-  volume: 27001.646
-  bbox: [50.0, 20.0, 30.0]
-  components: 1
-  tol: { volume: 0.01 }
+expect(bracket, volume=27001.646, bbox=[50, 20, 30], solids=1, watertight=True, volume_tol=0.01)
+export(bracket)

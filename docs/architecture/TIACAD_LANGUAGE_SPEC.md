@@ -87,10 +87,9 @@ export(inlay, color="white")
 
 ## 3. Files and syntax
 
-- **Extension:** `.tiacad` (kept over the version 1 prototype's `.tcad`, Scott 2026-12-12). 36
-  older files with this extension are still YAML, mostly `examples/validation/`; they are converted
-  early in the migration rather than renamed, and until then the tool tells the formats apart by
-  content.
+- **Extension:** `.tiacad` (kept over the version 1 prototype's `.tcad`, Scott 2026-12-12). The
+  tool tells the formats apart by content: only the deliberately broken files in
+  `examples/validation/negative*/` still hold YAML under this extension.
 - **Syntax** is a subset of Python's expression grammar, parsed with Python's `ast` module. Python
   supplies line and column numbers; TiaCAD rejects every construct not listed here, with a message
   naming it (`'for' is not part of the language; repeat a piece with row(), ring() or copies()`).

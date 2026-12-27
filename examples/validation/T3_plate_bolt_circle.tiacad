@@ -1,3 +1,4 @@
+"""Tier 3 composite: box plate with a center hole and N-hole bolt circle, all fully-contained through-holes"""
 # Tier 3 — composite part: a plate with a center hole plus an N-hole bolt
 # circle, all fully-contained through-holes. Derived from
 # examples/mounting_plate_with_bolt_circle.yaml (simplified to 4 bolt holes
@@ -27,92 +28,24 @@
 #             = 60000 - 678.5840 - 1884.9556                 = 57436.4604
 # Matches the measured build (`tiacad audit --write-contract`) to 3 decimals.
 
-schema_version: "3.0"
+plate_w = 100
+plate_l = 100
+plate_t = 6
+bolt_count = 4
+bolt_circle_r = 35
+bolt_hole_r = 3
+center_hole_r = 10
 
-metadata:
-  name: T3 Plate with Bolt Circle
-  description: "Tier 3 composite: box plate with a center hole and N-hole bolt circle, all fully-contained through-holes"
-  version: "1.0"
+plate = box(width=plate_w, depth=plate_t, height=plate_l)
+bolt_hole = cylinder(plate_t + 4, r=bolt_hole_r)
+center_hole = cylinder(plate_t + 4, r=center_hole_r)
+bolt_hole_oriented = tilt(bolt_hole, toward=front, by=90, about=[0, 0, 0])
+center_hole_oriented = tilt(center_hole, toward=front, by=90, about=[0, 0, 0])
+bolt_circle = ring(move(bolt_hole_oriented, toward=right, by=bolt_circle_r), count=bolt_count, along=back)
+final_plate = plate - center_hole_oriented - bolt_circle
 
-parameters:
-  plate_w: 100
-  plate_l: 100
-  plate_t: 6
-  bolt_count: 4
-  bolt_circle_r: 35
-  bolt_hole_r: 3.0
-  center_hole_r: 10
-
-parts:
-  plate:
-    primitive: box
-    size: ['${plate_w}', '${plate_t}', '${plate_l}']
-    origin: center
-
-  bolt_hole:
-    primitive: cylinder
-    radius: ${bolt_hole_r}
-    length: ${plate_t + 4}
-    origin: center
-
-  center_hole:
-    primitive: cylinder
-    radius: ${center_hole_r}
-    length: ${plate_t + 4}
-    origin: center
-
-operations:
-  # Bolt/center holes default to a Z axis, but the plate's thin dimension is
-  # Y -- rotate 90 deg about X so the holes actually pierce the plate's
-  # thickness before patterning around axis: Y. See header note.
-  bolt_hole_oriented:
-    type: transform
-    input: bolt_hole
-    transforms:
-      - rotate:
-          angle: 90
-          axis: X
-          origin: [0, 0, 0]
-
-  center_hole_oriented:
-    type: transform
-    input: center_hole
-    transforms:
-      - rotate:
-          angle: 90
-          axis: X
-          origin: [0, 0, 0]
-
-  bolt_circle:
-    type: pattern
-    pattern: circular
-    input: bolt_hole_oriented
-    count: ${bolt_count}
-    axis: Y
-    center: [0, 0, 0]
-    radius: ${bolt_circle_r}
-
-  final_plate:
-    type: boolean
-    operation: difference
-    base: plate
-    subtract:
-      - center_hole_oriented
-      - bolt_circle_0
-      - bolt_circle_1
-      - bolt_circle_2
-      - bolt_circle_3
-
-export:
-  default_part: final_plate
-
-# components: 1 / watertight: true is the connectivity gate that would have
+# solids=1 and watertight=True is the connectivity gate that would have
 # caught the disconnected-components bug this file's source example had
 # before its 2026-07-10 fix -- see header note.
-expect:
-  final: final_plate
-  volume: 57436.46
-  bbox: [100.0, 6.0, 100.0]
-  watertight: true
-  components: 1
-  tol: { volume: 0.01 }
+expect(final_plate, volume=57436.46, bbox=[100, 6, 100], solids=1, watertight=True, volume_tol=0.01)
+export(final_plate)

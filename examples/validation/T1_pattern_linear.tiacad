@@ -1,44 +1,18 @@
+"""Tier 1 operation ladder: linear pattern volume against n * unit-volume"""
+# Renamed from the YAML, whose names are built-in words here: copies -> copies_piece
 # Tier 1 — Linear pattern of non-overlapping copies: V(n copies) = n * V(unit).
 # 4 copies of a 10mm cube spaced 15mm apart (> cube width, so copies never touch or
 # overlap) unioned together. Oracle: §3 Tier 1 (non-overlapping pattern volume).
-schema_version: "3.0"
 
-metadata:
-  name: T1 Pattern Linear
-  description: "Tier 1 operation ladder: linear pattern volume against n * unit-volume"
-  version: "1.0"
+cube = 10
+spacing = 15
+count = 4
 
-parameters:
-  cube: 10
-  spacing: 15
-  count: 4
-
-parts:
-  unit:
-    primitive: box
-    size: ['${cube}', '${cube}', '${cube}']
-
-operations:
-  copies:
-    type: pattern
-    pattern: linear
-    input: unit
-    count: ${count}
-    spacing: ['${spacing}', 0, 0]
-
-  merged:
-    type: boolean
-    operation: union
-    inputs: [copies_0, copies_1, copies_2, copies_3]
-
-export:
-  default_part: merged
+unit = box(width=cube, depth=cube, height=cube)
+copies_piece = row(unit, count=count, spacing=spacing)
+merged = copies_piece
 
 # Centers at X = 0, 15, 30, 45 (half-width 5 each) -> bbox X spans [-5, 50] = 55.
 # Volume = 4 * (10*10*10) = 4000.
-expect:
-  final: merged
-  volume: 4000
-  bbox: [55, 10, 10]
-  watertight: true
-  components: 4
+expect(merged, volume=4000, bbox=[55, 10, 10], solids=4, watertight=True)
+export(merged)

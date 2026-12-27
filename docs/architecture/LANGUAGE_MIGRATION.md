@@ -131,6 +131,12 @@ checks. Acceptance now includes the converted file's contracts, not only its sol
 language files, so a component can move before the models that use it. Every finished piece keeps its name and shape except the nuts,
 whose bore stopped halfway through; the screws, the bolt and the bracket also gained one whole piece (`screw`, `bolt`, `bracket`).
 
+**2026-12-27: 75 buildable YAML models are left, 48 of them accepted.** `examples/validation/` and `examples/sticker_drawer/` are in the language (21 and 2 files, every one the same solid as
+before). The converter now carries across the comments that open a file, sit on a parameter or explain the expected numbers, and
+writes a checked formula as the number it gives. `T3_lego_2x1` (sealed voids) is replaced by `examples/language/toy_brick.tiacad`;
+the YAML sticker bin, divider, clip and fit checks were older copies of the models in `examples/language/` and are deleted.
+`validation/negative*/` stays YAML: it tests the YAML engine and goes with it.
+
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 
 14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. `expect(p, volume=, volume_tol=)`

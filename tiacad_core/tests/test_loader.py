@@ -67,12 +67,12 @@ def test_syntax_error_in_a_language_file_names_the_line(tmp_path, source, messag
 
 
 def test_format_comes_from_content_not_extension():
-    """examples/validation/*.tiacad files are YAML and .yaml files are YAML; the language models
-    that have migrated are .tiacad files found by their content, not their extension."""
+    """The deliberately broken files keep .tiacad names and YAML content, for the YAML engine's tests; .yaml files are YAML."""
     def detected(pattern):
         return {p: detect_format(p.read_text()) for p in REPO.glob(pattern)}
-    validation = detected("examples/validation/**/*.tiacad")
-    assert validation and set(validation.values()) == {YAML}
+    broken = detected("examples/validation/negative*/*.tiacad")
+    assert broken and set(broken.values()) == {YAML}
+    assert set(detected("examples/validation/*.tiacad").values()) == {LANGUAGE}
     yaml_files = {**detected("examples/**/*.yaml"), **detected("tiacad_core/stdlib/**/*.yaml")}
     assert len(yaml_files) > 10 and set(yaml_files.values()) == {YAML}
     assert detected("examples/sticker_drawer/*.tiacad")[

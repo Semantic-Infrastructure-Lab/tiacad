@@ -86,5 +86,5 @@ def test_cli_json_and_yaml_refusal():
     assert r.returncode == 0, r.stderr
     d = json.loads(r.stdout)
     assert d["name"] == "number_inlay" and d["solids"] == 3 and d["sides"]["top"] == 50.8
-    r = run(str(REPO / "examples/sticker_drawer/fit_check.yaml"))
+    r = run(str(REPO / "examples/simple_box.yaml"))
     assert r.returncode == 1 and "describe reads TiaCAD language files" in r.stdout + r.stderr

@@ -199,6 +199,35 @@ expect:
         assert line in src
 
 
+def test_comments_and_worked_out_numbers_come_across():
+    """The validation models' comments hold the hand derivation of each expected number; losing them loses the evidence."""
+    src, _ = convert_text("""# A plate, checked by hand.
+# Second line.
+schema_version: "3.0"
+parameters:
+  w: 20        # left to right
+  t: 4
+parts:
+  # explains YAML, left behind
+  b: {primitive: box, size: ['${w}', 10, '${t}']}
+export: {default_part: b}
+# w * 10 * t
+expect: {final: b, volume: '${w * 10 * t}', bbox: ['${w}', 10, 4]}
+""")
+    assert src == """# A plate, checked by hand.
+# Second line.
+
+w = 20   # left to right
+t = 4
+
+b = box(width=w, depth=10, height=t)
+
+# w * 10 * t
+expect(b, volume=800, bbox=[20, 10, 4])
+export(b)
+"""
+
+
 def test_coverage_of_the_shipped_models_does_not_fall():
     """scripts/convert_corpus.py builds and compares them; this only counts what converts."""
     spec = importlib.util.spec_from_file_location("convert_corpus", REPO / "scripts/convert_corpus.py")
@@ -211,7 +240,7 @@ def test_coverage_of_the_shipped_models_does_not_fall():
             done += 1
         except Exception:       # unsupported, or one of the deliberately broken files
             pass
-    assert done >= 82       # falls only when a YAML model is replaced by its language form
+    assert done >= 56       # falls only when a YAML model is replaced by its language form
 
 
 @pytest.mark.parametrize("body, construct", [

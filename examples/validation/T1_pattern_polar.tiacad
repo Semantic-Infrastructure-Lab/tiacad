@@ -1,44 +1,18 @@
+"""Tier 1 operation ladder: circular pattern volume against n * unit-volume"""
+# Renamed from the YAML, whose names are built-in words here: copies -> copies_piece
 # Tier 1 — Circular (polar) pattern of non-overlapping copies: V(n copies) = n * V(unit).
 # 6 cylinders (r=3, equidistant from the axis, chord spacing ~20mm >> 2*r=6mm so they
 # never touch) on a 20mm-radius bolt circle around Z, unioned together.
 # Oracle: §3 Tier 1 (polar copies equidistant from the axis; non-overlapping volume).
-schema_version: "3.0"
 
-metadata:
-  name: T1 Pattern Polar
-  description: "Tier 1 operation ladder: circular pattern volume against n * unit-volume"
-  version: "1.0"
+unit_r = 3
+unit_h = 10
+bolt_circle_r = 20
+count = 6
 
-parameters:
-  unit_r: 3
-  unit_h: 10
-  bolt_circle_r: 20
-  count: 6
-
-parts:
-  unit:
-    primitive: cylinder
-    parameters:
-      radius: ${unit_r}
-      length: ${unit_h}
-
-operations:
-  copies:
-    type: pattern
-    pattern: circular
-    input: unit
-    count: ${count}
-    axis: Z
-    center: [0, 0, 0]
-    radius: ${bolt_circle_r}
-
-  merged:
-    type: boolean
-    operation: union
-    inputs: [copies_0, copies_1, copies_2, copies_3, copies_4, copies_5]
-
-export:
-  default_part: merged
+unit = cylinder(unit_h, r=unit_r)
+copies_piece = ring(move(unit, toward=right, by=bolt_circle_r), count=count)
+merged = copies_piece
 
 # bbox X = 2*(bolt_circle_r + unit_r) = 2*23 = 46 (copy at angle 0 reaches the
 # full radial extent). Y is smaller: with 6 copies at 0/60/120/180/240/300deg,
@@ -46,10 +20,5 @@ export:
 # 2*(bolt_circle_r*sin(60deg) + unit_r) = 40.64101615137754.
 # Z = unit_h = 10 (unchanged — axis already matches the cylinder's own axis).
 # Volume = 6 * pi*3^2*10 = 540*pi = 1696.460...
-expect:
-  final: merged
-  volume: 1696.4600329384882
-  bbox: [46, 40.64101615137754, 10]
-  watertight: true
-  components: 6
-  tol: { volume: 0.01 }
+expect(merged, volume=1696.4600329385, bbox=[46, 40.6410161514, 10], solids=6, watertight=True, volume_tol=0.01)
+export(merged)

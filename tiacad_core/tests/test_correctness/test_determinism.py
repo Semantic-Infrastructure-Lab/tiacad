@@ -63,6 +63,11 @@ def test_at_least_one_model_is_checked():
     )
 
 
+def test_no_golden_outlives_its_model():
+    gone = [rel for rel in json.loads(GOLDEN_PATH.read_text()) if not (EXAMPLES_DIR.parent / rel).exists()]
+    assert gone == [], "remove these entries from golden_hashes.json"
+
+
 @pytest.mark.parametrize("volume, width, wrong", [
     (10062.47202795242, 30.0, []),                      # what CI measured against a golden of ...952375
     (10062.4721, 30.0, ["golden_volume"]),

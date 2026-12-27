@@ -246,7 +246,7 @@ create, and the test script that checks them.
   exactly this class — a part that *measures* fine but is secretly two solids.
   Manifold/connectivity checks catch it; volume alone does not.
 - **Models:** `T3_plate_one_hole`, `T3_plate_bolt_circle`, `T3_bracket_fillet`,
-  `T3_lego_2x1` — derived directly from the existing examples but with
+  `T3_lego_2x1` (since replaced by `examples/language/toy_brick.tiacad`) — derived directly from the existing examples but with
   analytically computed expectations, not audited snapshots.
 - **Script/test:** extend `test_geometry_validation.py` to assert component count
   and watertightness as *failures*, not observations; add analytic volume
@@ -318,14 +318,14 @@ touch or interpenetrate). Where `no_overlap` only proves a gap is not negative, 
 is the designed value. Caveat: it is a *whole-part* minimum, so a gap is invisible while the
 parts touch elsewhere (a divider resting on a bin floor measures 0). Probe it by measuring a
 translated copy that breaks the incidental contact; see
-`examples/sticker_drawer/fit_check_clearance.yaml`, which imports `fit_check.yaml` and asserts
+`examples/language/sticker_fit_check.tiacad`, which asserts
 the 0.2 mm slot and 0.15 mm clip-leg gaps that way.
 
 `thickness: {min: mm}` (a sibling of `volume:`/`bbox:`, not a relation) asserts the final part's
 thinnest wall, floor or skin, within `tol.length`. It uses the same sampled inward-ray estimate
 as the Printability section of `tiacad validate-geometry`, with a fixed seed so the verdict is
 repeatable; it is an estimate (a feature thinner than the sampling density can be missed), so
-tighten `tol.length` when the minimum is a hard print limit. `examples/sticker_drawer/sticker_bin.yaml`
+tighten `tol.length` when the minimum is a hard print limit. `examples/language/sticker_bin.tiacad`
 asserts its 0.8 mm slot skin this way; `tiacad section` shows the individual thicknesses.
 
 Then **one** generic, parametrized test discovers every `.tiacad` with an
@@ -761,7 +761,7 @@ part and by re-importing a committed STEP file), `scripts/
 generate_golden_steps.py` (regenerate-and-review, never auto-regenerated from
 a test — same discipline as `update_determinism_goldens.py`), and 5 committed
 baselines under `examples/validation/golden_step/`: `T1_chamfer`, `T1_fillet`
-(face-count-sensitive finishing ops), `T3_lego_2x1` (the model with real
+(face-count-sensitive finishing ops), `toy_brick` (once `T3_lego_2x1`, the model with real
 disconnected-body regression history), `T3_bracket_fillet`, and
 `T4_bolted_bracket` (a multi-solid bolted assembly). `test_golden_step.py`
 gates all 5 on every run plus a self-consistency check (topology must not

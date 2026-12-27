@@ -11,7 +11,7 @@
 #
 # A profile is a bash file that sets:
 #   BASE         base .ini, relative to the printing dir
-#   MODEL        TiaCAD YAML, relative to the printing dir
+#   MODEL        TiaCAD model, relative to the printing dir
 #   SETS         tiacad --set overrides (string, may be empty)
 #   GCODE_NAME   output name without extension
 #   ARGS         PrusaSlicer CLI overrides on top of BASE
@@ -49,7 +49,7 @@ slice)
     base="$pdir/$BASE"; model="$pdir/$MODEL"
     [ -f "$base" ] || die "missing base config $base (run: extract <good.gcode> $base)"
     mkdir -p "$pdir/out"
-    stl="$pdir/out/$(basename "${MODEL%.yaml}").stl"
+    stl="$pdir/out/$(basename "${MODEL%.*}").stl"
     out="$pdir/out/$GCODE_NAME.gcode"
 
     set_flags=(); for s in $SETS; do set_flags+=(--set "$s"); done

@@ -1,118 +1,33 @@
-# Tier 4 — Assembly: a bracket with a through-hole, and a bolt whose shaft is
-# coaxial with the hole and whose head sits flush on the bracket's top face.
-# Proves the class of relational bug the older per-part-only contracts miss: a
-# bolt that "measures fine" (right shaft radius, right head size) but is off-axis
-# from its hole, or whose head floats above/sinks into the bracket surface.
+"""Tier 4 assembly ladder: bracket + through-hole + bolt, coaxial shaft/hole and flush head/face"""
+# Catches the relational bug that per-part checks miss: a bolt that measures fine (right shaft, right head) but is off the
+# hole's axis, or whose head floats above or sinks into the bracket.
 #
-# Geometry (box maps width->X, depth->Y, height->Z; cylinders default-centered
-# on their own local origin, axis along Z):
-#   bracket: 30x30 box (width->X, depth->Y), thickness (Z) = bracket_t = 8,
-#     centered at origin -> Z:[-4, 4]. hole: cylinder radius=hole_r=3,
-#     height=bracket_t+4=12 (overshoots both faces so the difference is a clean
-#     through-hole, no internal-cavity risk per KNOWN_LIMITATIONS.md's
-#     mounting_plate_with_bolt_circle precedent), centered at (0,0,0) -- default
-#     cylinder axis is already Z, so no rotation is needed (unlike the T3 plate
-#     examples, which drill through Y and need a 90 deg rotate first).
-#     bracket_with_hole = bracket - hole -> a clean through-hole along Z.
-#   bolt_head: cylinder radius=head_r=6, height=head_h=4, positioned via
-#     translate: {to: bracket_with_hole.face_top, offset: [0,0,head_h/2]} so its
-#     *bottom* face (not center) lands on the bracket's top face (Z=4) ->
-#     final Z:[4, 8].
-#   bolt_shaft: cylinder radius=shaft_r=2.8 (< hole_r=3 -- a clearance fit, so
-#     the shaft physically fits through the hole without interference),
-#     height=shaft_len=20, positioned via translate: [0,0, top_z - shaft_len/2]
-#     = [0,0,4-10] = [0,0,-6] so its *top* is flush with the bracket's top face
-#     (matching the head's bottom, both at Z=4) and it extends down through the
-#     hole and out the bottom -> final Z:[-16, 4].
-#
-# Hand-derived relations:
-#   - bolt_head_pos.face_bottom (Z=4, normal -Z) is flush with
-#     bracket_with_hole.face_top (Z=4, normal +Z): gap = 0.
-#   - bolt_shaft_pos.axis_z and hole.axis_z both pass through (0,0,*) with
-#     direction (0,0,1): coaxial, perpendicular offset 0.
-#   - No interpenetration: bolt_head_pos only touches bracket_with_hole's top
-#     face (shares a zero-thickness plane, no volume in common). bolt_shaft_pos
-#     passes *through* the drilled hole -- since shaft_r (2.8) < hole_r (3), the
-#     shaft has 0.2mm clearance on every side and does not touch the bracket's
-#     hole wall at all, so vol(bracket_with_hole) + vol(bolt_shaft_pos) must
-#     still equal vol(their union) exactly. This is the real assembly claim a
-#     shaft/hole radius typo (e.g. shaft_r > hole_r) would break.
+# Worked out by hand, all centred on x = y = 0:
+#   bracket  30 x 30 x 8, z -4 to 4, with a hole of r 3: volume 30*30*8 - pi*3^2*8 = 6973.8053
+#   head     r 6, 4 high, resting on the bracket: z 4 to 8
+#   shaft    r 2.8, 20 long, its top level with the bracket's: z -16 to 4. It clears the hole by 3 - 2.8 = 0.2 all round
 
-schema_version: "3.0"
+bracket_w = 30
+bracket_d = 30
+bracket_t = 8
+hole_r = 3.0
+head_r = 6.0
+head_h = 4
+shaft_r = 2.8
+shaft_len = 20
 
-metadata:
-  name: T4 Bolted Bracket
-  description: "Tier 4 assembly ladder: bracket + through-hole + bolt, coaxial shaft/hole and flush head/face"
-  version: "1.0"
+bracket = box(width=bracket_w, depth=bracket_d, height=bracket_t)
+hole = drill(bracket.top, d=2 * hole_r)
+bracket_with_hole = bracket - hole
+bolt_head_pos = place(cylinder(r=head_r, length=head_h), on=bracket_with_hole)
+bolt_shaft_pos = place(cylinder(r=shaft_r, length=shaft_len), top=bracket.top)
 
-parameters:
-  bracket_w: 30
-  bracket_d: 30
-  bracket_t: 8
-  hole_r: 3.0
-  head_r: 6.0
-  head_h: 4
-  shaft_r: 2.8
-  shaft_len: 20
-
-parts:
-  bracket:
-    primitive: box
-    size: ['${bracket_w}', '${bracket_d}', '${bracket_t}']
-    origin: center
-
-  hole:
-    primitive: cylinder
-    radius: ${hole_r}
-    length: ${bracket_t + 4}
-    origin: center
-
-  bolt_head:
-    primitive: cylinder
-    radius: ${head_r}
-    length: ${head_h}
-    origin: center
-
-  bolt_shaft:
-    primitive: cylinder
-    radius: ${shaft_r}
-    length: ${shaft_len}
-    origin: center
-
-operations:
-  bracket_with_hole:
-    type: boolean
-    operation: difference
-    base: bracket
-    subtract: [hole]
-
-  bolt_head_pos:
-    type: transform
-    input: bolt_head
-    transforms:
-      - translate:
-          to: bracket_with_hole.face_top
-          offset: [0, 0, '${head_h / 2}']
-
-  bolt_shaft_pos:
-    type: transform
-    input: bolt_shaft
-    transforms:
-      - translate: [0, 0, '${bracket_t / 2 - shaft_len / 2}']
-
-export:
-  default_part: bracket_with_hole
-
-expect:
-  final: bracket_with_hole
-  volume: 6973.8053
-  bbox: [30.0, 30.0, 8.0]
-  watertight: true
-  components: 1
-  relations:
-    - { flush: [bracket_with_hole.face_top, bolt_head_pos.face_bottom], gap: 0 }
-    - { coaxial: [bolt_shaft_pos.axis_z, hole.axis_z] }
-  no_overlap:
-    - [bracket_with_hole, bolt_head_pos]
-    - [bracket_with_hole, bolt_shaft_pos]
-  tol: { length: 0.05, volume: 0.5 }
+expect(bracket_with_hole, volume=6973.8053, bbox=[30, 30, 8], solids=1, volume_tol=0.01)
+expect(holes_in(bracket_with_hole, d=6, through=True, at=[0, 0, 0]))
+expect(bolt_head_pos, bottom=4, top=8)
+expect(bolt_shaft_pos, bottom=-16, top=4)
+expect(touching(bolt_head_pos, bracket_with_hole))
+expect(coaxial(bolt_shaft_pos, hole))
+expect(clearance(bolt_shaft_pos, bracket_with_hole), min=0.2, max=0.2, tol=0.001)
+expect(no_overlap(bracket_with_hole, bolt_head_pos))
+export(bracket_with_hole)

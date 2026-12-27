@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from tiacad_core.parser.tiacad_parser import TiaCADParser
+from tiacad_core.loader import load_model
 from tiacad_core.testing.contracts import resolve_contract_part
 from tiacad_core.testing.golden_step import (
     GoldenStepError,
@@ -35,7 +35,7 @@ GOLDEN_DIR = PROJECT_ROOT / "examples" / "validation" / "golden_step"
 ANCHOR_MODELS = [
     "examples/validation/T1_chamfer.tiacad",
     "examples/validation/T1_fillet.tiacad",
-    "examples/validation/T3_lego_2x1.tiacad",
+    "examples/language/toy_brick.tiacad",
     "examples/validation/T3_bracket_fillet.tiacad",
     "examples/validation/T4_bolted_bracket.tiacad",
 ]
@@ -65,7 +65,7 @@ def test_topology_matches_golden_step(model_path):
     if not golden.exists():
         pytest.skip(f"{golden.name} missing — covered by test_golden_step_exists")
 
-    doc = TiaCADParser.parse_file(model_path)
+    doc = load_model(model_path)
     expect = getattr(doc, "expect", {}) or {}
     part, part_name = resolve_contract_part(doc, expect)
 
@@ -85,12 +85,12 @@ def test_topology_matches_golden_step(model_path):
 @pytest.mark.parametrize("model_path", ANCHOR_MODELS, ids=lambda p: Path(p).name)
 def test_topology_signature_is_self_consistent(model_path):
     """Build twice; topology counts must agree run-to-run (no BREP nondeterminism)."""
-    doc = TiaCADParser.parse_file(model_path)
+    doc = load_model(model_path)
     expect = getattr(doc, "expect", {}) or {}
     part_a, _ = resolve_contract_part(doc, expect)
     sig_a = topology_signature(part_a)
 
-    doc2 = TiaCADParser.parse_file(model_path)
+    doc2 = load_model(model_path)
     part_b, _ = resolve_contract_part(doc2, expect)
     sig_b = topology_signature(part_b)
 

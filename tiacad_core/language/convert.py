@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
+from simpleeval import simple_eval
 
 from .evaluator import FIXED, FUNCS, MATH, STATEMENTS, UNIT_RE
 
@@ -120,7 +121,7 @@ def _is_zero(e: Expr) -> bool:
 def tidy(line: str) -> str:
     """The same line without the brackets that embedding one expression in another left behind."""
     code, hash_, comment = line.partition("   # ")
-    if not code or UNIT_RE.search(code):             # 9.5in is not Python
+    if not code or code.startswith("#") or UNIT_RE.search(code):             # 9.5in is not Python
         return line
     try:
         plain = ast.unparse(ast.parse(code))
@@ -129,11 +130,37 @@ def tidy(line: str) -> str:
     return re.sub(r"""'([^'"\\]*)'""", r'"\1"', plain) + hash_ + comment
 
 
+def comments(text: str) -> Tuple[List[str], Dict[str, str], List[str]]:
+    """The YAML's comments worth keeping: the block that opens the file, one per parameter, and the block above expect:
+    (usually how its numbers were worked out). Comments inside parts: and operations: mostly explain YAML and are left behind."""
+    lines = text.splitlines()
+    header = []
+    for line in lines:
+        if not line.startswith("#"):
+            break
+        header.append(line.rstrip())
+    about, inside = {}, False
+    for line in lines:
+        if re.match(r"\S", line) and not line.startswith("#"):
+            inside = line.startswith("parameters:")
+        m = re.match(r"  (\w+):.*?\s#\s+(.*\S)", line) if inside else None
+        if m:
+            about[m[1]] = m[2]
+    oracle = []
+    at = next((i for i, line in enumerate(lines) if line.startswith("expect:")), 0)
+    while at > len(header) and lines[at - 1].startswith("#"):
+        at -= 1
+        oracle.insert(0, lines[at].rstrip())
+    return header, about, oracle
+
+
 # ---- the converter --------------------------------------------------------------------------------
 
 class _Converter:
-    def __init__(self, data: Dict[str, Any], path: str):
+    def __init__(self, data: Dict[str, Any], path: str, text: str = ""):
         self.d, self.path = data, path
+        self.header, self.about, self.oracle = comments(text)
+        self._values: Optional[Dict[str, Any]] = None
         self.lines: List[str] = []
         self.names: set = set()
         self.renamed: Dict[str, str] = {}     # YAML name -> language name, for built-in words
@@ -173,7 +200,7 @@ class _Converter:
             if isinstance(n, str) and n in RESERVED:
                 self.name(n, n)
         for k, v in (self.d.get("parameters") or {}).items():
-            self.emit(self.name(k, f"parameters.{k}"), value(v, f"parameters.{k}"))
+            self.emit(self.name(k, f"parameters.{k}"), value(v, f"parameters.{k}"), self.about.get(k, ""))
         if self.lines:
             self.lines.append("")
         for k, p in (self.d.get("parts") or {}).items():
@@ -196,6 +223,8 @@ class _Converter:
             out.append("# Renamed from the YAML, whose names are built-in words here: "
                        + ", ".join(f"{a} -> {b}" for a, b in self.renamed.items()))
         out += [f"# {note}" for note in self.notes]
+        if self.header:
+            out += [*self.header, ""]
         return "\n".join(out + self.lines) + "\n"
 
     # -- parts
@@ -703,6 +732,8 @@ class _Converter:
         if extra:
             raise Unsupported(f"expect keys {sorted(extra)}")
         target = self.ref(ex.get("final") or (self.d.get("export") or {}).get("default_part"), "expect.final")
+        self.lines += self.oracle
+        value = self.literal                # a check that repeats the model's formulas agrees with its mistakes
         kw = []
         if "volume" in ex:
             kw.append(f"volume={value(ex['volume'], 'expect.volume')}")
@@ -728,6 +759,26 @@ class _Converter:
         for a, b in ex.get("no_overlap") or []:
             self.lines.append(f"expect(no_overlap({self.ref(a, 'expect.no_overlap')}, {self.ref(b, 'expect.no_overlap')}))")
 
+    def literal(self, v, where: str) -> Expr:
+        """A checked number written out, worked out from the parameters when the YAML had a formula."""
+        source = value(v, where)
+        if not isinstance(v, str) or "${" not in v:
+            return source
+        if self._values is None:
+            self._values = {}
+            for k, p in (self.d.get("parameters") or {}).items():
+                self._values[k] = self.work_out(p, where)
+        return Expr(_fmt(round(self.work_out(v, where), 6)))
+
+    def work_out(self, v, where):
+        m = EXPR.match(v.strip()) if isinstance(v, str) else None
+        if not m:
+            return v
+        try:
+            return simple_eval(m.group(1), names=self._values, functions=MATH)
+        except Exception as e:
+            raise Unsupported(f"{where}: cannot work out {v!r} ({e})")
+
     def relation(self, r) -> str:
         where = "expect.relations"
         kind = next((k for k in ("coaxial", "flush", "clearance") if k in r), None)
@@ -748,7 +799,7 @@ def convert_text(text: str, path: str = "<yaml>") -> Tuple[str, Dict[str, str]]:
     data = yaml.safe_load(text)
     if not isinstance(data, dict):
         raise Unsupported(f"{path}: not a YAML mapping")
-    conv = _Converter(data, path)
+    conv = _Converter(data, path, text)
     return conv.run(), dict(conv.renamed)
 
 

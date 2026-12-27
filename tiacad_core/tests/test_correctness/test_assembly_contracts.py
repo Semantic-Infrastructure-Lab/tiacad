@@ -32,6 +32,7 @@ import cadquery as cq
 import pytest
 
 from tiacad_core.geometry import CadQueryBackend
+from tiacad_core.loader import load_model
 from tiacad_core.parser import TiaCADParser
 from tiacad_core.part import Part
 from tiacad_core.testing.contracts import check_contract
@@ -212,7 +213,7 @@ class TestT4CorpusHandVerified:
     rather than trusting it blindly (this session's stated verification bar)."""
 
     def test_standoff_stack_is_coaxial_and_flush(self):
-        doc = TiaCADParser.parse_file(str(VALIDATION_DIR / "T4_standoff_stack.tiacad"))
+        doc = load_model(str(VALIDATION_DIR / "T4_standoff_stack.tiacad"))
         plate = doc.parts.get("plate").get_bounds()
         standoff = doc.parts.get("standoff_pos").get_bounds()
         spacer = doc.parts.get("spacer_pos").get_bounds()
@@ -230,7 +231,7 @@ class TestT4CorpusHandVerified:
             assert cy == pytest.approx(0.0, abs=1e-6)
 
     def test_bolted_bracket_shaft_clears_hole_and_head_sits_flush(self):
-        doc = TiaCADParser.parse_file(str(VALIDATION_DIR / "T4_bolted_bracket.tiacad"))
+        doc = load_model(str(VALIDATION_DIR / "T4_bolted_bracket.tiacad"))
         bracket = doc.parts.get("bracket_with_hole").get_bounds()
         head = doc.parts.get("bolt_head_pos").get_bounds()
         shaft = doc.parts.get("bolt_shaft_pos").get_bounds()

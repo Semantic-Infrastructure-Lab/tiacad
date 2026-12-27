@@ -1,28 +1,12 @@
+"""Tier 0 primitive ladder: box volume/bbox against the closed-form w*h*d formula"""
 # Tier 0 — Box primitive, closed-form ground truth.
 # Volume = w*h*d, surface area = 2(wh+wd+hd). See docs/developer/VALIDATION_STRENGTHENING.md Appendix.
-schema_version: "3.0"
 
-metadata:
-  name: T0 Box
-  description: "Tier 0 primitive ladder: box volume/bbox against the closed-form w*h*d formula"
-  version: "1.0"
+box_w = 40
+box_h = 15
+box_d = 25
 
-parameters:
-  box_w: 40
-  box_h: 15
-  box_d: 25
+block = box(width=box_w, depth=box_d, height=box_h)
 
-parts:
-  block:
-    primitive: box
-    size: ['${box_w}', '${box_d}', '${box_h}']
-
-export:
-  default_part: block
-
-expect:
-  final: block
-  volume: 15000
-  bbox: [40, 25, 15]
-  watertight: true
-  components: 1
+expect(block, volume=15000, bbox=[40, 25, 15], solids=1, watertight=True)
+export(block)

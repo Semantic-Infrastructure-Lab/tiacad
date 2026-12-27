@@ -2,7 +2,7 @@
 
 Everything that reads a model file goes through load_model(), so the YAML format and the TiaCAD
 language (docs/architecture/TIACAD_LANGUAGE_SPEC.md) can live side by side while models migrate.
-The extension does not decide the format: today's examples/validation/*.tiacad files are YAML.
+The extension does not decide the format: examples/validation/negative*/*.tiacad files are YAML.
 """
 
 import ast

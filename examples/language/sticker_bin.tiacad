@@ -23,5 +23,5 @@ bin = mark(outer - cavity - grooves - finger,
            slot1=[outer.cx, slot_y, cavity.bottom],          # where a divider's foot sits
            slot2=[outer.cx, slot_y + comp_l + div_t, cavity.bottom])
 
-expect(bin, volume=80107.904, bbox=[74, 236, 50.8], solids=1)
+expect(bin, volume=80107.904, bbox=[74, 236, 50.8], solids=1, thickness_min=0.8)     # the skin left behind a groove
 export(bin)

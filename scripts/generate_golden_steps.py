@@ -21,7 +21,7 @@ Usage:
     python scripts/generate_golden_steps.py
 
     # Regenerate a single anchor
-    python scripts/generate_golden_steps.py --model examples/validation/T3_lego_2x1.tiacad
+    python scripts/generate_golden_steps.py --model examples/language/toy_brick.tiacad
 
 Author: TIA
 """
@@ -42,13 +42,13 @@ GOLDEN_DIR = PROJECT_ROOT / "examples" / "validation" / "golden_step"
 # Curated anchor list — see VALIDATION_STRENGTHENING.md 4.9: "keep the set
 # tiny." Chosen for topology diversity, not volume coverage (that's the
 # expect: ladder's job): a chamfer/fillet pair (face-count-sensitive
-# finishing ops), a composite with real regression history
-# (T3_lego_2x1 — previously shipped with 6 disconnected bodies), a
+# finishing ops), a composite of many
+# pieces (toy_brick; its YAML ancestor shipped with 6 disconnected bodies, then with sealed voids), a
 # fillet-on-composite, and a bolted assembly (multi-solid, coaxial fit).
 ANCHOR_MODELS = [
     "examples/validation/T1_chamfer.tiacad",
     "examples/validation/T1_fillet.tiacad",
-    "examples/validation/T3_lego_2x1.tiacad",
+    "examples/language/toy_brick.tiacad",
     "examples/validation/T3_bracket_fillet.tiacad",
     "examples/validation/T4_bolted_bracket.tiacad",
 ]

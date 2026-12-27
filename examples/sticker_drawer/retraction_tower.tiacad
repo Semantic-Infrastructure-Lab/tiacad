@@ -1,0 +1,12 @@
+"""Two separate pillars; the head travels between them every layer, so every layer retracts. Diagnostic for heat creep / retraction trouble on the 0.6 mm nozzle (see printing/profiles/tower_06_t3.conf). Units mm."""
+pillar = 15   # square footprint
+height = 30
+gap = 45   # clear space between the pillars (travel distance per layer)
+
+pillar_a = box(width=pillar, depth=pillar, height=height, left=0, front=0, bottom=0)
+pillar_b = box(width=pillar, depth=pillar, height=height, left=pillar + gap, front=0, bottom=0)
+tower = pillar_a + pillar_b
+
+# Closed-form: 2 x 15 x 15 x 30; two disjoint solids (not touching).
+expect(tower, volume=13500, bbox=[75, 15, 30], solids=2, volume_tol=0.01)
+export(tower)

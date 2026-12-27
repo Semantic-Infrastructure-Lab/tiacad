@@ -538,29 +538,7 @@
     "part": "spacer",
     "volume": 502750.00256249984
   },
-  "examples/sticker_drawer/fit_check.yaml": {
-    "bbox": [
-      148.0,
-      236.0,
-      52.8
-    ],
-    "canonical_mesh_hash": "5917e86c8c3c158cf4003d89fbdaef06815924c87bce6eb83dd36d2a3be0bf93",
-    "mesh_hash": "639dc23e0b4a42771228c2bc7077c9883c297c7d6f6e66007f903001fa798db0",
-    "part": "assembly",
-    "volume": 167338.60800000068
-  },
-  "examples/sticker_drawer/fit_check_clearance.yaml": {
-    "bbox": [
-      72.0,
-      2.0,
-      50.45
-    ],
-    "canonical_mesh_hash": "cf6111559027f52595e58b40008c64304bd30d75b60bdf0feb8f7d644491ad9a",
-    "mesh_hash": "1d69914ea8c92ce28d3ec1bb2d854fe8f59a7c9d2b897e0c1a99782f19115c8b",
-    "part": "divider_probe",
-    "volume": 6688.800000000001
-  },
-  "examples/sticker_drawer/retraction_tower.yaml": {
+  "examples/sticker_drawer/retraction_tower.tiacad": {
     "bbox": [
       75.0,
       15.0,
@@ -571,40 +549,7 @@
     "part": "tower",
     "volume": 13500.0
   },
-  "examples/sticker_drawer/sticker_bin.yaml": {
-    "bbox": [
-      74.0,
-      236.0,
-      50.8
-    ],
-    "canonical_mesh_hash": "b3395df5c28b1b3b647ab3d43f1a2620fe7d0894a2dcb97e6e0fcb70efb29730",
-    "mesh_hash": "fb1bcf457cf5c9d8e3fe4f1fb288dffabdd81c898e5d59c82412a45293566d70",
-    "part": "sticker_bin",
-    "volume": 80107.90399999925
-  },
-  "examples/sticker_drawer/sticker_clip.yaml": {
-    "bbox": [
-      5.9,
-      14.0,
-      10.0
-    ],
-    "canonical_mesh_hash": "59fe94c7e2b77f81dfb4d447b914356db94487c903c8a218988fa281d9e97e78",
-    "mesh_hash": "ecbb79b5c039e52e2484af82a0a0a9c3768c5edc18572d887614455e803f3b83",
-    "part": "clip",
-    "volume": 433.99999999999994
-  },
-  "examples/sticker_drawer/sticker_divider.yaml": {
-    "bbox": [
-      72.0,
-      2.0,
-      50.45
-    ],
-    "canonical_mesh_hash": "f4d93ed06d380ae0d4165e29ba930fa996e2c38a973a125bb0aff3e17fedb259",
-    "mesh_hash": "8eef0cb27f1e03f57145bae27f6405ecff25305f8d20296b0e6048d513446171",
-    "part": "divider",
-    "volume": 6688.800000000001
-  },
-  "examples/sticker_drawer/sticker_tray.yaml": {
+  "examples/sticker_drawer/sticker_tray.tiacad": {
     "bbox": [
       78.5,
       63.2,
@@ -918,21 +863,21 @@
       13.0,
       13.0
     ],
-    "canonical_mesh_hash": "2e9aa980271a7c76fc3f097dd8bd3593041555fb66b1f89a05981a5a23eb30a2",
-    "mesh_hash": "5c99285ec945c4ca0f8a9baa882917ba9e9cf33a641b1ee616988f4987a70897",
+    "canonical_mesh_hash": "c4eec6bd68e35ed303a45e5dda339abd0fc20f8b2a4b3ffb9ecfd0ff6686157e",
+    "mesh_hash": "cd1d8a2fb4305b9bfa7727b4cbf1b12a828704865051cd0519059f12b007eb1c",
     "part": "all_three",
     "volume": 848.230016469244
   },
   "examples/validation/T0_polygon.tiacad": {
     "bbox": [
       20.0,
-      17.320508075688778,
+      17.32050807568877,
       10.0
     ],
     "canonical_mesh_hash": "e1106c3d69fa7ec369807bc32909e493334e631e61fd3161f391712fb21fb7b5",
-    "mesh_hash": "fbffe86e403fc17e556e97463545ec574c71872915c7f8193c59f79ccf6d68a4",
+    "mesh_hash": "0f02d4992b49ba071f670cc68d8a2eff85a8d56652219dbdcfeeaa559edf72cc",
     "part": "prism",
-    "volume": 2598.076211353316
+    "volume": 2598.0762113533165
   },
   "examples/validation/T0_sphere.tiacad": {
     "bbox": [
@@ -1066,17 +1011,6 @@
     "part": "bracket",
     "volume": 27001.646003293856
   },
-  "examples/validation/T3_lego_2x1.tiacad": {
-    "bbox": [
-      16.0,
-      9.6,
-      9.6
-    ],
-    "canonical_mesh_hash": "5a8040aef1fd8511ab2f70bf654a29eac378b48a0758395c21eefebcdf6d5163",
-    "mesh_hash": "96a8156a1862eb6ccba00a80a1c63847d89ccde0fa882c05c5b76a10c3e090e1",
-    "part": "final_brick",
-    "volume": 891.3061526829996
-  },
   "examples/validation/T3_plate_bolt_circle.tiacad": {
     "bbox": [
       100.0,
@@ -1105,8 +1039,8 @@
       30.0,
       8.0
     ],
-    "canonical_mesh_hash": "cf5eaecd5c3ba6a70ce69f159ef7f5b53c32cd4cd649e89d23741aaf41f5a5b5",
-    "mesh_hash": "afc8359801350634b0f8242cdc726a019b7a48efd77571b38ce4bf862c4f49a7",
+    "canonical_mesh_hash": "e8006df86c7c813163da0a8daac938d0511c847b859016edac6593c27416a05b",
+    "mesh_hash": "52c937e028c3b81880c70430f03006b94f8f1fad3d9e9bd54eefbe561d36d8a9",
     "part": "bracket_with_hole",
     "volume": 6973.805328941534
   },
@@ -1117,7 +1051,7 @@
       10.0
     ],
     "canonical_mesh_hash": "3420c5af4d9f24f3fbba1a3f27e72e7891645b52708603b3d7a87b958a5bacd1",
-    "mesh_hash": "45b05de58f26d0723ef6cb00d18ac411d334b89e56d4f6e3e5cba76420d3a3e6",
+    "mesh_hash": "9086e11cb7adda2a805ae57581b6afd8c56a96d8f144e0aa12cd62942077be8f",
     "part": "standoff_pos",
     "volume": 202.31856689118263
   }
