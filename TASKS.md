@@ -2670,13 +2670,13 @@ priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2026-12-23T22:19:37Z'
+updated: '2026-12-27T07:30:24Z'
 session: spectral-fate-1207
 depends_on: [TCAD-48]
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 7
+notes_next: 8
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2687,6 +2687,7 @@ notes_next: 7
 - [#4 2026-12-22T05:52:25Z session:azure-spectrum-1221] 2026-12-21: the language now rejects more (repeated keywords, d= with r=, unlabelled box sizes, expect with nothing to check); all converter tests still pass.
 - [#5 2026-12-22T20:05:41Z session:azure-spectrum-1221] 2026-12-22 (be78af8): 45 of 122 buildable accepted, 0 mismatches (volume_tol, plus the YAML cone fix). Next blockers: sketches, then operations (pattern, finishing, text, hull), then constraints and imports.
 - [#6 2026-12-23T22:19:37Z session:azure-spectrum-1221] 2026-12-23: 91 of 122 buildable accepted (was 45), 0 mismatches; acceptance now also requires the converted file's contracts to pass. Added sketches (extrude, revolve, sweep, loft), patterns, finishing, moves to a face, polygon primitive, colours, relations. The rest is listed with reasons in LANGUAGE_MIGRATION.md. Next: write the accepted files into the repo (stdlib and components first, so imports can follow), which moves tests and goldens with them.
+- [#7 2026-12-27T07:30:24Z session:azure-spectrum-1221] 2026-12-26: the standard library (11 files) is in the language, read by use("std/...") and by YAML imports (bridge in component_importer). examples/components/ deleted (copies). Fixed: all four nuts had a bore that stopped halfway. Next: the models that import the library, sticker bin/divider/clip and the fit checks, then examples/validation/.
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
