@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 80
+next_id: 81
 archival: inline
 areas:
   VAL: 19
@@ -3509,6 +3509,25 @@ links:
 ```
 
 No measured fit figures exist for the Creator 5 Pro, so each project guesses clearance and designs its own fit plate.
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-80 · Two-colour plates on mixed nozzles bridge with 0.4 mm lines from the 0.8 nozzle: half the plastic
+
+```yaml
+status: backlog
+priority: low
+effort: 1h
+tags: [printing]
+created: '2026-12-27T20:31:07Z'
+updated: '2026-12-27T20:31:07Z'
+session: azure-spectrum-1221
+```
+
+OrcaSlicer rejects bridge_line_width above the smallest declared nozzle, so slice_orca's mixed setup keeps 0.4. One-filament parts are fixed. Try bridge_density=50% with bridge_flow=2 for the mixed case, and have gcode_report warn when a bridge line is narrower than its nozzle. Affects the sticker trays only inside (over infill).
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
