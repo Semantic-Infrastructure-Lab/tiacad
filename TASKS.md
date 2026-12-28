@@ -1973,9 +1973,9 @@ status: backlog
 priority: medium
 tags: [printing, sticker-drawer]
 created: '2026-12-05T19:33:10Z'
-updated: '2026-12-28T22:24:06Z'
+updated: '2026-12-28T22:25:56Z'
 session: micepebi-1204
-notes_next: 42
+notes_next: 43
 ```
 
 Trays 1-142 are printed. Next: slice 143-150 as one plate of 8 if 150 is still the goal. Rimmed 1.0 mm tray, black on the 0.8 nozzle, no prime tower. Commands and results: docs/developer/PRINTERS.md.
@@ -2023,6 +2023,7 @@ Trays 1-142 are printed. Next: slice 143-150 as one plate of 8 if 150 is still t
 - [#39 2026-12-11T04:25:41Z session:rainy-isobar-1208] 2026-12-10: 98-112 looks good (Scott). 113-127 on the stick (cmp OK), unmounted; result pending. Current plate command in PRINTERS.md 'Where things stand'.
 - [#40 2026-12-11T21:44:23Z session:platinum-glow-1211] 2026-12-11: 113-127 printed, look good (Scott). 128-142 sliced the same way (inlay 0.84, tag rim465_08black_bot3_inlay084_15c): 10h25m, 418.7 g black + 0.6 g white, walls OK, X 6.5-249.5 Y 4.0-252.0 (4.0 mm from purge line), last tool T1. On the stick as trays_128-142_15PLATE_RIM_BLACK_slot3_08_bot3_inlay084.gcode (cmp OK); 113-127 file removed. Stick still mounted. Next: 143-150 (8 trays) if 150 stays the goal.
 - [#41 2026-12-28T22:24:06Z session:eternal-oracle-1228] 2026-12-28: Scott has trays through 142 in the drawer (128-142 printed; no comment on quality).
+- [#42 2026-12-28T22:25:56Z session:eternal-oracle-1228] A drawer holds 42 trays (Scott, 2026-12-28). With 142 printed, a fourth drawer (127-168) is 26 short: 143-168.
 
 
 ## TASK-TCAD-18 · retraction_tower.yaml has no determinism golden: test_build_matches_golden fails on main
