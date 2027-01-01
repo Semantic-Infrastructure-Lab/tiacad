@@ -9,7 +9,6 @@ Usage:
     tiacad info bracket.tiacad
 
 Author: TIA
-Version: 3.1.1
 
 Each subcommand lives in its own module (build.py, check.py, audit.py, ...);
 this file only wires them into argparse (parser.py) and exposes `main`.

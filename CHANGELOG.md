@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2027-01-01
+
+TiaCAD has its own language, and it is the only format it reads. Everything below is since 3.1.3.
+
+**Upgrading from 3.x:** rewrite each YAML model with `tiacad convert FILE.yaml -o FILE.tiacad`, look at the result with `tiacad render`, and
+add `expect(...)` checks. `convert` is removed in the next release. It names what it cannot rewrite, such as `hull` and `constraints:`.
+Start with the [quick start](docs/user/LANGUAGE_QUICKSTART.md).
+
+**Fixed:** `pip install .` works; it failed on the folders beside the package, and would have left out the standard library.
+
 ### Removed (BREAKING) - 2027-01-01 (the YAML format)
 
 TiaCAD reads only its own language. Opening a YAML model is an error that gives the command to rewrite it: `tiacad convert FILE.yaml -o
@@ -1889,67 +1899,6 @@ nested imports, error cases (missing file, missing fields, circular imports, nam
 - Parameters with expressions
 - Transform operations
 - Schema validation
-
----
-
-## Version History Overview
-
-| Version | Release Date | Status | Key Features |
-|---------|--------------|--------|--------------|
-| **3.0.0** | 2025-11-05 | Current | Unified spatial references, auto-generated anchors |
-| 0.3.0 | 2025-10-XX | Previous | Boolean ops, patterns, finishing, named points |
-| 0.2.0 | 2025-09-XX | Legacy | Transforms, primitives, parameters |
-| 0.1.0 | 2025-08-XX | Initial | Basic primitives and transforms |
-
----
-
-## Upcoming
-
-### v3.1 Phase 2 - Visual Regression Testing (2025-11-14)
-**Status**: ✅ COMPLETE
-
-**Features Implemented**:
-- ✅ Visual regression framework using trimesh + matplotlib
-- ✅ Reference images for 40+ examples
-- ✅ 50+ visual regression tests (parametrized test suite)
-- ✅ Automated visual diff reporting in CI
-- ✅ Pixel-diff comparison with configurable thresholds
-- ✅ HTML report generation with side-by-side image comparisons
-- ✅ CI/CD integration via GitHub Actions
-- ✅ Comprehensive documentation in TESTING_GUIDE.md
-
-**Duration**: 1 session (2025-11-14)
-
-### v3.2 - Dependency Graph (DAG) (Q3 2026)
-**Status**: Planned (follows v3.1 Phase 2)
-
-**Features**:
-- ModelGraph using NetworkX for dependency tracking
-- Incremental rebuild (10x faster for parameter changes)
-- `--watch` mode for auto-rebuild on YAML changes
-- `--show-deps` command for graph visualization
-- Circular dependency detection
-
-**Duration**: 6-8 weeks
-
-### v3.3 - Explicit Constraints (Q4 2026)
-**Status**: Planned (requires v3.2 DAG)
-
-**Features**:
-- Constraint YAML schema (flush, coaxial, offset)
-- Manual constraint specification (user sets positions)
-- Constraint validation and conflict detection
-- Integration with ModelGraph
-- 3+ assembly examples
-
-**Duration**: 4-6 weeks
-
-### v4.0 - Future (Breaking Changes)
-- Rename core concepts (`parts:` → `shapes:`, `references:` → `anchors:`)
-- Categorized operations in YAML structure
-- Explicit model/assembly declaration
-- Consistent spatial language
-- See [docs/archive/LANGUAGE_IMPROVEMENTS_STATUS.md](docs/archive/LANGUAGE_IMPROVEMENTS_STATUS.md) for details
 
 ---
 

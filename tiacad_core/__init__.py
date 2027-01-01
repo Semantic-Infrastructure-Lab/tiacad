@@ -4,7 +4,7 @@
     doc = load_model("plate.tiacad")
 """
 
-__version__ = "3.1.2"
+__version__ = "4.0.0"      # the only place the version is written; pyproject.toml reads it from here
 
 from .part import Part, PartRegistry
 from .utils import (

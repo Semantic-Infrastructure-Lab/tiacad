@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiacad"
-version = "3.1.2"
+dynamic = ["version"]
 description = "Parametric CAD as short, checkable text files"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -57,6 +57,16 @@ dev = [
     # a runtime/production dependency.
     "manifold3d>=3.5.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["tiacad_core*"]
+exclude = ["tiacad_core.tests*", "tiacad_core.visual_references*"]
+
+[tool.setuptools.package-data]
+"tiacad_core.stdlib" = ["README.md", "**/*.tiacad"]
+
+[tool.setuptools.dynamic]
+version = {attr = "tiacad_core.__version__"}
 
 [project.urls]
 Homepage = "https://github.com/Semantic-Infrastructure-Lab/tiacad"
