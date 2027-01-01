@@ -19,7 +19,7 @@ from typing import List, Optional
 
 import numpy as np
 
-# The largest differences over every model in the repo (2026-12-31) were 0.00035, 0.0006 mm and 0.0012 mm,
+# The largest differences over every model in the repo (2026-12-31) were 0.0006, 0.005 mm and 0.0012 mm,
 # all from curves the mesh kernel makes of flats.
 VOLUME_TOL = 0.002          # of the volume
 POSITION_TOL = 0.01         # mm

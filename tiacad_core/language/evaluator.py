@@ -958,6 +958,11 @@ def revolve(profile, axis=Z, angle=360, about=(0, 0, 0)):
     if not isinstance(axis, Axis): raise ModelError(f"revolve() axis= is a world axis X, Y or Z, got {_what(axis)}")
     if not 0 < abs(angle) <= 360: raise ModelError(f"revolve(): angle={angle:g} must be between 0 and 360 degrees")
     o = Point(about).vec()
+    plane = profile.frame.plane
+    off = (plane.origin - o).dot(plane.zDir)
+    if abs(axis.vec().dot(plane.zDir)) < 1e-9 and abs(off) > 1e-6:      # it would build, with every radius wrong
+        raise ModelError(f"revolve(): the profile is drawn {abs(off):g} mm to one side of the axis, so its distances from the axis are not the "
+                         f"ones drawn; draw it on the plane through the axis (at=), or move the axis with about=")
     return _solid(cq.Solid.revolve(profile.face(), angle, o, o + axis.vec()),
                   f"the profile spins in its own plane; for axis={axis.name} draw it on a plane that contains {axis.name}, "
                   f"such as {'XZ' if axis.name != 'Y' else 'YZ'}")

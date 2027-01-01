@@ -11,7 +11,7 @@ read and checked, so nothing here reports a mistake in it; and a named *number* 
 there, which is how `--set` and use(..., size=5) overrides reach this build. Positions read from
 pieces inside an expression (`plate.top`) come from the manifold3d solid.
 
-Words without an independent version (fillet, chamfer, shell, offset, sweep, loft, text, ...) raise
+Words without an independent version (fillet, chamfer, shell, offset, sweep, loft, text) raise
 :class:`Unsupported` with the reason; they are reported, never approximated.
 """
 
@@ -100,6 +100,152 @@ class Side(float):
         point = self.piece.centre.copy()
         point[SIDES[self.word][0]] = float(self)
         return point
+
+
+class Outline:
+    """A flat shape: outlines in the two directions u and v of a plane, `level` along `out` from 0."""
+
+    def __init__(self, loops, u, v, out, level):
+        import manifold3d as m
+        self.u, self.v, self.out, self.level = u, v, out, level
+        self.section = loops if isinstance(loops, m.CrossSection) else m.CrossSection(loops, m.FillRule.EvenOdd)
+
+    def loops(self) -> List[np.ndarray]:
+        """The outlines as points of the model."""
+        return [p[:, :1] * self.u + p[:, 1:] * self.v + self.out * self.level for p in map(np.array, self.section.to_polygons())]
+
+    def joined(self, other: "Outline", op: str) -> "Outline":
+        there = Outline([np.column_stack([p @ self.u, p @ self.v]) for p in other.loops()], self.u, self.v, self.out, self.level)
+        section = self.section + there.section if op == "+" else self.section - there.section
+        return Outline(section, self.u, self.v, self.out, self.level)
+
+
+def _plane(plane, at=0):
+    """(u, v, out, level) of XY, YZ, XZ or a side. A positive extrude goes toward `out`; on a side u runs left to right as
+    seen from outside."""
+    x, y, z = np.eye(3)
+    if isinstance(plane, Side):
+        out = _unit(plane.word)
+        v = y if plane.word in ("top", "bottom") else z
+        return np.cross(v, out), v, out, float(plane) * SIDES[plane.word][1]
+    return {"XY": (x, y, z), "YZ": (y, z, x), "XZ": (x, z, y)}[plane] + (at,)
+
+
+def _flat(plane, point, frame) -> np.ndarray:
+    """A position on the plane in its own two directions: [a, b] on XY, YZ or XZ, a point of the model on a side."""
+    point = np.array(point, float)
+    return np.array([point @ frame[0], point @ frame[1]]) if isinstance(plane, Side) else point
+
+
+def _middle(plane, centre, frame) -> np.ndarray:
+    if centre is None:
+        return _flat(plane, plane.center, frame) if isinstance(plane, Side) else np.zeros(2)
+    return _flat(plane, centre, frame)
+
+
+def _round_loop(rx, ry, turned=0, count=SEGMENTS) -> np.ndarray:
+    a = np.radians(np.arange(count) * 360 / count)
+    x, y, t = rx * np.cos(a), ry * np.sin(a), math.radians(turned)
+    return np.column_stack([x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)])
+
+
+def _polygon(plane, *points, at=0) -> Outline:
+    frame = _plane(plane, at)
+    return Outline([np.array([_flat(plane, p, frame) for p in points])], *frame)
+
+
+def _rect(plane, at=0, **words) -> Outline:
+    frame = _plane(plane, at)
+    across = "XYZ"[int(np.argmax(np.abs(frame[2])))]
+    sizes = {"X": "width", "Y": "depth", "Z": "height"}
+    block = _box(**words, **{sizes[across]: 1})         # the same words as box(), which needs the third axis too
+    corners = np.array([[(block.low, block.high)[i][k] for k, i in enumerate(c)] for c in np.ndindex(2, 2, 2)])
+    flat = np.column_stack([corners @ frame[0], corners @ frame[1]])
+    (a, b), (c, d) = flat.min(axis=0), flat.max(axis=0)
+    return Outline([np.array([[a, b], [c, b], [c, d], [a, d]])], *frame)
+
+
+def _circle(plane, d=None, r=None, center=None, at=0) -> Outline:
+    return _ellipse(plane, *[d / 2 if r is None else r] * 2, center=center, at=at)
+
+
+def _ellipse(plane, rx, ry, center=None, rotation=0, at=0) -> Outline:
+    frame = _plane(plane, at)
+    return Outline([_round_loop(rx, ry, rotation) + _middle(plane, center, frame)], *frame)
+
+
+def _ngon(plane, sides, d, center=None, at=0) -> Outline:
+    frame = _plane(plane, at)
+    return Outline([_round_loop(d / 2, d / 2, count=int(sides)) + _middle(plane, center, frame)], *frame)
+
+
+def _slot(plane, start, end, d, at=0) -> Outline:
+    import manifold3d as m
+    frame = _plane(plane, at)
+    ends = [m.CrossSection([_round_loop(d / 2, d / 2) + _flat(plane, p, frame)], m.FillRule.EvenOdd) for p in (start, end)]
+    return Outline(m.CrossSection.batch_hull(ends), *frame)
+
+
+def _path(plane, start, *segments, at=0) -> Outline:
+    frame = _plane(plane, at)
+    points = [_flat(plane, start, frame)]
+    for kind, *given in segments:
+        flat = [_flat(plane, p, frame) for p in given]
+        points += _arc_points(points[-1], *flat) if kind == "arc" else flat
+    return Outline([np.array(points)], *frame)
+
+
+def _arc_points(a, b, c) -> List[np.ndarray]:
+    """Points along the circle from a through b to c, without a."""
+    m = np.array([b - a, c - a]) * 2
+    centre = np.linalg.solve(m, [b @ b - a @ a, c @ c - a @ a])
+    angle = [math.atan2(*(p - centre)[::-1]) for p in (a, b, c)]
+    full = 2 * math.pi
+    turn = (angle[2] - angle[0]) % full
+    if (angle[1] - angle[0]) % full > turn:         # b is not on the way round this way, so go the other
+        turn -= full
+    steps = max(2, math.ceil(abs(turn) / full * SEGMENTS))
+    radius = np.linalg.norm(a - centre)
+    return [centre + radius * np.array([math.cos(t), math.sin(t)]) for t in angle[0] + turn * np.arange(1, steps + 1) / steps]
+
+
+def _extrude(outline, length, taper=0) -> Solid:
+    import manifold3d as m
+    if taper:       # every side leans in by the same angle, so a convex outline is the hull of its two ends
+        hull = outline.section.hull()
+        if outline.section.num_contour() != 1 or hull.area() - outline.section.area() > 1e-6:
+            raise Unsupported("taper of an outline that is not convex has no independent version")
+        end = outline.section.offset(-abs(length) * math.tan(math.radians(taper)), m.JoinType.Miter, 10)
+        slab = 1e-6
+        shape = m.Manifold.batch_hull([m.Manifold.extrude(outline.section, slab),
+                                       m.Manifold.extrude(end, slab).translate((0, 0, abs(length) - slab))])
+        if length < 0:
+            shape = shape.mirror((0, 0, 1)).translate((0, 0, abs(length)))
+    else:
+        shape = m.Manifold.extrude(outline.section, abs(length))
+    return Solid(shape).transformed(np.column_stack([outline.u, outline.v, outline.out]),
+                                    shift=outline.out * (outline.level + min(length, 0)))
+
+
+def _revolve(outline, axis="Z", angle=360, about=(0, 0, 0)) -> Solid:
+    import manifold3d as m
+    about, along = np.array(about, float), np.eye(3)["XYZ".index(str(axis))]
+    away = np.cross(along, outline.out)             # in the plane, square to the axis
+    loops = [p - about for p in outline.loops()]
+    if sum((p @ away).sum() for p in loops) < 0:
+        away = -away
+    section = m.CrossSection([np.column_stack([p @ away, p @ along]) for p in loops], m.FillRule.EvenOdd)
+    shape = m.Manifold.revolve(section, SEGMENTS, abs(angle))
+    return Solid(shape).transformed(np.column_stack([away, np.cross(along, away) * (1 if angle > 0 else -1), along]), shift=about)
+
+
+def _torus(major, minor, center=(0, 0, 0)) -> Solid:
+    return _revolve(_circle("XZ", r=minor, center=[major, 0])).moved(center)
+
+
+def _hull(*pieces) -> Solid:
+    import manifold3d as m
+    return Solid(m.Manifold.batch_hull([p.shape for p in pieces]))
 
 
 # ---- the words, each written here from its meaning in docs/user/LANGUAGE_REFERENCE.md ----------
@@ -234,7 +380,9 @@ def _drill(side, d, at=None, depth="through") -> Solid:
 
 WORDS = {"box": _box, "inset": _inset, "cylinder": _cylinder, "cone": _cone, "sphere": _sphere, "mark": _mark,
          "place": _place, "move": _move, "tilt": _tilt, "turn": _turn, "mirror": _mirror, "row": _row, "ring": _ring,
-         "copies": _copies, "drill": _drill}
+         "copies": _copies, "drill": _drill, "torus": _torus, "hull": _hull,
+         "polygon": _polygon, "rect": _rect, "circle": _circle, "ellipse": _ellipse, "ngon": _ngon, "slot": _slot, "path": _path,
+         "line": lambda to: ("line", to), "arc": lambda through, to: ("arc", through, to), "extrude": _extrude, "revolve": _revolve}
 
 
 # ---- walking a model --------------------------------------------------------------------------------
@@ -267,13 +415,13 @@ class Rebuild:
     def _name(self, name: str):
         # A word of the language: a direction, a unit, pi. `top = move(p, toward=top, by=5)` still means the word.
         if name not in self.env or self.env["__lines__"][name] >= self._line:
-            return name if name in SIDES or name == "through" else FIXED.get(name, name)
+            return name if name in SIDES or name in ("through", "X", "Y", "Z") else FIXED.get(name, name)
         value = self.env[name]
         if isinstance(value, Namespace):
             return Rebuild(used_file(value.path, self.path), value.env)
         if isinstance(value, (int, float, str)):
             return value
-        return self.piece(name)         # a piece, or a list that may read one
+        return self.piece(name)         # a piece, an outline, or a list that may read a piece
 
     def _attribute(self, thing, word: str):
         if isinstance(thing, Rebuild):
@@ -321,6 +469,8 @@ class Rebuild:
 
     @staticmethod
     def _joined(a, op, b):
+        if isinstance(a, Outline):
+            return a.joined(b, "+" if isinstance(op, ast.Add) else "-")
         if isinstance(a, Solid):
             # A join keeps the left piece's marks, as in the language.
             shape = {ast.Add: lambda: a.shape + b.shape, ast.Sub: lambda: a.shape - b.shape,

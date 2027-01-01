@@ -78,6 +78,7 @@ def load(tmp_path):
     ("p = sphere(5)\n", r":1: sphere\(\): write d=5 or r=5"),
     ("p = cylinder(10, 5)\n", r":1: cylinder\(\): write d=5 or r=5"),
     ("p = circle(XY, 5)\n", r":1: circle\(\): write d=5 or r=5"),
+    ("p = revolve(polygon(XZ, [3, 0], [9, 0], [3, 5], at=4))\n", r":1: revolve\(\): the profile is drawn 4 mm to one side of the axis"),
     # said what was wrong, but not what to write
     (B + 'p = text(b.top, "A", size=5, at=[1, 1, 10])\n', r":2: text\(\): at is how far .* the position is center="),
     (B + "p = mirror(b, across=YZ)\n", r":2: mirror\(\) has no 'across'; write x=, y= or z="),
