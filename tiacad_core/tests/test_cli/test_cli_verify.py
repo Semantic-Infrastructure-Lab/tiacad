@@ -35,8 +35,9 @@ def test_verify_passing_contract_json_output(capsys):
     assert payload["violations"] == []
 
 
-def test_verify_no_contract_block_fails(capsys):
-    exit_code = cmd_verify(_args(EXAMPLES_DIR / "color_demo.yaml"))
+def test_verify_no_contract_block_fails(tmp_path, capsys):
+    (tmp_path / "plain.yaml").write_text("parts:\n  b: {primitive: box, size: [1, 1, 1]}\n")
+    exit_code = cmd_verify(_args(tmp_path / "plain.yaml"))
     assert exit_code == 1
     assert "no expect: block" in capsys.readouterr().err
 

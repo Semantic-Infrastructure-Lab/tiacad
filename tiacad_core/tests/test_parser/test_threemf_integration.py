@@ -404,49 +404,16 @@ parts:
             raise
 
 
-class TestExistingDemoFiles:
-    """Test with actual demo files from prior session"""
-
-    def test_color_demo_export(self, tmp_path):
-        """Export color_demo.yaml if it exists"""
-        demo_path = Path("examples/color_demo.yaml")
-
-        if not demo_path.exists():
-            pytest.fail(f"{demo_path} not found — example was deleted or renamed")
-
-        output_path = tmp_path / "color_demo.3mf"
-
-        try:
-            doc = TiaCADParser.parse_file(str(demo_path))
-            doc.export_3mf(str(output_path))
-
-            # Should create file
-            assert output_path.exists()
-
-            # Should be substantial (7 parts)
-            assert output_path.stat().st_size > 10000
-
-        except ThreeMFExportError:
-            raise
-
-    def test_multi_material_demo_export(self, tmp_path):
-        """Export multi_material_demo.yaml if it exists"""
-        demo_path = Path("examples/multi_material_demo.yaml")
-
-        if not demo_path.exists():
-            pytest.fail(f"{demo_path} not found — example was deleted or renamed")
-
-        output_path = tmp_path / "multi_material_demo.3mf"
-
-        try:
-            doc = TiaCADParser.parse_file(str(demo_path))
-            doc.export_3mf(str(output_path))
-
-            assert output_path.exists()
-            assert output_path.stat().st_size > 10000
-
-        except ThreeMFExportError:
-            raise
+class TestModelWithEveryKindOfColor:
+    def test_every_way_to_name_a_color_exports(self, tmp_path):
+        """Named, hex, palette, material, HSL and RGB colors, in one file."""
+        doc = TiaCADParser.parse_file(str(Path(__file__).resolve().parents[1] / "fixtures/every_yaml_feature.yaml"))
+        for part in ("plate", "pin", "block", "ball", "lying_rod"):
+            assert "color" in doc.parts.get(part).metadata, part
+        assert doc.parts.get("second_block").metadata["material"] == "aluminum"
+        output_path = tmp_path / "colors.3mf"
+        doc.export_3mf(str(output_path))
+        assert output_path.stat().st_size > 1000
 
 
 class TestEdgeCases:

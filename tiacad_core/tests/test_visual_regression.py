@@ -1,33 +1,20 @@
 """
-Visual Regression Tests for TiaCAD Examples
+Visual regression tests: a few basic shapes are drawn and compared with stored pictures.
 
-Tests all example YAML files by:
-1. Loading and parsing the YAML
-2. Building the geometry
-3. Rendering to image
-4. Comparing against reference images
-
-Part of TiaCAD v3.1 Phase 2: Visual Regression Testing
-
-Author: TiaCAD Team
-Version: 3.1.1
+They check the picture-comparing tool and the drawing of basic shapes. Models are checked by their own expect(), by
+test_determinism.py and on a second geometry kernel.
 """
 
 import os
 import pytest
 from pathlib import Path
-from typing import List
 
 from tiacad_core.testing.visual_regression import (
     VisualRegressionTester,
     RenderConfig,
-    pytest_visual_compare
 )
-from tiacad_core.parser.tiacad_parser import TiaCADParser
 
 
-# Get examples directory
-EXAMPLES_DIR = Path(__file__).parent.parent.parent / "examples"
 VISUAL_REFERENCES_DIR = Path(__file__).parent.parent / "visual_references"
 VISUAL_OUTPUT_DIR = Path(__file__).parent.parent / "visual_output"
 VISUAL_DIFF_DIR = Path(__file__).parent.parent / "visual_diffs"
@@ -39,27 +26,6 @@ UPDATE_REFERENCES = os.environ.get("UPDATE_VISUAL_REFERENCES", "").lower() in ("
 
 # Visual regression threshold (percentage of pixels that can differ)
 DEFAULT_THRESHOLD = 1.0  # 1% difference allowed
-
-
-def get_all_example_files() -> List[Path]:
-    """Get all YAML example files"""
-    if not EXAMPLES_DIR.exists():
-        return []
-
-    yaml_files = list(EXAMPLES_DIR.glob("*.yaml"))
-
-    # Exclude examples intentionally broken for other tests (mirrors
-    # scripts/validate_examples.py EXPECTED_FAILURES) — a real parse/build
-    # failure on everything else should now fail loudly, not skip.
-    intentionally_broken = {"error_demo.yaml", "dag_test_cycle.yaml"}
-    yaml_files = [f for f in yaml_files if f.name not in intentionally_broken]
-
-    return sorted(yaml_files)
-
-
-def get_example_name(yaml_path: Path) -> str:
-    """Get test name from YAML file path"""
-    return yaml_path.stem
 
 
 # Pytest fixture for visual regression tester
@@ -88,62 +54,6 @@ def render_config():
         show_grid=False,
         dpi=100  # Lower DPI for faster tests
     )
-
-
-class TestVisualRegressionExamples:
-    """Visual regression tests for all example files"""
-
-    @pytest.mark.visual
-    @pytest.mark.parametrize("yaml_file", get_all_example_files(), ids=get_example_name)
-    def test_example_visual_regression(
-        self,
-        yaml_file: Path,
-        visual_tester: VisualRegressionTester,
-        render_config: RenderConfig
-    ):
-        """
-        Test that example YAML files render consistently
-
-        This test:
-        1. Loads the YAML file
-        2. Builds the geometry
-        3. Renders to an image
-        4. Compares against reference image
-        """
-        # Load and parse YAML
-        parser = TiaCADParser()
-        try:
-            model = parser.parse_file(str(yaml_file))
-        except Exception as e:
-            pytest.fail(f"Could not parse {yaml_file.name}: {e}")
-
-        # Get final assembly
-        try:
-            assembly = model.get_assembly()
-        except Exception as e:
-            pytest.fail(f"Could not build assembly for {yaml_file.name}: {e}")
-
-        # Visual regression test
-        test_name = get_example_name(yaml_file)
-
-        result = visual_tester.render_and_compare(
-            geometry=assembly,
-            test_name=test_name,
-            threshold=DEFAULT_THRESHOLD,
-            config=render_config,
-            generate_diff=True
-        )
-
-        # Assert test passed
-        assert result.passed, (
-            f"Visual regression failed for {test_name}:\n"
-            f"  Pixel difference: {result.pixel_diff_percentage:.3f}% (threshold: {result.threshold}%)\n"
-            f"  RMS difference: {result.rms_diff:.2f}\n"
-            f"  Max pixel diff: {result.max_pixel_diff}\n"
-            f"  Reference: {result.reference_path}\n"
-            f"  Test output: {result.test_path}\n"
-            f"  Diff image: {result.diff_path}"
-        )
 
 
 class TestVisualRegressionCoreOperations:

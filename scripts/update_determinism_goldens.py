@@ -16,7 +16,7 @@ Usage:
     python scripts/update_determinism_goldens.py
 
     # Regenerate (or add) only these models
-    python scripts/update_determinism_goldens.py --model examples/simple_guitar_hanger.yaml
+    python scripts/update_determinism_goldens.py --model examples/language/guitar_hanger.tiacad
 
 Author: TIA
 """

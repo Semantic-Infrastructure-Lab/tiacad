@@ -1,0 +1,120 @@
+# One small piece for each thing the YAML engine builds, for tests/test_parser/test_every_yaml_feature.py, which holds each
+# piece's volume worked out by hand. It goes when the YAML engine goes. It is not an example: new models are .tiacad files.
+schema_version: "3.0"
+
+metadata:
+  name: Every YAML feature
+  description: One small piece for each thing the YAML engine builds
+
+parameters:
+  wide: 50
+  hole_r: 5
+  plate_t: 4
+  half_t: "${plate_t / 2}"
+
+colors:
+  brand: "#FF6600"
+
+parts:
+  _placeholder:
+    primitive: box
+    size: [1, 1, 1]
+  plate:
+    primitive: box
+    size: [40, 40, "${plate_t}"]
+    color: red
+  pin:
+    primitive: cylinder
+    radius: 2
+    length: "${plate_t + half_t}"
+    color: "#0066CC"
+  block:
+    primitive: box
+    size: [20, 20, 10]
+    origin: corner
+    color: brand
+  second_block:
+    primitive: box
+    size: [20, 20, 10]
+    origin: [10, 0, 0]
+    material: aluminum
+  ball:
+    primitive: sphere
+    radius: 6
+    color: {h: 120, s: 80, l: 50}
+  lying_rod:
+    primitive: cylinder
+    radius: 3
+    length: 20
+    color: [0.7, 0.3, 0.1]
+
+sketches:
+  slab_with_hole:
+    plane: XY
+    origin: [0, 0, 0]
+    shapes:
+      - {type: rectangle, width: "${wide}", height: 20, center: [0, 0]}
+      - {type: circle, radius: "${hole_r}", center: [15, 0], operation: subtract}
+  bullet_half:
+    plane: XZ
+    origin: [0, 0, 0]
+    shapes:
+      - type: path
+        start: [0, 0]
+        segments:
+          - line: [10, 0]
+          - line: [10, 5]
+          - arc: {through: [7.0710678, 12.0710678], to: [0, 15]}
+        closed: true
+  cone_half:
+    plane: XZ
+    origin: [0, 0, 0]
+    shapes:
+      - {type: polygon, points: [[0, 0], [9, 0], [3, 12], [0, 12]]}
+  rod_end:
+    plane: XY
+    origin: [0, 0, 0]
+    shapes:
+      - {type: circle, radius: 5, center: [0, 0]}
+  big_square:
+    plane: XY
+    origin: [0, 0, 0]
+    shapes:
+      - {type: rectangle, width: 20, height: 20, center: [0, 0]}
+  small_square:
+    plane: XY
+    origin: [0, 0, 12]
+    shapes:
+      - {type: rectangle, width: 10, height: 10, center: [0, 0]}
+
+operations:
+  extruded: {type: extrude, sketch: slab_with_hole, distance: 10, direction: Z}
+  spun_arc: {type: revolve, sketch: bullet_half, axis: Z}
+  spun_polygon: {type: revolve, sketch: cone_half, axis: Z, angle: 360}
+  swept:
+    type: sweep
+    profile: rod_end
+    path: [[0, 0, 0], [0, 0, 20], [20, 0, 20]]
+  lofted: {type: loft, profiles: [big_square, small_square], ruled: true}
+  pins: {type: pattern, pattern: circular, input: pin, count: 4, axis: Z, center: [0, 0, 0], radius: 12}
+  drilled: {type: boolean, operation: difference, base: plate, subtract: [{pattern: pins}]}
+  joined: {type: boolean, operation: union, inputs: [block, second_block]}
+  shared: {type: boolean, operation: intersection, inputs: [block, second_block]}
+  rounded: {type: finishing, finish: fillet, input: block, radius: 2, edges: {parallel_to: Z}}
+  bevelled: {type: finishing, finish: chamfer, input: block, length: 1, edges: {parallel_to: Z}}
+  turned:
+    type: transform
+    input: lying_rod
+    transforms:
+      - rotate: {angle: 90, axis: X, origin: [0, 0, 0]}
+      - translate: [0, 0, 30]
+
+export:
+  default_part: drilled
+
+expect:
+  final: drilled
+  volume: 6198.938
+  bbox: [40, 40, 4]
+  components: 1
+  watertight: true

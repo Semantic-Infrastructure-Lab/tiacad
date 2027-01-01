@@ -16,16 +16,13 @@ Author: TIA
 Version: 1.0
 """
 
-import pytest
 import tempfile
 from pathlib import Path
 
 import trimesh  # required dependency; ImportError here is a hard collection failure
 
-from tiacad_core.parser import TiaCADParser
 from tiacad_core.part import Part
 from tiacad_core.geometry import CadQueryBackend
-from tiacad_core.testing.contracts import count_solids
 import cadquery as cq
 
 
@@ -186,120 +183,3 @@ class TestBooleanOperationGeometry:
 
         assert result['is_valid'], f"Validation failed: {result['issues']}"
         assert result['stats']['components'] == 1
-
-
-class TestExampleGeometry:
-    """Test that example files produce valid geometry"""
-
-    def test_simple_guitar_hanger_is_valid(self):
-        """Test simple_guitar_hanger example is actually printable"""
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        yaml_path = examples_dir / "simple_guitar_hanger.yaml"
-
-        if not yaml_path.exists():
-            pytest.fail(f"Example not found: {yaml_path} — example was deleted or renamed")
-
-        # Parse and build
-        doc = TiaCADParser.parse_file(str(yaml_path))
-
-        # Get final part
-        part_names = doc.parts.list_parts()
-        if not part_names:
-            pytest.fail("No parts found in document")
-
-        # Export last operation (convention: final result)
-        if doc.operations:
-            part_name = list(doc.operations.keys())[-1]
-        else:
-            part_name = part_names[0]
-
-        part = doc.parts.get(part_name)
-
-        # Validate geometry
-        result = export_and_validate_mesh(part)
-
-        assert result['is_valid'], \
-            f"simple_guitar_hanger example invalid: {result['issues']}"
-        assert result['stats']['components'] == 1, \
-            "Example should produce single printable part"
-
-    def test_bracket_with_hole_is_valid(self):
-        """Test bracket_with_hole example is valid"""
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        yaml_path = examples_dir / "bracket_with_hole.yaml"
-
-        if not yaml_path.exists():
-            pytest.fail(f"Example not found: {yaml_path} — example was deleted or renamed")
-
-        doc = TiaCADParser.parse_file(str(yaml_path))
-
-        # Get final part
-        if doc.operations:
-            part_name = list(doc.operations.keys())[-1]
-        else:
-            part_name = doc.parts.list_parts()[0]
-
-        part = doc.parts.get(part_name)
-
-        result = export_and_validate_mesh(part)
-
-        assert result['is_valid'], \
-            f"bracket_with_hole example invalid: {result['issues']}"
-
-    def test_pipe_sweep_simple_is_valid(self):
-        """pipe_sweep_simple: r=5 L-pipe sweep should produce single printable body."""
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        doc = TiaCADParser.parse_file(str(examples_dir / "pipe_sweep_simple.yaml"))
-        part = doc.parts.get(list(doc.operations.keys())[-1])
-        result = export_and_validate_mesh(part)
-        assert result['stats']['watertight'] is True
-        assert result['stats']['components'] == 1
-        assert result['stats']['volume'] > 0
-
-    def test_bottle_revolve_is_valid(self):
-        """bottle_revolve: revolved profile should produce single printable body."""
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        doc = TiaCADParser.parse_file(str(examples_dir / "bottle_revolve.yaml"))
-        part = doc.parts.get(list(doc.operations.keys())[-1])
-        result = export_and_validate_mesh(part)
-        assert result['stats']['watertight'] is True
-        assert result['stats']['components'] == 1
-        assert result['stats']['volume'] > 0
-
-    def test_transition_loft_is_valid(self):
-        """transition_loft: loft between profiles should produce single printable body."""
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        doc = TiaCADParser.parse_file(str(examples_dir / "transition_loft.yaml"))
-        part = doc.parts.get(list(doc.operations.keys())[-1])
-        result = export_and_validate_mesh(part)
-        assert result['stats']['watertight'] is True
-        assert result['stats']['components'] == 1
-        assert result['stats']['volume'] > 0
-
-    def test_mounting_plate_bolt_circle_watertight(self):
-        """
-        mounting_plate_with_bolt_circle: plate with bolt-hole pattern should be a single
-        watertight solid. Through-holes cause CadQuery STL to export inner hole surfaces
-        as separate shells, so mesh-island counting over-counts here -- component count
-        is asserted at the BREP/kernel level instead (count_solids), which is the
-        connectivity gate VALIDATION_STRENGTHENING.md section 3 Tier 3 calls for
-        (see also examples/validation/T3_plate_bolt_circle.tiacad, which reproduces this
-        example's fix and its own components: 1 / watertight: true expect: contract).
-        """
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        doc = TiaCADParser.parse_file(str(examples_dir / "mounting_plate_with_bolt_circle.yaml"))
-        part = doc.parts.get("final_plate")
-        result = export_and_validate_mesh(part)
-        assert result['stats']['watertight'] is True
-        assert result['stats']['volume'] > 0
-        assert count_solids(part) == 1, \
-            f"Expected 1 BREP solid, got {count_solids(part)} — holes disconnected the plate"
-
-    def test_chamfered_bracket_is_single_component(self):
-        """chamfered_bracket should be a single merged L-bracket body."""
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        doc = TiaCADParser.parse_file(str(examples_dir / "chamfered_bracket.yaml"))
-        part = doc.parts.get(list(doc.operations.keys())[-1])
-        result = export_and_validate_mesh(part)
-        assert result['stats']['components'] == 1, \
-            f"Expected 1 component, got {result['stats']['components']} — bracket pieces not joined"

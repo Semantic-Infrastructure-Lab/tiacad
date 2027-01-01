@@ -24,7 +24,7 @@ class UnusedParametersRule(ValidationRule):
     parser accepts this silently, so the file *looks* parametric (the
     parameter is right there, with a plausible name and value) but resizing
     it by editing the declared value has zero effect on the built geometry.
-    This was found modeling `examples/egg.yaml` — see
+    This was found modeling an egg — see
     docs/developer/CASE_STUDY_MODELING_AN_EGG.md and
     KNOWN_LIMITATIONS.md #21 (TCAD-BUG-2).
 

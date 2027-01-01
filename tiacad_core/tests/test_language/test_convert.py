@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tiacad_core.language.convert import Unsupported, convert_file, convert_text
+from tiacad_core.language.convert import Unsupported, convert_text
 
 REPO = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("compare_models", REPO / "scripts/compare_models.py")
@@ -226,21 +226,6 @@ b = box(width=w, depth=10, height=t)
 expect(b, volume=800, bbox=[20, 10, 4])
 export(b)
 """
-
-
-def test_coverage_of_the_shipped_models_does_not_fall():
-    """scripts/convert_corpus.py builds and compares them; this only counts what converts."""
-    spec = importlib.util.spec_from_file_location("convert_corpus", REPO / "scripts/convert_corpus.py")
-    corpus = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(corpus)
-    done = 0
-    for path in corpus.corpus():
-        try:
-            convert_file(path)
-            done += 1
-        except Exception:       # unsupported, or one of the deliberately broken files
-            pass
-    assert done >= 24       # falls only when a YAML model is replaced by its language form
 
 
 @pytest.mark.parametrize("body, construct", [

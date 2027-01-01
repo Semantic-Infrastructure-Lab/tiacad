@@ -2,7 +2,7 @@
 """
 Render TiaCAD demo files to PNG images for visual inspection.
 
-This script renders the color_demo.yaml and multi_material_demo.yaml files
+This script renders the box_with_lid.tiacad and window_box.tiacad files
 to PNG images from multiple angles, showing the 3D models with their proper
 materials and colors.
 """
@@ -15,14 +15,14 @@ def main():
     """Render demo files"""
 
     # Paths
-    examples_dir = Path("examples")
+    examples_dir = Path("examples/language")
     output_dir = Path("output/renders")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Demo files to render
     demos = [
-        ("color_demo.yaml", "Demo with 7 colored parts"),
-        ("multi_material_demo.yaml", "Multi-material demo")
+        ("box_with_lid.tiacad", "Box, lid and screw posts"),
+        ("window_box.tiacad", "Box in three materials")
     ]
 
     # Camera angles to render
@@ -43,7 +43,7 @@ def main():
         print(f"{'='*60}")
 
         try:
-            # Parse YAML
+            # Load the model
             print(f"📖 Parsing {demo_file}...")
             doc = load_model(str(demo_path))
 
@@ -65,7 +65,7 @@ def main():
                 print(f"  - {part_name:20s} {color_str}")
 
             # Render assembly
-            base_name = demo_file.replace('.yaml', '')
+            base_name = demo_file.replace('.tiacad', '')
             output_path = output_dir / base_name
 
             print(f"\n🎨 Rendering from {len(views)} angles...")

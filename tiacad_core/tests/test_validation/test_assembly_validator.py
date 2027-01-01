@@ -207,28 +207,6 @@ class TestAssemblyValidator:
 class TestValidatorIntegration:
     """Integration tests using real YAML files"""
 
-    def test_validate_color_demo(self):
-        """Test validation on working color demo file"""
-        validator = AssemblyValidator()
-
-        doc = TiaCADParser.parse_file('examples/color_demo.yaml')
-
-        report = validator.validate_document(doc)
-
-        # Should have no critical errors
-        assert report.error_count == 0
-
-    def test_validate_multi_material_demo(self):
-        """Test validation on working multi-material demo"""
-        validator = AssemblyValidator()
-
-        doc = TiaCADParser.parse_file('examples/multi_material_demo.yaml')
-
-        report = validator.validate_document(doc)
-
-        # Should have no critical errors
-        assert report.error_count == 0
-
     def test_validate_guitar_hanger_broken(self):
         """
         TCAD-VAL-8: the old guitar_hanger_with_holes.yaml had no genuinely orphaned
@@ -737,8 +715,7 @@ export:
         currently required to declare a `parts:` block even though the real
         geometry comes from the sketch operation — YAML_REFERENCE.md's
         documented workaround is a placeholder part named with a leading
-        underscore (`_placeholder`, `_dummy` — see examples/bottle_revolve.yaml,
-        examples/egg.yaml). That placeholder used to
+        underscore (`_placeholder`, `_dummy`). That placeholder used to
         get flagged by both UnusedPartsRule and MissingPositionRule every
         single time, permanently, for every sketch-only file — 2 spurious
         "dead work" warnings baked into the validation baseline. Both rules
@@ -772,7 +749,7 @@ parts:
         TCAD-BUG-2: a file can declare `parameters:` that look load-bearing
         (plausible names, sane values) while nothing in the sketch/parts
         actually references them via ${...} -- the exact shape of the bug
-        found building examples/egg.yaml's first draft, where `length`,
+        found building the first draft of an egg (git history: examples/egg.yaml), where `length`,
         `max_diameter`, and `blunt_fraction` were declared but the sketch's
         points were 49 hardcoded literals. `tiacad validate` reported this
         as a perfectly fine parametric file. UnusedParametersRule should

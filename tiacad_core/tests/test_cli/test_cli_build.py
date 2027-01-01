@@ -84,7 +84,7 @@ def test_build_stl_pole_touching_revolve_auto_repairs_to_watertight(tmp_path, ca
     """TCAD-BUG-3 / KNOWN_LIMITATIONS.md #19: a revolve profile whose tips
     touch the axis at exactly r=0 makes OCCT's mesher leave a degenerate,
     zero-volume shard at each pole (the bug found while modeling
-    examples/egg.yaml — see docs/developer/CASE_STUDY_MODELING_AN_EGG.md).
+    an egg — see docs/developer/CASE_STUDY_MODELING_AN_EGG.md).
     The underlying B-Rep solid is valid; `tiacad build` now strips the
     tessellation shard(s) and re-exports a genuinely watertight STL instead
     of just warning about a broken one."""

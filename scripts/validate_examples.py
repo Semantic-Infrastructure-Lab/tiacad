@@ -52,11 +52,12 @@ def validate_all_examples(examples_dir: Path) -> Dict[str, dict]:
     """
     results = {}
 
-    # Find all YAML files
-    yaml_files = sorted(examples_dir.glob("*.yaml"))
+    # Every model, except the folders that are broken on purpose
+    models = sorted(p for p in [*examples_dir.glob("*.yaml"), *examples_dir.rglob("*.tiacad")]
+                    if not p.parent.name.startswith("negative"))
 
-    for example_file in yaml_files:
-        filename = example_file.name
+    for example_file in models:
+        filename = str(example_file.relative_to(examples_dir))
 
         # Check if this is an expected failure
         expected_failure = filename in EXPECTED_FAILURES

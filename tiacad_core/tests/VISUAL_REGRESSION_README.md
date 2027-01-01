@@ -50,14 +50,14 @@ python scripts/update_visual_references.py --clean
 ```
 tiacad_core/
 ├── visual_references/     # Reference images (committed to git)
-│   ├── simple_box.png
-│   ├── simple_extrude.png
+│   ├── core_simple_box.png
+│   ├── core_fillet.png
 │   └── ...
 ├── visual_output/         # Test output images (gitignored)
-│   ├── simple_box.png
+│   ├── core_simple_box.png
 │   └── ...
 └── visual_diffs/          # Diff images (gitignored)
-    ├── simple_box_diff.png
+    ├── core_simple_box_diff.png
     └── ...
 ```
 

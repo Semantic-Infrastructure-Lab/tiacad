@@ -1,70 +1,4 @@
 {
-  "examples/bottle_revolve.yaml": {
-    "bbox": [
-      20.0,
-      20.0,
-      30.0
-    ],
-    "canonical_mesh_hash": "3e1393c076a38d56ec0d4fd88fed3002e3197653d158edd24aa4571fe3c672d7",
-    "mesh_hash": "cfbda782a559d2734e8daf9f0c7fcda40a77b931f5df1d17bfc44acfc6223fc3",
-    "part": "bottle",
-    "volume": 7137.69850895601
-  },
-  "examples/bracket_with_hole.yaml": {
-    "bbox": [
-      50.0,
-      20.0,
-      10.0
-    ],
-    "canonical_mesh_hash": "2a0d944f2d4c14196e1506a3b66da42eccfd582f7370240a48d6dbacc6cbb205",
-    "mesh_hash": "5b0ba0ac26338e591a2ba603112fb98aaf913b5b0e0e541646c60b918b585875",
-    "part": "bracket",
-    "volume": 9214.601836602551
-  },
-  "examples/chamfered_bracket.yaml": {
-    "bbox": [
-      80.0,
-      66.0,
-      80.0
-    ],
-    "canonical_mesh_hash": "fd47f2ab4038e2a9eb790d84123e7bb9c0cf915686fcf84604c7f7455ff11dee",
-    "mesh_hash": "6c8949bc6325f4ac9da82ca912fd2d82826337c72a5614aab3e9bb4097a76e8b",
-    "part": "bracket_chamfered",
-    "volume": 65928.14825383054
-  },
-  "examples/dag_test_simple.yaml": {
-    "bbox": [
-      50.0,
-      50.0,
-      20.0
-    ],
-    "canonical_mesh_hash": "55e5dad6c92881adb4bc9c41bd497534c8a508e2d1a234041efbfd2d82ef4ba0",
-    "mesh_hash": "64c4a4c7d0484cfc5417df5907f217db6a033355c028ce2e7593cf71eca850fd",
-    "part": "stacked",
-    "volume": 49999.999999999985
-  },
-  "examples/duck_call_insert.yaml": {
-    "bbox": [
-      22.0,
-      22.0,
-      55.0000001
-    ],
-    "canonical_mesh_hash": "2d1578e93d729f9615812812fa3cd325153ca87639871ac1345531e1cf476500",
-    "mesh_hash": "e4a458f68608a7368538d38a079dcd471b4a5b65d991012f5b98e372e4e38562",
-    "part": "insert",
-    "volume": 7471.649970300048
-  },
-  "examples/formats_demo.yaml": {
-    "bbox": [
-      50.0,
-      20.0,
-      50.0
-    ],
-    "canonical_mesh_hash": "ab53834ee1075d227a8edda64619e0910c3e2c5f429d95da0c58e46a3b71fd21",
-    "mesh_hash": "8b7e873e713cfd992d9e108de36f9c427e5de41549c1919c79e5464fef61b914",
-    "part": "demo_box_filleted",
-    "volume": 48926.990816987236
-  },
   "examples/language/ball_joint.tiacad": {
     "bbox": [
       20.0,
@@ -428,72 +362,6 @@
     "part": "body",
     "volume": 98687.66820979082
   },
-  "examples/mounting_plate_with_bolt_circle.yaml": {
-    "bbox": [
-      150.0,
-      8.000000000000004,
-      150.0
-    ],
-    "canonical_mesh_hash": "10acf3a1baccec3960fc263187910fb069714ec1ee89394b6f1c893574add8e4",
-    "mesh_hash": "c87364877ec145d939763823471e20954c53f0daace2d451e2e9213dd52a4d82",
-    "part": "final_plate",
-    "volume": 168354.11603314258
-  },
-  "examples/pipe_sweep_simple.yaml": {
-    "bbox": [
-      25.0,
-      10.0,
-      25.0
-    ],
-    "canonical_mesh_hash": "a7236c650d7c744bf2e91fda12389a2b129685726d3275b5224804d136a6b10c",
-    "mesh_hash": "90356707bc49be5609bf8ea1297c1dc5185aa28c2414d6a52eb0d1b9276eb709",
-    "part": "curved_pipe",
-    "volume": 3141.5926535848507
-  },
-  "examples/rounded_mounting_plate.yaml": {
-    "bbox": [
-      150.0,
-      8.000000100000001,
-      150.0
-    ],
-    "canonical_mesh_hash": "de82ae7c8e33793d0d504b7b50abb0a9f61e118b51c9164d6ea8f5408cd31b8c",
-    "mesh_hash": "09e9d6822a8c61c4c5f68ea2b57c4eddad8bce81c53e81c0c822755309f42e29",
-    "part": "plate_finished",
-    "volume": 167612.2285534095
-  },
-  "examples/simple_box.yaml": {
-    "bbox": [
-      50.0,
-      20.0,
-      30.0
-    ],
-    "canonical_mesh_hash": "7223c72b20dafe4747419db05d766a6c68c39e8e584f4b2197f79f0147a9dca2",
-    "mesh_hash": "f86e5ece7fbba4d64629bc75289116cf25b5694dbd93948d765a28bd0e6772c0",
-    "part": "box",
-    "volume": 30000.0
-  },
-  "examples/simple_extrude.yaml": {
-    "bbox": [
-      20.0,
-      10.0,
-      5.0
-    ],
-    "canonical_mesh_hash": "f05ef4ee4bed5b91c2fcf3f22927bc31d77f4e01eabc8fa18c6a0a6b050679fb",
-    "mesh_hash": "ebdaf5b2846ef5a64ad6f5332df66d27069b0d14ed3c9663f43d443bf5fbd452",
-    "part": "extruded_part",
-    "volume": 999.9999999999998
-  },
-  "examples/simple_guitar_hanger.yaml": {
-    "bbox": [
-      100.0,
-      116.48787688701294,
-      79.43514299510528
-    ],
-    "canonical_mesh_hash": "68281bfab25352f44d2ba0a5734475d6c43270d7df97dce086fed174c0660c14",
-    "mesh_hash": "e2b54e2a3277ee44984f357a1f4cb1c09d52770c2cbfe322c7ec087f6388f0cd",
-    "part": "hanger",
-    "volume": 218561.75420374598
-  },
   "examples/spool_holder/spool_holder.tiacad": {
     "bbox": [
       157.5,
@@ -559,17 +427,6 @@
     "mesh_hash": "6464140a5cf1b89b43c244ed6b9c135b6d73372b7b339d06487ea923401b223e",
     "part": "barrel",
     "volume": 34336.52418099659
-  },
-  "examples/transition_loft.yaml": {
-    "bbox": [
-      20.0000002,
-      20.0000002,
-      15.000000200000004
-    ],
-    "canonical_mesh_hash": "0edee612425dd50113eeabd9b4dafde5c2bbbb9bf4f88c60d1eb31ccbbfea071",
-    "mesh_hash": "d2fc1cd0aadcd2841974e291b883d4b9b001f1678c295b8a35ba5bc699706419",
-    "part": "transition",
-    "volume": 5371.428958815836
   },
   "examples/trust/boolean_intersect.tiacad": {
     "bbox": [
@@ -834,17 +691,6 @@
     "mesh_hash": "163e3df5ade0dcfa2acc576d5182f44c3f7599ed98a801fdb03eb06ad39887a8",
     "part": "base",
     "volume": 31999.999999999996
-  },
-  "examples/v3_simple_box.yaml": {
-    "bbox": [
-      50.0,
-      50.0,
-      20.0
-    ],
-    "canonical_mesh_hash": "bbde679f1bcdefd0c94d41c78d641e1320b7adc80dbcb7b51e5545a3caea56c1",
-    "mesh_hash": "1c54ba4f60cb062bd5bbb0d43a69d3969396f603fb1882b720913a24c908b9d6",
-    "part": "top",
-    "volume": 49999.999999999985
   },
   "examples/validation/T0_box.tiacad": {
     "bbox": [

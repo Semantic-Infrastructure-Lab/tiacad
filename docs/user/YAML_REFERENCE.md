@@ -1102,21 +1102,19 @@ operations:
 
 `parts:` is still required even for sketch-only designs — use a small
 placeholder part named with a leading underscore (e.g. `_placeholder`, see
-`examples/bottle_revolve.yaml`) and export the revolved operation's result
+[every_yaml_feature.yaml](../../tiacad_core/tests/fixtures/every_yaml_feature.yaml)) and export the revolved operation's result
 instead. The underscore prefix isn't cosmetic — `UnusedPartsRule` and
 `MissingPositionRule` specifically recognize it and skip validation warnings
 for it (see `KNOWN_LIMITATIONS.md` #20); a placeholder named anything else
-will generate 2 permanent spurious warnings. Full worked examples:
-`examples/bottle_revolve.yaml`, `examples/duck_call_insert.yaml` (revolve +
-interior bore cut + fillet/chamfer passes — also see `KNOWN_LIMITATIONS.md`
-#14 for fillet/chamfer pitfalls on lathed seams).
+will generate 2 permanent spurious warnings. See `KNOWN_LIMITATIONS.md`
+#14 for fillet/chamfer pitfalls on lathed seams.
 
 Beyond `polygon`'s straight-line points, `type: ellipse` (`x_radius`,
 `y_radius`, `center`, `rotation`) draws a standalone closed ellipse, and
 `type: path` (`start`, `segments`, `closed`) builds a profile from mixed
 `line`/`arc` segments — e.g. `segments: [{line: [x,y]}, {arc: {through:
 [x,y], to: [x,y]}}]` — for profiles with a genuinely curved edge instead of
-a hand-faceted polygon corner. See `examples/curved_vase.yaml`. Note
+a hand-faceted polygon corner. See `bullet_half` in that file. Note
 `spline` and `ellipse_arc` are deliberately *not* supported as `path`
 segments — both hit real geometry defects in development; see
 `KNOWN_LIMITATIONS.md` #18 and `tiacad_core/sketch.py`'s `Path2D` docstring.
@@ -1124,8 +1122,7 @@ segments — both hit real geometry defects in development; see
 Sketch-based solids aren't limited to revolve — `type: extrude` (straight or
 tapered extrusion), `type: sweep` (profile along a path), `type: loft`
 (blend between profile sections), and `type: hull` (convex hull of parts) all
-build from the same `sketches:` block. See `examples/pipe_sweep_simple.yaml`,
-`examples/bracket_with_hole.yaml`, and the sketch-based `*_builder.py` modules
+build from the same `sketches:` block. That file has one of each but hull; see also the sketch-based `*_builder.py` modules
 under `tiacad_core/parser/` for their specs.
 
 #### Sketch Planes and Extrude
@@ -1291,14 +1288,14 @@ TiaCAD supports three output formats via the CLI:
 
 ```bash
 # Default: outputs modern 3MF format
-tiacad build examples/bracket_with_hole.yaml              # → bracket_with_hole.3mf (recommended)
+tiacad build bracket.yaml              # → bracket.3mf (recommended)
 
 # Specify output format with extension
-tiacad build examples/bracket_with_hole.yaml -o bracket.step   # → STEP for CAD
-tiacad build examples/bracket_with_hole.yaml -o bracket.stl    # → STL for legacy
+tiacad build bracket.yaml -o bracket.step   # → STEP for CAD
+tiacad build bracket.yaml -o bracket.stl    # → STL for legacy
 
 # Multi-material designs (3MF only)
-tiacad build examples/multi_material_demo.yaml  # → preserves colors/materials
+tiacad build enclosure.yaml  # → preserves colors/materials
 ```
 
 **Note:** The `format:` field in YAML is not used. Output format is determined by the file extension in the CLI command.

@@ -151,10 +151,11 @@ Left: the 46 models at the top of `examples/` (20 convert as they are) and the 5
 as they are, and `error_demo` and `dag_test_cycle` are broken on purpose and go with the YAML engine.
 
 **2027-01-01, later: `thingiverse_rebuilds/` is in the language.** Its five files are one, `duck_call_38359.tiacad`, the same solids, now with
-checks worked out by hand. `curved_vase` was a solid block and is designed again as `examples/language/bud_vase.tiacad`. The 19 YAML models
-left at the top of `examples/` add nothing to keep: each is a copy or near-copy of a language model, a demo with no part in it, or wrong
-(`chamfered_bracket`: two holes stop inside the plate and two miss it; `simple_guitar_hanger`: the plate lies flat). They wait for
-Scott's word to delete: `tt show TCAD-44`.
+checks worked out by hand. `curved_vase` was a solid block and is designed again as `examples/language/bud_vase.tiacad`. The other YAML
+models at the top of `examples/` are deleted (Scott): each was a copy or near-copy of a language model, a demo with no part in it, or wrong
+(`chamfered_bracket`: two holes stopped inside the plate and two missed it; `simple_guitar_hanger`: the plate lay flat). **Phase 5 is
+done:** no YAML model is left but the ones broken on purpose. The engine and the converter are now tested on
+[every_yaml_feature.yaml](../../tiacad_core/tests/fixtures/every_yaml_feature.yaml), one piece for each thing YAML builds.
 
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 
@@ -180,7 +181,7 @@ in [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
 These glob `*.yaml` or call the parser instead of `load_model` and move as files convert:
 `scripts/generate_golden_steps.py`,
 `scripts/validate_examples.py`, `tiacad_core/visual/trust_renderer.py`,
-and the test gates `test_example_contracts`, `test_assembly_contracts`,
+and the test gates `test_assembly_contracts`,
 `test_geometry_validation`, `test_golden_step`, `test_negative_contracts`,
 `test_negative_trust_scenarios`, `test_visual_regression`, `test_parser/test_known_keys`,
 `test_parser/test_schema_validation` (the last two retire with the parser). Golden hashes and STEP

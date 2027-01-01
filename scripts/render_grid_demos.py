@@ -14,14 +14,14 @@ def main():
     """Render demo files to grid composites"""
 
     # Paths
-    examples_dir = Path("examples")
+    examples_dir = Path("examples/language")
     output_dir = Path("output/renders")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Demo files to render
     demos = [
-        ("color_demo.yaml", "TiaCAD Color System Demo"),
-        ("multi_material_demo.yaml", "Multi-Material 3D Printing Demo")
+        ("box_with_lid.tiacad", "Box with a lid"),
+        ("window_box.tiacad", "Box in three materials")
     ]
 
     # Grid configurations
@@ -54,7 +54,7 @@ def main():
         print(f"{'='*70}")
 
         try:
-            # Parse YAML
+            # Load the model
             print(f"📖 Parsing {demo_file}...")
             doc = load_model(str(demo_path))
 
@@ -63,7 +63,7 @@ def main():
 
             # Render each grid configuration
             for config in grid_configs:
-                base_name = demo_file.replace('.yaml', '')
+                base_name = demo_file.replace('.tiacad', '')
                 output_file = output_dir / f"{base_name}_grid_{config['name']}.png"
 
                 print(f"\n🎨 Creating {config['name']} grid ({len(config['views'])} views)...")

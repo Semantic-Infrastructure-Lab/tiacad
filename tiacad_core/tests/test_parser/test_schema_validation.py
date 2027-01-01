@@ -542,7 +542,8 @@ _EXAMPLES_DIR = os.path.normpath(
 
 def discover_example_files():
     """All example .yaml files, sorted for stable parametrization ids."""
-    return sorted(glob.glob(os.path.join(_EXAMPLES_DIR, "**", "*.yaml"), recursive=True))
+    fixtures = os.path.join(os.path.dirname(__file__), "..", "fixtures", "*.yaml")
+    return sorted(glob.glob(os.path.join(_EXAMPLES_DIR, "**", "*.yaml"), recursive=True) + glob.glob(fixtures))
 
 
 def _example_id(path):

@@ -17,7 +17,6 @@ import pytest
 from tiacad_core.parser.tiacad_parser import TiaCADParser
 from tiacad_core.validation.rules.boolean_effect_rule import BooleanEffectRule
 
-EXAMPLES = Path(__file__).parents[3] / "examples"
 
 
 def _parse_yaml(tmp_path: Path, name: str, content: str):
@@ -129,8 +128,16 @@ class TestBooleanEffectRuleIntersection:
 
 class TestBooleanEffectRuleUnion:
     def test_touching_boxes_is_clean(self, tmp_path):
-        """A normal union (chamfered_bracket.yaml) must not be flagged."""
-        doc = TiaCADParser.parse_file(str(EXAMPLES / "chamfered_bracket.yaml"))
+        """A normal union must not be flagged."""
+        doc = _parse_yaml(tmp_path, "union.yaml", """
+parts:
+  base: {primitive: box, size: [40, 20, 5], origin: corner}
+  upright: {primitive: box, size: [40, 5, 30], origin: [0, 0, 5]}
+operations:
+  bracket: {type: boolean, operation: union, inputs: [base, upright]}
+export:
+  default_part: bracket
+""")
         issues = BooleanEffectRule().check(doc)
         assert issues == []
 
@@ -173,11 +180,6 @@ export:
 
 class TestBooleanEffectRuleRegression:
     """Regression guard for the awesome_guitar_hanger mounting-hole bug class."""
-
-    def test_current_fixed_example_is_clean(self):
-        doc = TiaCADParser.parse_file(str(EXAMPLES / "bracket_with_hole.yaml"))
-        issues = BooleanEffectRule().check(doc)
-        assert issues == []
 
     def test_shaft_piercing_plate_is_clean(self, tmp_path):
         """Correct axis mapping: vertical value in Y, shaft actually pierces the plate."""

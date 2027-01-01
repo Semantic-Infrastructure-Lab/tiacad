@@ -43,10 +43,11 @@ Under `tiacad_core/tests/`:
 | `test_correctness/test_determinism.py` | A model whose mesh changed at all since it was recorded in `golden_hashes.json` |
 | `test_correctness/test_golden_step.py` | A change in a part's faces and edges, against STEP files |
 | `test_correctness/test_metamorphic.py`, `test_property_based.py` | A broken rule that holds for any part: moving keeps the volume, a cut never adds any |
-| `test_visual_regression.py` | A YAML example whose picture changed |
+| `test_visual_regression.py` | A change in how a few basic shapes are drawn |
 | `test_scripts/`, `test_cli/`, `test_exporters/` | The commands, the printing scripts, the files written |
 | `test_validation/` | The warnings `verify` gives, and printability advice |
-| `test_parser/`, `test_dag/`, most other files at the top level | The YAML engine; they go when it does |
+| `test_parser/test_every_yaml_feature.py` | The YAML engine or `tiacad convert` building one of its features wrong; volumes worked out by hand |
+| The rest of `test_parser/`, `test_dag/`, most other files at the top level | The YAML engine; they go when it does |
 
 Only two of these know what is *right* without being told: the second kernel and the rules that hold for any part. The golden
 files and pictures only say that something changed. If a picture was taken of a bug, the test defends the bug.
@@ -83,8 +84,6 @@ Work expected numbers out by hand and write them down. A number read off the bui
 1. Look at the part: `./tiacad render FILE`, `./tiacad describe FILE -p NAME`.
 2. Record the new mesh: `scripts/update_determinism_goldens.py --model FILE`, then read the diff. Volume and size should have
    changed by what you expect, and no other model's entry should have moved.
-3. For a YAML example, its picture too: `UPDATE_VISUAL_REFERENCES=1 pytest -m visual -k NAME`
-   ([more](../../tiacad_core/tests/VISUAL_REGRESSION_README.md)).
 
 ## The trust gallery
 

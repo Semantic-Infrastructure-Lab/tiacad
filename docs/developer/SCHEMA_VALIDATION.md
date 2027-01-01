@@ -23,7 +23,7 @@ pip install jsonschema>=4.0.0
 The schema is automatically configured in `.vscode/settings.json`. If you're using VS Code:
 
 1. Install the **YAML extension** by Red Hat
-2. Open any `.yaml` file in the `examples/` directory
+2. Open any YAML model
 3. Start typing - you'll get autocomplete suggestions!
 
 ### 3. Enable Validation in Parser (Optional)
@@ -33,7 +33,7 @@ By default, schema validation is **disabled** for performance. To enable:
 **Environment Variable:**
 ```bash
 export TIACAD_VALIDATE_SCHEMA=true
-python -m tiacad_core.parser.tiacad_parser examples/rounded_mounting_plate.yaml
+python -m tiacad_core.parser.tiacad_parser design.yaml
 ```
 
 **Programmatic:**
@@ -402,7 +402,7 @@ If you're adding new primitives or operations, update `tiacad-schema.json`:
 
 ## Next Steps
 
-1. **Try it out:** Open `examples/rounded_mounting_plate.yaml` in VS Code
+1. **Try it out:** Open `tiacad_core/tests/fixtures/every_yaml_feature.yaml` in VS Code
 2. **Enable validation:** Set `TIACAD_VALIDATE_SCHEMA=true` for development
 3. **Customize:** Update `.vscode/settings.json` for your workflow
 4. **Extend:** Add custom primitives to the schema

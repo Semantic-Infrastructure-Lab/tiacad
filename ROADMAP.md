@@ -26,13 +26,8 @@ The plan in full, with what each phase replaces:
 
 ### 1. Convert the YAML models (spec phase 5)
 
-[LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md) holds the census, converter mapping,
-acceptance rule and order. In short:
-
-- **Converter** for the mechanical majority (TCAD-44), each file accepted by
-  `scripts/compare_models.py` at zero symmetric-difference volume. The standard library, the sticker drawer,
-  `examples/validation/` and `examples/trust/` are done; next the models at the top of `examples/`.
-- The examples that were built wrong are gone or designed again (TCAD-37, TCAD-44).
+Done 2027-01-01 (TCAD-44). [LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md) has the record: what was converted, designed
+again or deleted, and the code that still reads YAML.
 
 ### 2. Remove YAML (phase 6)
 

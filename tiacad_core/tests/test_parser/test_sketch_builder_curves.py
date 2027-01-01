@@ -4,7 +4,7 @@ Tests for SketchBuilder's ellipse/path shape parsing (TCAD-DSL-1).
 No dedicated SketchBuilder test file existed before this -- these cover the
 new `_build_ellipse`/`_build_path` YAML-to-Shape2D parsing paths directly.
 End-to-end coverage (full YAML -> revolve -> watertight solid) lives in
-examples/curved_vase.yaml and tiacad_core/tests/test_cli/test_cli_build.py.
+test_every_yaml_feature.py and tiacad_core/tests/test_cli/test_cli_build.py.
 """
 
 import cadquery as cq

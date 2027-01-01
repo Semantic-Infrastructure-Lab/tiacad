@@ -1,36 +1,27 @@
 #!/usr/bin/env python3
 """
-TiaCAD v3.0 Performance Benchmark
+TiaCAD Performance Benchmark
 
-Measures parsing and build times for various example files to ensure
-no performance regression from v3.0 unified spatial reference system.
+Measures how long some of the models in examples/language/ take to load and build.
 """
 
 import time
-import yaml
 from pathlib import Path
 from typing import Dict, List, Tuple
-from tiacad_core.parser.tiacad_parser import TiaCADParser
+from tiacad_core.loader import load_model
 
 
 def benchmark_file(filepath: Path, iterations: int = 3) -> Dict[str, float]:
     """
-    Benchmark parsing and building a YAML file.
+    Benchmark parsing and building a model file.
 
     Args:
-        filepath: Path to YAML file
+        filepath: Path to the model
         iterations: Number of iterations to average
 
     Returns:
         Dict with timing results (in milliseconds)
     """
-    parser = TiaCADParser()
-
-    # Load YAML once
-    with open(filepath) as f:
-        yaml_content = yaml.safe_load(f)
-
-    load_times = []
     parse_times = []
     total_times = []
 
@@ -41,7 +32,7 @@ def benchmark_file(filepath: Path, iterations: int = 3) -> Dict[str, float]:
         # Measure parse time
         start_parse = time.perf_counter()
         try:
-            result = parser.parse_dict(yaml_content)
+            load_model(filepath)
             parse_time = (time.perf_counter() - start_parse) * 1000
             parse_times.append(parse_time)
 
@@ -61,12 +52,12 @@ def benchmark_file(filepath: Path, iterations: int = 3) -> Dict[str, float]:
     }
 
 
-def run_benchmarks(examples_dir: Path = Path("examples")) -> List[Tuple[str, Dict]]:
+def run_benchmarks(examples_dir: Path = Path("examples/language")) -> List[Tuple[str, Dict]]:
     """
     Run benchmarks on all example files.
 
     Args:
-        examples_dir: Directory containing example YAML files
+        examples_dir: Directory containing the models
 
     Returns:
         List of (filename, results) tuples
@@ -75,30 +66,14 @@ def run_benchmarks(examples_dir: Path = Path("examples")) -> List[Tuple[str, Dic
 
     # Categories of examples to benchmark
     categories = {
-        "Primitives": [
-            "simple_box.yaml",
-            "simple_guitar_hanger.yaml",
-        ],
-        "Boolean Operations": [
-            "bracket_with_hole.yaml",
-        ],
-        "Patterns": [
-            "mounting_plate_with_bolt_circle.yaml",
-        ],
-        "Finishing": [
-            "rounded_mounting_plate.yaml",
-            "chamfered_bracket.yaml",
-        ],
-        "Sketch Operations": [
-            "simple_extrude.yaml",
-            "bottle_revolve.yaml",
-            "pipe_sweep_simple.yaml",
-            "transition_loft.yaml",
-        ],
+        "Joining and placing": ["pcb_assembly.tiacad", "guitar_hanger.tiacad"],
+        "Patterns": ["bolt_circle_plate.tiacad", "fan_guard.tiacad"],
+        "Rounding": ["pipe_flange.tiacad", "window_box.tiacad"],
+        "Profiles": ["bent_pipe.tiacad", "square_to_round.tiacad", "duck_call.tiacad", "bud_vase.tiacad"],
     }
 
     print("=" * 80)
-    print("TiaCAD v3.0 Performance Benchmark")
+    print("TiaCAD Performance Benchmark")
     print("=" * 80)
     print()
 
@@ -138,18 +113,18 @@ def print_summary(results: List[Tuple[str, Dict]]):
     total_times = [r['total_avg'] for _, r in results]
 
     print(f"\nTotal files benchmarked: {len(results)}")
-    print(f"\nParse times:")
+    print("\nParse times:")
     print(f"  Average: {sum(parse_times) / len(parse_times):.2f}ms")
     print(f"  Min:     {min(parse_times):.2f}ms")
     print(f"  Max:     {max(parse_times):.2f}ms")
 
-    print(f"\nTotal times:")
+    print("\nTotal times:")
     print(f"  Average: {sum(total_times) / len(total_times):.2f}ms")
     print(f"  Min:     {min(total_times):.2f}ms")
     print(f"  Max:     {max(total_times):.2f}ms")
 
     # Find slowest files
-    print(f"\nSlowest 5 files (parse time):")
+    print("\nSlowest 5 files (parse time):")
     sorted_results = sorted(results, key=lambda x: x[1]['parse_avg'], reverse=True)
     for filename, result in sorted_results[:5]:
         print(f"  {filename:40s} {result['parse_avg']:6.2f}ms")

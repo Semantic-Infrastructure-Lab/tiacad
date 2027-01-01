@@ -73,15 +73,15 @@ def test_format_comes_from_content_not_extension():
     broken = detected("examples/validation/negative*/*.tiacad")
     assert broken and set(broken.values()) == {YAML}
     assert set(detected("examples/validation/*.tiacad").values()) == {LANGUAGE}
-    yaml_files = {**detected("examples/**/*.yaml"), **detected("tiacad_core/stdlib/**/*.yaml")}
-    assert len(yaml_files) > 10 and set(yaml_files.values()) == {YAML}
+    yaml_files = {**detected("examples/**/*.yaml"), **detected("tiacad_core/tests/fixtures/*.yaml")}
+    assert yaml_files and set(yaml_files.values()) == {YAML}
     assert detected("examples/sticker_drawer/*.tiacad")[
         REPO / "examples/sticker_drawer/sticker_tray_numbered.tiacad"] == LANGUAGE
 
 
 def test_load_model_builds_yaml_like_the_parser():
     from tiacad_core.parser.tiacad_parser import TiaCADParser
-    path = REPO / "examples/simple_box.yaml"
+    path = REPO / "tiacad_core/tests/fixtures/every_yaml_feature.yaml"
     doc = load_model(path)
     assert isinstance(doc, TiaCADDocument)
     assert doc.parts.list_parts() == TiaCADParser.parse_file(str(path)).parts.list_parts()
@@ -121,4 +121,4 @@ def test_validate_model_reports_instead_of_raising(tmp_path):
     bad.write_text("parts:\n  a:\n    primitive: nosuchthing\n")
     ok, errors = validate_model(bad)
     assert not ok and errors
-    assert validate_model(REPO / "examples/simple_box.yaml") == (True, [])
+    assert validate_model(REPO / "tiacad_core/tests/fixtures/every_yaml_feature.yaml") == (True, [])
