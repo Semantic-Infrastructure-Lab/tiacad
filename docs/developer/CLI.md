@@ -58,10 +58,12 @@ reference, which is how [LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md) i
 
 ## verify
 
-Builds the model and measures the finished solids against every `expect(...)`. Exits 1 if any fails, so it suits CI.
+Builds each model and measures the finished solids against every `expect(...)`. Exits 1 if any check fails or a file is missing, so
+it suits CI. `--json` prints one record for one file, a list for several.
 
 ```bash
 ./tiacad verify examples/language/box_with_lid.tiacad
+./tiacad verify examples/language/*.tiacad                 # several: each is checked, then a count
 ```
 
 It also warns, without failing, about steps that are probably mistakes: a cut that misses, an addition that adds nothing, a

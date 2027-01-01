@@ -1,23 +1,21 @@
 """Tests for `tiacad verify` (cmd_verify).
 
-Implements docs/developer/MODEL_VALIDATION.md "Best Next Improvements" #3:
-evaluate a model's embedded expect: contract and emit a console summary plus,
-with --json, a machine-readable result.
+Every model named is checked against its own expect(), with a console summary and, with --json, a
+machine-readable result.
 """
 
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
 
 from tiacad_core.cli import cmd_verify
 
 EXAMPLES_DIR = Path(__file__).parent.parent.parent.parent / "examples"
 
 
-def _args(input_path, json_out=False, verbose=False):
-    return SimpleNamespace(input=str(input_path), json=json_out, verbose=verbose)
+def _args(*paths, json_out=False, verbose=False):
+    return SimpleNamespace(files=[str(p) for p in paths], json=json_out, verbose=verbose)
 
 
 def test_verify_passing_contract_returns_zero(capsys):
@@ -79,3 +77,24 @@ expect:
     assert payload["violations"] == [
         {"check": "volume", "message": "actual=1000.0000 expected=9999 (tol 0.0100)"}
     ]
+
+
+GOOD = "part = box(width=10, depth=10, height=10)\nexpect(part, volume=1000)\nexport(part)\n"
+
+
+def test_several_files_are_all_checked_and_one_failure_fails_the_run(tmp_path, capsys):
+    (tmp_path / "a.tiacad").write_text(GOOD.replace("volume=1000", "volume=2000"))
+    (tmp_path / "b.tiacad").write_text("part = nonsense(1)\n")
+    (tmp_path / "c.tiacad").write_text(GOOD)
+    assert cmd_verify(_args(tmp_path / "*.tiacad", json_out=True)) == 1
+    out, err = capsys.readouterr()
+    assert f"{tmp_path / 'c.tiacad'}: contract OK" in out and "1 of 3 models pass" in err
+    records = json.loads(out[out.index("\n[") :])
+    assert [r.get("ok") for r in records] == [False, None, True] and "nonsense" in records[1]["error"]
+
+
+def test_a_missing_file_fails_the_run_but_the_others_are_checked(tmp_path, capsys):
+    (tmp_path / "c.tiacad").write_text(GOOD)
+    assert cmd_verify(_args(tmp_path / "c.tiacad", tmp_path / "typo.tiacad")) == 1
+    out, err = capsys.readouterr()
+    assert "contract OK" in out and "File not found" in err

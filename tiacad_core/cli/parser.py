@@ -139,11 +139,11 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
     # Verify command
     verify_parser = subparsers.add_parser(
         'verify',
-        help="Evaluate a model's embedded expect: contract (CI-friendly; see also 'check --contract')"
+        help="Build models and check every expect() in them; exit status 0 when all pass"
     )
-    verify_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    verify_parser.add_argument('files', nargs='+', metavar='FILE', help='Model file(s) (.tiacad or .yaml)')
     verify_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
-    verify_parser.add_argument('--json', action='store_true', help='Print machine-readable result JSON to stdout')
+    verify_parser.add_argument('--json', action='store_true', help='Also print the result as JSON (a list when several files are given)')
     verify_parser.add_argument('--set', action='append', metavar='NAME=VALUE', help="Override a top-level parameter, e.g. --set gap=0.4 (repeatable; derived ${...} parameters recompute; unknown names are rejected)" + " - note: the file's expect: contract is written for the default values and may legitimately fail on a variant")
     verify_parser.set_defaults(func=cmd_verify)
 
