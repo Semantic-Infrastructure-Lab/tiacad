@@ -2481,14 +2481,17 @@ From the language review, 2026-12-07 (sticker_tray_rim.yaml). The two models rep
 ## TASK-TCAD-37 · Two examples are geometrically wrong but pass their contracts: pcb_standoff_assembly (plate/PCB upright) and guitar_hanger_named_points (beam inside plate, arms float)
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 tags: [examples, bug, contracts]
 created: '2026-12-07T23:02:13Z'
-updated: '2027-01-01T05:50:18Z'
+updated: '2027-01-01T21:40:24Z'
 session: immortal-gargoyle-1207
 depends_on: [TCAD-44]
-notes_next: 11
+links:
+  commits:
+  - 234568b1a2c6441d441e5619f2b03404bc56f95c
+notes_next: 12
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2503,6 +2506,7 @@ notes_next: 11
 - [#8 2026-12-27T11:17:50Z session:azure-spectrum-1221] 2026-12-27: validation/T3_lego_2x1 replaced by examples/language/toy_brick.tiacad, golden STEP included.
 - [#9 2027-01-01T04:56:43Z session:brave-unicorn-1231] 2026-12-31: a seventh wrong example: the screws of trust/pcb_standoff_assembly and language/pcb_assembly stood on the edge of the board (y 30 on a board 60 deep). Both fixed in 5ec73dd.
 - [#10 2027-01-01T05:50:18Z session:brave-unicorn-1231] 2026-12-31: an eighth: guitar_hanger_with_holes.yaml has no holes. Both cutters miss the plate (0 mm3 removed); BooleanEffectRule says so, but the file has no expect: block and nothing ran the rule on it. examples/language/guitar_hanger is the correct one.
+- [#11 2027-01-01T21:40:24Z session:brave-unicorn-1231] All eight wrong models are deleted or designed again in the language.
 
 
 ## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
@@ -2676,13 +2680,13 @@ priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2027-01-01T05:50:18Z'
+updated: '2027-01-01T21:40:24Z'
 session: spectral-fate-1207
 depends_on: [TCAD-48]
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 12
+notes_next: 13
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2698,6 +2702,7 @@ notes_next: 12
 - [#9 2027-01-01T04:18:47Z session:brave-unicorn-1231] 2026-12-31: examples/trust can convert now (TCAD-50 done): 12 of the 13 second-kernel models agree in converted form. By hand: pcb_standoff_assembly (imports), hull_spheres, linear_pattern (needs solids=5).
 - [#10 2027-01-01T04:56:43Z session:brave-unicorn-1231] 2026-12-31: examples/trust is done (5ec73dd). Left: 46 YAML models at the top of examples/, 5 in thingiverse_rebuilds/. 20 + 5 convert as they are. Do not convert (24, decision for Scott: delete or rewrite): real parts awesome_guitar_hanger, v3_bracket_mount, hull_enclosure, multi_material_enclosure, ellipsoid_egg; built wrong (TCAD-37) pcb_standoff_assembly, guitar_hanger_named_points, lego_brick_2x1, lego_brick_3x1, text_operation_multi_face, pipe_sweep; demos of a YAML feature component_import_demo, hardware_assembly_demo, enhanced_metadata_demo, hull_simple, text_engraved, text_label, text_simple, text_operation_emboss_simple, text_operation_product_label, text_primitive_sign, text_primitive_simple, text_primitive_styles, text_primitive_vs_sketch. Two more (error_demo, dag_test_cycle) are broken on purpose.
 - [#11 2027-01-01T05:50:18Z session:brave-unicorn-1231] 2026-12-31: the five real parts are designed again in examples/language (see LANGUAGE_MIGRATION.md). Left at the top of examples/: 41. 19 demos or wrong models wait for Scott's word to delete. Of the 20 that convert, guitar_hanger_with_holes is wrong too (TCAD-37): do not convert it, guitar_hanger replaces it.
+- [#12 2027-01-01T21:40:24Z session:brave-unicorn-1231] 2027-01-01: 20 demos deleted (Scott). 26 of the 26 buildable YAML models left convert exactly: 19 at the top of examples/, 5 thingiverse_rebuilds, 2 negative_trust (YAML-engine tests, leave). Next: convert or fold the 24 into examples/language, then phase 6.
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
