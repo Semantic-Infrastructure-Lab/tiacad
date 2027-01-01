@@ -29,7 +29,7 @@ def volume(doc, name):
     ("bolt_circle_plate.tiacad", "final", 168354.116),           # mounting_plate_with_bolt_circle.yaml
     ("duck_call.tiacad", "insert", 7471.65),              # duck_call_insert.yaml (revolve, fillet, chamfer)
     ("square_to_round.tiacad", "transition", 5371.429),
-    ("hull_fairing.tiacad", "enclosure", 40768.794),
+    ("hull_fairing.tiacad", "outside", 40768.794),
     ("sticker_fit_check.tiacad", "assembly", 167338.608),    # fit_check.yaml: 3 marked components
     ("bolted_bracket.tiacad", "bracket", 6973.805),          # T4_bolted_bracket.tiacad's bracket, tilted
     ("bolted_bracket.tiacad", "bolt_in", 944.991),

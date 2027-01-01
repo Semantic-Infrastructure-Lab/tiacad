@@ -53,7 +53,6 @@ def _parse_and_measure_final(filename: str):
 # fmt: off
 BUILDABLE_EXAMPLES = [
     "component_import_demo.yaml",
-    "awesome_guitar_hanger.yaml",
     "bottle_revolve.yaml",
     "bracket_with_hole.yaml",
     "chamfered_bracket.yaml",
@@ -65,13 +64,11 @@ BUILDABLE_EXAMPLES = [
     "guitar_hanger_named_points.yaml",
     "guitar_hanger_with_holes.yaml",
     "hardware_assembly_demo.yaml",
-    "hull_enclosure.yaml",
     "hull_simple.yaml",
     "lego_brick_2x1.yaml",
     "lego_brick_3x1.yaml",
     "mounting_plate_with_bolt_circle.yaml",
     "multi_material_demo.yaml",
-    "multi_material_enclosure.yaml",
     "pipe_sweep_simple.yaml",
     "rounded_mounting_plate.yaml",
     "simple_box.yaml",
@@ -88,7 +85,6 @@ BUILDABLE_EXAMPLES = [
     "text_primitive_vs_sketch.yaml",
     "text_simple.yaml",
     "transition_loft.yaml",
-    "v3_bracket_mount.yaml",
     "v3_simple_box.yaml",
 ]
 # fmt: on
@@ -710,37 +706,6 @@ class TestLegoBrick3x1:
 
 
 # ---------------------------------------------------------------------------
-# Tier 2: v3_bracket_mount — parametric bracket assembly with fillet
-# ---------------------------------------------------------------------------
-
-class TestV3BracketMount:
-    """
-    examples/v3_bracket_mount.yaml:
-    base_width=150, base_depth=100, base_thickness=8,
-    bracket_width=150, bracket_height=80, bracket_thickness=6,
-    arm_width=12, arm_depth=60, arm_height=80.
-
-    Final = assembly_finished (fillet on union of base+bracket+2 arms).
-    Fillet does not change bounding box of flat outer faces.
-
-    Bounding box (measured, post 2026-07-10 inline-translate fix — see
-    KNOWN_LIMITATIONS.md #10 — bracket really is translated to base_plate.face_back now):
-      W = base_width = 150                          (X: widest part is the base and bracket)
-      H = 140  (Y: base spans [-50,50], bracket spans [-90,-10] since its center lands
-                exactly on base_plate.face_back at Y=-50; union extent = 50-(-90) = 140)
-      D = arm_depth  = 60                            (Z: arms define the Z reach)
-
-    Volume < sum of solid parts (150×100×8 + 150×80×6 + 2×12×60×80 = 307,200mm³).
-    """
-
-    def test_volume_below_sum_of_parts(self):
-        """Assembly has overlaps/holes: vol < base+bracket+2arms = 307,200mm³."""
-        dims, _ = _parse_and_measure_final("v3_bracket_mount.yaml")
-        # base: 150×100×8=120000, bracket: 150×80×6=72000, 2 arms: 2×(12×60×80)=115200
-        assert dims["volume"] < 307_200.0
-
-
-# ---------------------------------------------------------------------------
 # Tier 2: simple_guitar_hanger — wall plate + beam + 2 tilted arms
 # ---------------------------------------------------------------------------
 
@@ -788,7 +753,7 @@ class TestGuitarHangerNamedPoints:
       Fixed 2026-07-10 (see docs/developer/VALIDATION_CASE_STUDY_MOUNTING_HOLES.md):
       screw positions previously put the vertical value in Z instead of Y, so the
       holes floated above the plate and this part's volume was indistinguishable
-      from the unpierced plate — the same bug class as awesome_guitar_hanger, only
+      from the unpierced plate — the same bug class as the old awesome_guitar_hanger, only
       caught here once BooleanEffectRule started checking that a `difference`
       actually removes volume.
       vol = 75,000 - 2 × (π × 2.25² × 10) = 75,000 - 318.09 ≈ 74,681.9mm³
@@ -841,63 +806,3 @@ class TestGuitarHangerNamedPoints:
         doc = self._parse()
         dims = get_dimensions(doc.parts.get("beam"))
         assert dims["volume"] == pytest.approx(7_500.0, abs=VOL_TOL)
-
-
-# ---------------------------------------------------------------------------
-# Tier 2: awesome_guitar_hanger — mounting holes must actually pierce the plate
-#
-# Regression guard for the bug fixed 2026-07-09 (see
-# docs/developer/VALIDATION_CASE_STUDY_MOUNTING_HOLES.md): the screw-hole
-# `difference` cuts subtracted from empty air and 1,599 passing volume-range
-# tests never noticed, because a plate with no holes has a volume that still
-# falls inside a plausible range. These tests check hole *presence* directly —
-# via the pre/post-subtraction volume delta and bounding-box overlap — so a
-# `difference` that silently does nothing fails loudly again.
-# ---------------------------------------------------------------------------
-
-class TestAwesomeGuitarHangerHoles:
-    """
-    examples/awesome_guitar_hanger.yaml: mounting_plate spans
-    X[-60,60] Y[-45,45] Z[-7.5,7.5] (plate_width=120, plate_height=90,
-    plate_thickness=15). Screw shafts (radius 2.5, height 17) and
-    countersinks (radius 5, height 4) are subtracted from
-    structure_with_grips to produce the final awesome_guitar_hanger part.
-    """
-
-    def _parse(self):
-        return TiaCADParser.parse_file(str(EXAMPLES / "awesome_guitar_hanger.yaml"))
-
-    def test_subtraction_removes_expected_volume(self):
-        """difference removes ~1,001mm³: 2 through-holes (589mm³) + 2 countersinks (412mm³)."""
-        doc = self._parse()
-        pre = get_dimensions(doc.parts.get("structure_with_grips"))["volume"]
-        post = get_dimensions(doc.parts.get("awesome_guitar_hanger"))["volume"]
-        assert (pre - post) == pytest.approx(1_001.4, abs=5.0)
-
-    def test_screw_shafts_pierce_plate(self):
-        """Each shaft's Z extent must fully straddle the plate's Z extent (a through-hole)."""
-        doc = self._parse()
-        plate_bounds = doc.parts.get("mounting_plate").get_bounds()
-        for shaft_name in ("left_screw_shaft", "right_screw_shaft"):
-            shaft_bounds = doc.parts.get(shaft_name).get_bounds()
-            assert shaft_bounds["min"][2] < plate_bounds["min"][2], (
-                f"{shaft_name} does not pierce the plate's bottom face"
-            )
-            assert shaft_bounds["max"][2] > plate_bounds["max"][2], (
-                f"{shaft_name} does not pierce the plate's top face"
-            )
-
-    def test_countersinks_land_on_plate_top(self):
-        """Each countersink's X/Y center must fall within the plate footprint, not off its edge."""
-        doc = self._parse()
-        plate_bounds = doc.parts.get("mounting_plate").get_bounds()
-        for cs_name in ("left_countersink", "right_countersink"):
-            cs_center = doc.parts.get(cs_name).get_bounds()["center"]
-            assert plate_bounds["min"][0] < cs_center[0] < plate_bounds["max"][0], (
-                f"{cs_name} X center falls outside the plate footprint"
-            )
-            assert plate_bounds["min"][1] < cs_center[1] < plate_bounds["max"][1], (
-                f"{cs_name} Y center falls outside the plate footprint"
-            )
-
-

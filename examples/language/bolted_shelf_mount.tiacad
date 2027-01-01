@@ -1,0 +1,39 @@
+"""An equipment bracket: a base bolted down with two M6 bolts, an upright, and two ribs that keep the upright square. Units mm.
+The bolts are modelled too, to show that their heads sit flat and a socket fits over them, clear of the ribs."""
+base_w = 150
+base_d = 100
+base_t = 8
+upright_h = 80          # above the base
+upright_t = 6
+rib_t = 12
+rib_d = 60              # how far forward the ribs reach
+rib_spacing = 60        # middle to middle
+bolt_spacing = 100
+bolt_in = 15            # from the front edge
+hole_d = 6.6            # an M6 bolt passes through
+
+base = fillet(box(width=base_w, depth=base_d, height=base_t, cx=0, front=0, bottom=0), r=8, edges=vertical & front)
+upright = box(left=base.left, right=base.right, back=base.back, depth=upright_t, bottom=base.top, height=upright_h)
+side_view = polygon(YZ, [upright.front, base.top], [upright.front - rib_d, base.top], [upright.front, upright.top])
+rib = place(extrude(side_view, rib_t), cx=-rib_spacing / 2)
+ribs = row(rib, count=2, spacing=rib_spacing)
+
+bolts_at = [[-bolt_spacing / 2, bolt_in, base.top], [bolt_spacing / 2, bolt_in, base.top]]
+mount = base + upright + ribs - drill(base.top, d=hole_d, at=bolts_at)
+
+# One bolt in each hole, its head on the base, and the 10 mm socket that turns it
+bolt = use("std/hardware/m6_bolt.tiacad", length=20).bolt
+bolts = place(bolt, seat=[-bolt_spacing / 2, bolt_in, base.top]) + place(bolt, seat=[bolt_spacing / 2, bolt_in, base.top])
+socket = cylinder(d=16, length=60, start=[0, 0, 0])
+sockets = copies(place(socket, bottom=base.top), offsets=[[-bolt_spacing / 2, bolt_in, 0], [bolt_spacing / 2, bolt_in, 0]])
+
+# base 150*100*8, less 2 * (1 - pi/4) * 8^2 * 8 at the rounded corners; upright 150*6*80; two ribs of 60*80/2*12;
+# less two holes of pi * 3.3^2 * 8
+expect(mount, bbox=[150, 100, 88], solids=1, volume=248832.9, volume_tol=1)
+expect(holes_in(mount, d=6.6, through=True, at=[[-50, 15, 0], [50, 15, 0]]))
+expect(no_overlap(bolts, mount))
+expect(touching(bolts, mount))                  # the heads sit on the base
+expect(bolts, bottom=-12)                       # and 12 mm comes out below, for a nut or a tapped plate
+expect(no_overlap(sockets, mount))
+expect(ribs, solids=2, left=-36, right=36)
+export(mount)

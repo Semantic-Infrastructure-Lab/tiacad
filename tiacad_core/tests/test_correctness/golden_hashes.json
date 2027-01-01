@@ -1,15 +1,4 @@
 {
-  "examples/awesome_guitar_hanger.yaml": {
-    "bbox": [
-      120.0,
-      110.05423884151605,
-      80.74674834851757
-    ],
-    "canonical_mesh_hash": "cc2a42528be0cdcd3c4e7e11406038395cde34cc736e04296b8290857e526f0d",
-    "mesh_hash": "722f96280450f0810fe9cb880112b428134438d6f4697440792a9ca5a0f29677",
-    "part": "awesome_guitar_hanger",
-    "volume": 244318.21679843232
-  },
   "examples/bottle_revolve.yaml": {
     "bbox": [
       20.0,
@@ -153,6 +142,17 @@
     "part": "bracket",
     "volume": 6973.805328941534
   },
+  "examples/language/bolted_shelf_mount.tiacad": {
+    "bbox": [
+      150.0,
+      100.0,
+      88.0
+    ],
+    "canonical_mesh_hash": "83dea25567a142af8a7433aecdf46149b4f9ac4be16e8ea91b82ab8a1627c476",
+    "mesh_hash": "82c7888a56eec918b74cde76a602b60159355612420e4546f4ae3417b3e6c685",
+    "part": "mount",
+    "volume": 248832.85661535748
+  },
   "examples/language/box_with_lid.tiacad": {
     "bbox": [
       80.0,
@@ -208,6 +208,17 @@
     "part": "insert",
     "volume": 7471.649970300048
   },
+  "examples/language/egg_cup.tiacad": {
+    "bbox": [
+      44.0000002,
+      44.0000002,
+      58.0000002
+    ],
+    "canonical_mesh_hash": "22db5300a8058454dcf48b7becac1bf24d7a7ba1624f31ba960df9782e544556",
+    "mesh_hash": "20a80cc94c47a76824d803d0ca698e6f1687aad3d67570ac847cfa7dc552c337",
+    "part": "egg",
+    "volume": 58793.859314380694
+  },
   "examples/language/fan_guard.tiacad": {
     "bbox": [
       40.0,
@@ -230,6 +241,17 @@
     "part": "plate_drilled",
     "volume": 74681.91374382403
   },
+  "examples/language/guitar_hanger_braced.tiacad": {
+    "bbox": [
+      120.0,
+      106.499278203611,
+      90.0
+    ],
+    "canonical_mesh_hash": "3a8e2ede08910d51f5159c7885cc7fa2f32450ac72156d4f0029c3bb1423cfe4",
+    "mesh_hash": "40f7969e935403dd1a27d004bf55b556688b3e1c8fd7292c532a994b0a24b819",
+    "part": "hanger",
+    "volume": 243916.98343544814
+  },
   "examples/language/hull_fairing.tiacad": {
     "bbox": [
       48.0,
@@ -238,7 +260,7 @@
     ],
     "canonical_mesh_hash": "42824bdbf33ab3f1e15d40e03b5a3f90fd32a3096a6104ca6f99cd26a920db3b",
     "mesh_hash": "f72c9296111058d46e92618522fd68aff8a869db4352baa1d8a17001650316f5",
-    "part": "enclosure",
+    "part": "outside",
     "volume": 40768.79394106247
   },
   "examples/language/m3_screw.tiacad": {
@@ -416,6 +438,17 @@
     "mesh_hash": "c6e4648f1b50e7f4bc52c62c5ed393edfd1c2c814371fc4d204dabf594a6582c",
     "part": "brick",
     "volume": 866.945840543339
+  },
+  "examples/language/window_box.tiacad": {
+    "bbox": [
+      100.0,
+      80.0,
+      60.0
+    ],
+    "canonical_mesh_hash": "ccc6b7d41740356c4fc73911b96b541a12eef63806974039c87afc2056b07be0",
+    "mesh_hash": "00c65c1f8fab6fe5562028e0617909362ace8b46a9c46593efcdbb7402ff6738",
+    "part": "body",
+    "volume": 98687.66820979082
   },
   "examples/lego_brick_2x1.yaml": {
     "bbox": [
@@ -867,17 +900,6 @@
     "mesh_hash": "163e3df5ade0dcfa2acc576d5182f44c3f7599ed98a801fdb03eb06ad39887a8",
     "part": "base",
     "volume": 31999.999999999996
-  },
-  "examples/v3_bracket_mount.yaml": {
-    "bbox": [
-      150.0,
-      140.0,
-      60.0
-    ],
-    "canonical_mesh_hash": "b3c352ea187d72be45fbd5de9f8e0ff9269ef7af66d624733ea0231173812859",
-    "mesh_hash": "8de28bc926d6e7407371d12fba355c2209b0e40b667243367de8b3fa5435ba58",
-    "part": "assembly_finished",
-    "volume": 255576.84269291663
   },
   "examples/v3_simple_box.yaml": {
     "bbox": [

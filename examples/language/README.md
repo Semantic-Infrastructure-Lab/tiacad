@@ -37,11 +37,13 @@ tests. Open the one closest to what you need, then change it.
 | [soap_dish](soap_dish.tiacad) | Oval dish with drain slots | `ellipse`, a leaning wall with `taper`, `shell` |
 | [pipe_flange](pipe_flange.tiacad) | Flange with a blended hub | `where(a, b)` for a join and for a cut's rim |
 | [guitar_hanger](guitar_hanger.tiacad) | Wall hanger with raised arms | `tilt`, and checking where a tilted part ended up |
+| [guitar_hanger_braced](guitar_hanger_braced.tiacad) | A stronger one, with braces and countersunk screws | Checking a part against what it works with: the guitar's neck, and the screwdriver |
+| [bolted_shelf_mount](bolted_shelf_mount.tiacad) | Equipment bracket with two ribs | Bolts from the standard library seated by a mark, and room for the socket that turns them |
 | [toy_brick](toy_brick.tiacad) | Hollow studded brick | `inset` from below, `row`, `&` to trim |
 | [duck_call](duck_call.tiacad) | Turned insert with a stepped bore | `revolve`, order of rounding and boring |
 | [bent_pipe](bent_pipe.tiacad) | Bent rod | `sweep` |
 | [square_to_round](square_to_round.tiacad) | Duct adapter shape | `loft` |
-| [hull_fairing](hull_fairing.tiacad) | Cover over five posts | `hull` |
+| [hull_fairing](hull_fairing.tiacad) | Hollow cover for a circuit board | `hull`, and the same hull again, smaller, for the inside |
 | [text_on_faces](text_on_faces.tiacad) | Labelled cube | Raised and engraved `text` on different sides |
 
 ## Assemblies and components
@@ -51,6 +53,8 @@ tests. Open the one closest to what you need, then change it.
 | [bolted_bracket](bolted_bracket.tiacad) | Bolt through a tilted bracket | Marks, `coaxial`, `touching` |
 | [bracket_part](bracket_part.tiacad) | The bracket it uses | A component that marks where to attach |
 | [ball_joint](ball_joint.tiacad) | Ball stud and the cup that holds it | `sphere`, `offset` to make the clearance, checking the pair assembled |
+| [window_box](window_box.tiacad) | Electronics box with a clear window and a gasket | Three materials in one file, a pane let into a wall, a groove and what goes in it |
+| [egg_cup](egg_cup.tiacad) | An egg and its cup | Halves of an `ellipse` spun with `revolve`, a hollow the shape of what it holds |
 | [sealed_cap](sealed_cap.tiacad) | Tube cap with an O-ring | `torus`, measuring how far the ring is squeezed |
 | [pcb_assembly](pcb_assembly.tiacad) | Board on standoffs with screws | `use` with sizes, `copies`, checks between all the parts |
 | [m3_standoff](m3_standoff.tiacad), [m3_screw](m3_screw.tiacad) | The hardware it uses | Small parametric components |

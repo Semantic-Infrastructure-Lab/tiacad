@@ -175,7 +175,7 @@ class TestBooleanEffectRuleRegression:
     """Regression guard for the awesome_guitar_hanger mounting-hole bug class."""
 
     def test_current_fixed_example_is_clean(self):
-        doc = TiaCADParser.parse_file(str(EXAMPLES / "awesome_guitar_hanger.yaml"))
+        doc = TiaCADParser.parse_file(str(EXAMPLES / "bracket_with_hole.yaml"))
         issues = BooleanEffectRule().check(doc)
         assert issues == []
 

@@ -35,17 +35,19 @@ def strip_degenerate_shards(mesh, volume_ratio_threshold: float = 1e-6) -> Tuple
         nothing qualified for removal; otherwise a new merged mesh with the
         qualifying fragments dropped, and ``changed=True``.
     """
+    import numpy as np
     import trimesh
 
     components = mesh.split(only_watertight=False)
     if len(components) <= 1:
         return mesh, False
 
-    main_volume = max(abs(c.volume) for c in components)
-    kept = [
-        c for c in components
-        if c.is_watertight or abs(c.volume) >= main_volume * volume_ratio_threshold
-    ]
+    with np.errstate(divide="ignore", invalid="ignore"):        # trimesh divides by a shard's volume, which is 0
+        main_volume = max(abs(c.volume) for c in components)
+        kept = [
+            c for c in components
+            if c.is_watertight or abs(c.volume) >= main_volume * volume_ratio_threshold
+        ]
     if len(kept) == len(components):
         return mesh, False
 

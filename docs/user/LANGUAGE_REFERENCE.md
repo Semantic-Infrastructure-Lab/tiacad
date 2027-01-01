@@ -129,7 +129,7 @@ tip = cone(d1=12, d2=0, length=15, start=plate.top.center)
 funnel = cone(d1=30, d2=10, length=20)
 ```
 
-In use: [toy_brick](../../examples/language/toy_brick.tiacad), [cable_clip](../../examples/language/cable_clip.tiacad)
+In use: [toy_brick](../../examples/language/toy_brick.tiacad), [cable_clip](../../examples/language/cable_clip.tiacad), [egg_cup](../../examples/language/egg_cup.tiacad)
 
 ### `sphere(d=, r=, center=[0, 0, 0])`
 
@@ -205,7 +205,7 @@ tab = place(box(width=10, depth=10, height=10), left=plate.right, bottom=plate.b
 - One word per axis; an axis you do not name stays put.
 - A mark (`place(bolt, start=bracket.hole_top)`) sets all three axes, so it is given alone.
 
-In use: [hull_fairing](../../examples/language/hull_fairing.tiacad), [sticker_divider](../../examples/language/sticker_divider.tiacad), [soap_dish](../../examples/language/soap_dish.tiacad)
+In use: [sticker_divider](../../examples/language/sticker_divider.tiacad), [soap_dish](../../examples/language/soap_dish.tiacad), [sticker_clip](../../examples/language/sticker_clip.tiacad)
 
 ### `move(piece, toward=, by=)`
 
@@ -220,7 +220,7 @@ raised = move(boss, toward=top, by=5)
 
 - Prefer `place` when it should end up against something.
 
-In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [box_with_lid](../../examples/language/box_with_lid.tiacad)
+In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [egg_cup](../../examples/language/egg_cup.tiacad), [box_with_lid](../../examples/language/box_with_lid.tiacad)
 
 ### `tilt(piece, toward=, by=, about=)`
 
@@ -452,7 +452,7 @@ The edges that run along a world axis.
 rounded = fillet(plate, r=2, edges=parallel(X))
 ```
 
-In use: [shelf_bracket](../../examples/language/shelf_bracket.tiacad)
+In use: [shelf_bracket](../../examples/language/shelf_bracket.tiacad), [guitar_hanger_braced](../../examples/language/guitar_hanger_braced.tiacad)
 
 ### `vertical`
 
@@ -491,7 +491,7 @@ A rectangle, by the same words as `box` for the plane's two axes.
 pocket = plate - extrude(rect(plate.top, width=30, cx=plate.cx, depth=20, cy=plate.cy), -2)
 ```
 
-In use: [square_to_round](../../examples/language/square_to_round.tiacad), [duck_call](../../examples/language/duck_call.tiacad)
+In use: [square_to_round](../../examples/language/square_to_round.tiacad), [egg_cup](../../examples/language/egg_cup.tiacad), [duck_call](../../examples/language/duck_call.tiacad)
 
 ### `circle(plane, d=, r=, center=, at=0)`
 
@@ -524,7 +524,7 @@ An ellipse.
 oval = extrude(ellipse(XY, rx=20, ry=12), 4)
 ```
 
-In use: [soap_dish](../../examples/language/soap_dish.tiacad)
+In use: [soap_dish](../../examples/language/soap_dish.tiacad), [egg_cup](../../examples/language/egg_cup.tiacad)
 
 ### `ngon(plane, sides=, d=, center=, at=0)`
 
@@ -571,7 +571,7 @@ A straight-sided outline through the points, in order around it. It closes itsel
 ramp = extrude(polygon(YZ, [0, 6], [60, 6], [60, 30]), 80)
 ```
 
-In use: [shelf_bracket](../../examples/language/shelf_bracket.tiacad), [duck_call](../../examples/language/duck_call.tiacad)
+In use: [shelf_bracket](../../examples/language/shelf_bracket.tiacad), [duck_call](../../examples/language/duck_call.tiacad), [bolted_shelf_mount](../../examples/language/bolted_shelf_mount.tiacad)
 
 ### `path(plane, start, segments, ..., at=0)`
 
@@ -666,7 +666,7 @@ knob = revolve(polygon(XZ, [0, 0], [15, 0], [12, 20], [0, 20]))
 
 - Draw half the section, on one side of the axis.
 
-In use: [duck_call](../../examples/language/duck_call.tiacad)
+In use: [egg_cup](../../examples/language/egg_cup.tiacad), [duck_call](../../examples/language/duck_call.tiacad)
 
 ### `sweep(profile, path=)`
 
@@ -750,7 +750,7 @@ lid = place(box(width=80, depth=60, height=2), bottom=plate.top + 0.3)
 expect(clearance(lid, plate), min=0.2, max=0.4)
 ```
 
-In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad), [control_knob](../../examples/language/control_knob.tiacad)
+In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad), [hull_fairing](../../examples/language/hull_fairing.tiacad)
 
 ### `no_overlap(a, b)`
 

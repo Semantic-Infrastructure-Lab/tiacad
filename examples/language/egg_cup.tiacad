@@ -1,0 +1,34 @@
+"""A hen's egg and a cup to hold it. Units mm.
+An egg is two half ellipses of the same width, a short one for the blunt end and a long one for the point, spun round its axis.
+These are the sizes of a large egg: 58 long, 44 across, widest two fifths of the way up. The cup's hollow is the same shape, a little larger."""
+length = 58
+across = 44
+blunt = 0.4             # of the length, from the blunt end to the widest place
+gap = 0.5               # between egg and cup, all round
+wall = 3
+cup_h = 32
+foot_d = 40
+
+up = length * (1 - blunt)
+down = length * blunt
+
+# Half of each ellipse: the part left of the axis is taken away, and then the half above or below the widest place.
+axis_side = rect(XZ, left=-100, right=0, bottom=-100, top=100)
+point_half = ellipse(XZ, rx=across / 2, ry=up) - axis_side - rect(XZ, left=-1, right=100, bottom=-100, top=0)
+blunt_half = ellipse(XZ, rx=across / 2, ry=down) - axis_side - rect(XZ, left=-1, right=100, bottom=0, top=100)
+egg = revolve(point_half) + revolve(blunt_half)
+
+# The cup holds the blunt half and stops at the widest place, so the egg lifts straight out.
+hollow_half = ellipse(XZ, rx=across / 2 + gap, ry=down + gap) - axis_side - rect(XZ, left=-1, right=100, bottom=0, top=100)
+hollow = revolve(hollow_half)
+bowl = cone(d1=foot_d, d2=across + 2 * (gap + wall), length=cup_h, start=[0, 0, -cup_h])
+cup = fillet(bowl - hollow, r=1, edges=top)
+
+# 2/3 * pi * 22^2 * 58: each half is two thirds of the cylinder round it. The cup is 51 across before its rim is rounded.
+expect(egg, volume=58793.86, volume_tol=0.5, bbox=[44, 44, 58], bottom=-23.2, top=34.8, solids=1)
+expect(cup, bbox=[50.63, 50.63, 32], top=0, solids=1, thickness_min=2)
+expect(no_overlap(egg, cup))
+expect(clearance(egg, cup), min=0.45, max=0.5)
+expect(no_overlap(move(egg, toward=top, by=10), cup))       # it lifts out
+export(cup, color="white")
+export(egg, color=[0.85, 0.7, 0.55])

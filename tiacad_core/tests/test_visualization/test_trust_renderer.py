@@ -276,3 +276,17 @@ def test_collect_visible_part_names_keeps_unreferenced_imported_part(tmp_path):
     doc = TiaCADParser.parse_file(str(tmp_path / "main.yaml"))
 
     assert set(_collect_visible_part_names(doc)) == {"c.block", "base"}
+
+
+def test_a_cut_face_is_outlined_and_nothing_is_drawn_across_it():
+    """A cut through the axis of an egg cup drew a line across solid material (2026-12-31)."""
+    from pathlib import Path
+
+    from tiacad_core.loader import load_model
+    from tiacad_core.visual.trust_renderer import _cap_at_plane, _cap_outline, _part_to_pyvista
+    cup = _part_to_pyvista(load_model(str(Path(__file__).resolve().parents[3] / "examples/language/egg_cup.tiacad")).get_part("cup"))
+    cup.clear_data()
+    outline = _cap_outline(_cap_at_plane(cup.clean(), 1, 0.0))
+    middles = outline.cell_centers().points
+    inside = (abs(middles[:, 0]) > 2) & (abs(middles[:, 0]) < 18) & (middles[:, 2] < -24) & (middles[:, 2] > -31)
+    assert outline.n_cells > 100 and not inside.any()

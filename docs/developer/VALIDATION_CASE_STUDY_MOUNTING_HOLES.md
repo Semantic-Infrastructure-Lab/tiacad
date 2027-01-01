@@ -16,6 +16,11 @@ A real defect found in a committed example (`examples/awesome_guitar_hanger.yaml
 used here as the canonical worked example for the ideas in
 [MODEL_VALIDATION.md](MODEL_VALIDATION.md) and [AI_DEBUG_WORKFLOW.md](AI_DEBUG_WORKFLOW.md).
 
+**Note (2026-12-31):** the model is now [guitar_hanger_braced](../../examples/language/guitar_hanger_braced.tiacad), designed again in the
+TiaCAD language; the YAML file is in git history. Fixing its holes had not made it a guitar hanger: the arms hung from the edge of
+a plate lying flat, and the neck had 35 mm between them. No check asked whether it did its job. The new one checks itself against a
+neck and a screwdriver.
+
 **Note:** test counts below (1,599) are a point-in-time snapshot from when this
 bug was found — the suite has since grown to 1,926 tests. The finding and
 methodology are unaffected; don't read 1,599 as the current count.

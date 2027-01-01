@@ -1,0 +1,57 @@
+"""An electronics box in three materials: a black body, a clear window let into its front, and a flexible gasket that stands a little
+proud of the rim for a lid to press on. Cables leave at the back. Each part is exported in its own material. Units mm."""
+W = 100                 # outside, left to right
+D = 80                  # outside, front to back
+H = 60
+wall = 4                # room for a groove in the rim
+window_w = 60           # the clear pane
+window_h = 40
+pane_t = 2
+ledge = 2               # the pane rests against this all round, from the front
+fit = 0.2               # gap round the pane, for glue
+gasket_w = 1.8
+gasket_t = 2
+groove_t = 1.5          # so the gasket stands 0.5 above the rim
+cable_d = 8
+post_h = 10
+pilot_d = 2.1           # an M2.5 screw cuts its own thread in this
+
+# The body
+outer = fillet(box(width=W, depth=D, height=H, left=0, front=0, bottom=0), r=4, edges=vertical)
+cavity = inset(outer, wall=wall, open=[top])
+pane = box(width=window_w, height=window_h, depth=pane_t, cx=outer.cx, cz=outer.cz, front=outer.front)
+recess = box(left=pane.left - fit, right=pane.right + fit, bottom=pane.bottom - fit, top=pane.top + fit, front=pane.front, back=pane.back)
+opening = box(left=pane.left + ledge, right=pane.right - ledge, bottom=pane.bottom + ledge, top=pane.top - ledge,
+              front=pane.back, back=cavity.front)
+cables = row(drill(outer.back, d=cable_d, at=[outer.cx - 25, outer.back, 30], depth=wall), count=3, spacing=25)
+
+# The gasket is a ring in the middle of the rim; the groove for it is the same ring, 0.1 wider on each side.
+mid = (wall - gasket_w) / 2
+ring_out = box(left=mid, right=W - mid, front=mid, back=D - mid, bottom=H - groove_t, height=gasket_t)
+ring_in = box(left=mid + gasket_w, right=W - mid - gasket_w, front=mid + gasket_w, back=D - mid - gasket_w, bottom=H - groove_t, height=gasket_t)
+gasket = fillet(ring_out, r=3, edges=vertical) - fillet(ring_in, r=1.2, edges=vertical)
+groove_out = box(left=mid - 0.1, right=W - mid + 0.1, front=mid - 0.1, back=D - mid + 0.1, bottom=H - groove_t, top=H)
+groove_in = box(left=mid + gasket_w + 0.1, right=W - mid - gasket_w - 0.1, front=mid + gasket_w + 0.1,
+                back=D - mid - gasket_w - 0.1, bottom=H - groove_t, top=H)
+groove = fillet(groove_out, r=3.1, edges=vertical) - fillet(groove_in, r=1.1, edges=vertical)
+
+# Four posts for a 70 x 50 circuit board
+posts_at = [[20, 20, wall], [80, 20, wall], [20, 60, wall], [80, 60, wall]]
+posts = copies(cylinder(d=6, length=post_h, start=[0, 0, 0]), offsets=posts_at)
+pilots = copies(cylinder(d=pilot_d, length=post_h, start=[0, 0, 0]), offsets=posts_at)
+body = outer - cavity - recess - opening - cables - groove + (posts - pilots)
+board = place(box(width=70, depth=50, height=1.6), on=posts)
+
+expect(body, bbox=[100, 80, 60], solids=1, thickness_min=0.9)
+expect(holes_in(body, d=8, along=back, at=[[25, 80, 30], [50, 80, 30], [75, 80, 30]]))
+expect(holes_in(body, d=2.1, depth=10, open=top, at=[[20, 20, 0], [80, 20, 0], [20, 60, 0], [80, 60, 0]]))
+expect(pane, bbox=[60, 2, 40], front=0)                             # flush with the front
+expect(touching(pane, body))                                        # against the ledge
+expect(no_overlap(move(pane, toward=front, by=10), body))           # and it goes in from the front
+expect(gasket, bbox=[97.8, 77.8, 2], bottom=58.5, top=60.5, solids=1)
+expect(touching(gasket, body))
+expect(no_overlap(board, body))
+expect(clearance(board, pane), min=5)
+export(body, material="abs-black")
+export(pane, material="petg-clear")
+export(gasket, material="tpu-flexible", color="red")

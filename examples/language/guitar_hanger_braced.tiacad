@@ -1,0 +1,53 @@
+"""A stronger wall hanger for a guitar: thick plate, a beam, and two arms with a brace under each. Units mm.
+
+The guitar hangs by its headstock: the neck goes between the arms, which rise toward their tips so it cannot slide off. Both screws
+are on the centre line, one above the other, so both go into the same wall stud, and a screwdriver reaches them between the arms.
+TiaCAD checks the shape, not the strength. A print is weakest between its layers, so print it lying on its side, with supports, so
+that the layers run along the arms; then load it with something you can afford to drop."""
+plate_w = 120
+plate_h = 90
+plate_t = 15
+beam_w = 110
+beam_h = 20
+beam_d = 12             # how far it stands out from the plate
+arm_w = 22
+arm_t = 12
+arm_len = 80            # in front of the beam
+arm_spacing = 75        # middle to middle; the neck gets this less one arm's width
+arm_rise = 12           # degrees
+screw_d = 5             # passes a number 10 wood screw
+head_d = 10
+
+# The wall is at the back.
+blank = box(width=plate_w, depth=plate_t, height=plate_h, cx=0, back=0, bottom=0)
+plate = fillet(blank, r=8, edges=parallel(Y))
+screws = [[0, plate.front, 75], [0, plate.front, 15]]
+countersink = cone(d1=head_d, d2=screw_d, length=(head_d - screw_d) / 2, along=back, start=[0, plate.front, 0])
+screw_holes = drill(plate.front, d=screw_d, at=screws) + copies(countersink, offsets=[[0, 0, 75], [0, 0, 15]])
+
+beam = box(width=beam_w, depth=beam_d, height=beam_h, cx=0, back=plate.front, cz=plate.cz)
+
+# An arm starts inside the beam, so that leaning it opens no gap there. Its tip is rounded.
+level_arm = box(width=arm_w, height=arm_t, front=beam.front - arm_len, back=beam.cy, cx=0, cz=beam.cz)
+arm = tilt(fillet(level_arm, r=10, edges=front & parallel(Z)), toward=back, by=arm_rise, about=[0, beam.front, beam.cz])
+
+# The brace runs from low on the plate to the middle of the arm, two thirds of the way out.
+reach = arm_len * 2 / 3
+side_view = polygon(YZ, [plate.front, 6], [beam.front - reach, beam.cz + reach * tan(arm_rise)], [plate.front, beam.cz])
+brace = place(extrude(side_view, 10), cx=0)
+arms = copies(arm + brace, offsets=[[-arm_spacing / 2, 0, 0], [arm_spacing / 2, 0, 0]])
+
+hanger = plate + beam + arms - screw_holes
+
+# What it has to work with
+neck = box(width=50, depth=25, height=200, cx=0, cy=beam.front - 40, cz=beam.cz)         # wide for a neck just below the headstock
+driver = cylinder(d=12, length=150, along=front, start=[0, plate.front, 0])
+drivers = copies(driver, offsets=[[0, 0, 75], [0, 0, 15]])
+
+# depth: 15 + 12 + 80 * cos(12) + 6 * sin(12), to the lower corner of the tilted tip
+expect(hanger, solids=1, bbox=[120, 106.5, 90], back=0, bottom=0, thickness_min=6)
+expect(holes_in(hanger, d=5, at=[[0, 0, 75], [0, 0, 15]], along=back))
+expect(clearance(hanger, neck), min=1.5, max=1.5)           # the neck fits between the arms
+expect(no_overlap(hanger, drivers))                          # and a screwdriver reaches both screws
+expect(arm, top=67.5)           # 45 + 80 * sin(12) + 6 * cos(12): the tip is up. Tilted the other way this would be 52.1
+export(hanger)

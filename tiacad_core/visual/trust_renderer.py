@@ -828,6 +828,11 @@ def _cap_at_plane(mesh: pv.PolyData, axis_idx: int, value: float) -> Optional[pv
     return cap if cap.n_cells > 0 else None
 
 
+def _cap_outline(cap: pv.PolyData) -> pv.PolyData:
+    """The edge of a cut face. It is flat, so any other edge is a leftover of how it was filled, not a line of the part."""
+    return cap.extract_feature_edges(boundary_edges=True, feature_edges=False, manifold_edges=False, non_manifold_edges=False)
+
+
 def parse_section_spec(spec: str) -> Tuple[str, float]:
     """Parse 'y=79.5' into ('y', 79.5). Raises ValueError on a malformed spec."""
     axis, sep, raw = spec.partition("=")
@@ -912,8 +917,7 @@ def render_section(
     for cap in caps:
         plotter.add_mesh(cap, color=_SECTION_CAP_COLOR, show_edges=False,
                          smooth_shading=False, ambient=0.7, diffuse=0.3)
-        plotter.add_mesh(cap.extract_feature_edges(feature_angle=_FEATURE_ANGLE, boundary_edges=True),
-                         color=(0, 0, 0), line_width=2.0)
+        plotter.add_mesh(_cap_outline(cap), color=(0, 0, 0), line_width=2.0)
 
     cam_center = metrics.center.copy()
     cam_center[idx] = value

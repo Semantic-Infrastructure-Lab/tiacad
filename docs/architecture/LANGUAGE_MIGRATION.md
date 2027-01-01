@@ -142,6 +142,11 @@ the YAML sticker bin, divider, clip and fit checks were older copies of the mode
 had the same wrong corner positions; both are fixed. What the assembly tests used to check in Python is now `expect()` in the models.
 Left: the 46 models at the top of `examples/` (20 convert as they are) and the 5 in `thingiverse_rebuilds/` (all convert).
 
+**Same day: five real parts designed again**, because the YAML ones would not have worked as what they were called:
+`awesome_guitar_hanger` is `guitar_hanger_braced`, `v3_bracket_mount` is `bolted_shelf_mount`, `multi_material_enclosure` is
+`window_box`, `ellipsoid_egg` is `egg_cup`, and `hull_enclosure` is a hollow `hull_fairing`. `compare_models.py` does not apply to them.
+41 are left at the top of `examples/`: 20 convert, 2 are broken on purpose, and 19 are to be deleted or not (TCAD-44).
+
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 
 14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. `expect(p, volume=, volume_tol=)`

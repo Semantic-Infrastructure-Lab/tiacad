@@ -1,11 +1,28 @@
-"""A fairing over five posts: four at the corners of a square, the back-right one and a centre one taller."""
+"""A smooth cover for a small circuit board: a skin stretched over five posts, hollow, open at the bottom. Four posts stand at the
+corners of a square. The back-right one and the middle one are taller, where the board's tall parts are. Units mm."""
 spacing = 40
-r = 4
+r = 4                   # rounds the corners
 low = 15
 high = 20
+wall = 2
+
 post = cylinder(r=r, length=low, start=[0, 0, 0])
 tall = cylinder(r=r, length=high, start=[0, 0, 0])
-enclosure = hull(post, place(post, cx=spacing), place(post, cy=spacing),
-                 place(tall, cx=spacing, cy=spacing), place(tall, cx=spacing / 2, cy=spacing / 2))
-expect(enclosure, volume=40768.794, bottom=0, top=20, solids=1)
-export(enclosure)
+outside = hull(post, place(post, cx=spacing), place(post, cy=spacing),
+               place(tall, cx=spacing, cy=spacing), place(tall, cx=spacing / 2, cy=spacing / 2))
+
+# The inside is the same hull over posts that are thinner and shorter by the wall.
+short = cylinder(r=r - wall, length=low - wall, start=[0, 0, 0])
+less_tall = cylinder(r=r - wall, length=high - wall, start=[0, 0, 0])
+inside = hull(short, place(short, cx=spacing), place(short, cy=spacing),
+              place(less_tall, cx=spacing, cy=spacing), place(less_tall, cx=spacing / 2, cy=spacing / 2))
+cover = outside - inside
+
+board = box(width=42, depth=42, height=1.6, cx=spacing / 2, cy=spacing / 2, bottom=0)
+plug = box(width=8, depth=8, height=14, cx=34, cy=34, bottom=board.top)
+
+expect(outside, volume=40768.794)               # measured: a hull has no simple formula
+expect(cover, bbox=[48, 48, 20], bottom=0, solids=1, thickness_min=1.7)
+expect(no_overlap(cover, board))
+expect(clearance(cover, plug), min=1)
+export(cover)

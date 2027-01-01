@@ -12,6 +12,9 @@ beth_topics:
 
 # Case Study — Modeling a Dimensionally Accurate Egg
 
+**Note (2026-12-31):** `examples/ellipsoid_egg.yaml`, named below, is now
+[egg_cup](../../examples/language/egg_cup.tiacad) in the TiaCAD language; the YAML file is in git history.
+
 Building `examples/egg.yaml` (a biconic-profile revolve matching a real chicken
 egg's length/diameter/asymmetry) surfaced four real friction points in the
 sketch/revolve workflow, plus one false alarm (§1, corrected below — a

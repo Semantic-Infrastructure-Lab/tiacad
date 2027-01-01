@@ -246,30 +246,6 @@ class TestExampleGeometry:
         assert result['is_valid'], \
             f"bracket_with_hole example invalid: {result['issues']}"
 
-    def test_awesome_guitar_hanger_is_valid(self):
-        """Test awesome_guitar_hanger example produces single printable component"""
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        yaml_path = examples_dir / "awesome_guitar_hanger.yaml"
-
-        if not yaml_path.exists():
-            pytest.fail(f"Example not found: {yaml_path} — example was deleted or renamed")
-
-        doc = TiaCADParser.parse_file(str(yaml_path))
-
-        if doc.operations:
-            part_name = list(doc.operations.keys())[-1]
-        else:
-            part_name = doc.parts.list_parts()[0]
-
-        part = doc.parts.get(part_name)
-
-        result = export_and_validate_mesh(part)
-
-        assert result['is_valid'], \
-            f"awesome_guitar_hanger example invalid: {result['issues']}"
-        assert result['stats']['components'] == 1, \
-            f"Expected 1 component, got {result['stats']['components']}"
-
     def test_pipe_sweep_simple_is_valid(self):
         """pipe_sweep_simple: r=5 L-pipe sweep should produce single printable body."""
         examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
