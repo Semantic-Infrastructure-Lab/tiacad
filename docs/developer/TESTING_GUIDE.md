@@ -23,7 +23,9 @@ env -u PYTHONPATH .venv/bin/python -m pytest --lf                     # only wha
 ```
 
 There are about 3,200 tests. On a 12-thread laptop the first command takes about three minutes and the second about half a
-minute. CI runs both on every push to `main`. `env -u PYTHONPATH` matters only if you have one set: another package can shadow
+minute. CI runs both on every push to `main`, on Python 3.11, 3.12 and 3.13. Only 3.12 has the pinned packages; the others get the
+newest, so code that calls `manifold3d` has to work with 3.5 and 4. To try the newest one here:
+`.venv/bin/python -m pip install --no-deps --target /tmp/m4 manifold3d`, then run the tests with `PYTHONPATH=/tmp/m4`. `env -u PYTHONPATH` matters only if you have one set: another package can shadow
 a standard module.
 
 To check models without the test suite: `./tiacad verify examples/language/*.tiacad`.
