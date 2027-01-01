@@ -11,8 +11,8 @@ live in [TASKS.md](TASKS.md) (`tt list`, `tt list --actionable`); what shipped i
 TiaCAD's format is the **TiaCAD language**: named pieces joined with `+ - &`, placed by their sides,
 checked by `expect()` in the same file. It is written for models an agent writes and a person
 reviews ([TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md)). The language is
-adopted: it builds the production sticker trays and every new model. The YAML format is in
-maintenance and will be removed once its models are converted.
+adopted: it builds the production sticker trays and every new model. The YAML format it
+replaced is gone.
 
 Decided 2026-12-12 (Scott): no evaluation gate before migrating. A comparison with build123d was
 prepared (`eval/silent_failure_bench/`) and will not be run.
@@ -24,21 +24,11 @@ The plan in full, with what each phase replaces:
 
 ## Order of work
 
-### 1. Convert the YAML models (spec phase 5)
+### 1. Release it
 
-Done 2027-01-01 (TCAD-44). [LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md) has the record: what was converted, designed
-again or deleted, and the code that still reads YAML.
-
-### 2. Remove YAML (phase 6)
-
-Delete `tiacad_core/parser/`, the YAML branch of `load_model`, the schema and the YAML-only parts of
-`dag/`. Keep `tiacad convert` for one release.
-
-### 3. Language documentation (phase 7)
-
-Done 2026-12-21 (TCAD-52): [LANGUAGE_REFERENCE.md](docs/user/LANGUAGE_REFERENCE.md) is generated from the
-code and is also `tiacad help`; the tutorial, glossary and examples index are written for the language.
-YAML_REFERENCE goes when YAML does.
+The YAML format was removed on 2027-01-01 (TCAD-38): its models are converted ([LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md)
+has the record), and so are the docs. This breaks anyone with YAML models, so it needs a new major version. `tiacad convert` stays for that
+release and is deleted after it, with its tests and the `simpleeval` dependency.
 
 ### Alongside
 

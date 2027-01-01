@@ -35,11 +35,10 @@ def test_verify_passing_contract_json_output(capsys):
     assert payload["violations"] == []
 
 
-def test_verify_no_contract_block_fails(tmp_path, capsys):
+def test_verify_reads_only_the_language(tmp_path, capsys):
     (tmp_path / "plain.yaml").write_text("parts:\n  b: {primitive: box, size: [1, 1, 1]}\n")
-    exit_code = cmd_verify(_args(tmp_path / "plain.yaml"))
-    assert exit_code == 1
-    assert "no expect: block" in capsys.readouterr().err
+    assert cmd_verify(_args(tmp_path / "plain.yaml")) == 1
+    assert "tiacad convert" in capsys.readouterr().err
 
 
 def test_verify_missing_file_fails(capsys):
@@ -51,21 +50,7 @@ def test_verify_missing_file_fails(capsys):
 def test_verify_violated_contract_reports_failure_json(tmp_path, capsys):
     model = tmp_path / "bad_contract.tiacad"
     model.write_text(
-        """
-schema_version: "3.0"
-metadata:
-  name: Bad Contract Test
-parts:
-  block:
-    primitive: box
-    size: [10, 10, 10]
-export:
-  default_part: block
-expect:
-  final: block
-  volume: 9999
-  tol: { volume: 0.01 }
-"""
+        "block = box(width=10, depth=10, height=10)\nexpect(block, volume=9999, volume_tol=0.01)\nexport(block)\n"
     )
 
     exit_code = cmd_verify(_args(model, json_out=True))
@@ -76,7 +61,7 @@ expect:
     payload = json.loads(captured.out[captured.out.index("{"):])
     assert payload["ok"] is False
     assert payload["violations"] == [
-        {"check": "volume", "message": "actual=1000.0000 expected=9999 (tol 0.0100)"}
+        {"check": "volume", "message": "line 2 (block): actual=1000.0000 expected=9999 (tol 0.0100)"}
     ]
 
 

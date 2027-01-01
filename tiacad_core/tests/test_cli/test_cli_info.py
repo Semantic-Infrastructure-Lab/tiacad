@@ -6,22 +6,7 @@ import pytest
 
 from tiacad_core.cli import cmd_info
 
-_SIMPLE_MODEL = """
-parameters:
-  size: 10
-
-parts:
-  box:
-    primitive: box
-    size: ["${size}", 10, 10]
-
-operations:
-  moved:
-    type: transform
-    input: box
-    transforms:
-      - translate: [5, 0, 0]
-"""
+_SIMPLE_MODEL = "size = 10\ncube = box(width=size, depth=10, height=10)\nmoved = move(cube, toward=right, by=5)\nexport(moved)\n"
 
 
 def _args(input_path, verbose=False):
@@ -35,11 +20,11 @@ def simple_model(tmp_path):
     return model
 
 
-def test_info_reports_parts_operations_and_parameters(simple_model, capsys):
+def test_info_reports_parts_and_parameters(simple_model, capsys):
     exit_code = cmd_info(_args(simple_model))
     assert exit_code == 0
     out = capsys.readouterr().out
-    assert "box" in out
+    assert "cube" in out
     assert "moved" in out
     assert "size" in out
     assert "Statistics" in out
@@ -54,7 +39,7 @@ def test_info_missing_file_fails(capsys):
 
 def test_info_parse_error_fails(tmp_path, capsys):
     model = tmp_path / "bad.tiacad"
-    model.write_text("parts:\n  box:\n    primitive: not_a_real_primitive\n")
+    model.write_text("cube = boxx(width=10)\n")
     exit_code = cmd_info(_args(model))
     assert exit_code == 1
     captured = capsys.readouterr()

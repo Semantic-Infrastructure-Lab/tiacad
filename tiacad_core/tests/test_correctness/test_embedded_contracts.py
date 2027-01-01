@@ -1,7 +1,7 @@
 """
-Embedded expect: Contract Tests
+Every example meets its own expect() checks
 
-Discovers every example file that declares a top-level `expect:` block and
+Discovers every example file that has an expect(...) and
 checks it against the model's actual built geometry via a single generic
 parametrized test — no per-example test code required.
 
@@ -25,13 +25,18 @@ from tiacad_core.part import Part
 from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.testing.contracts import (
     ContractError,
+    _check_part,
     check_contract,
     count_solids,
     discover_models_with_expect,
-    get_manifold_stats,
 )
 
 EXAMPLES_DIR = Path(__file__).parent.parent.parent.parent / "examples"
+
+
+def _watertight(part):
+    """What expect(piece, watertight=True) finds."""
+    return not _check_part(part, {"watertight": True})
 
 
 def _discovered_paths():
@@ -52,17 +57,17 @@ def test_at_least_one_model_has_a_contract():
     """
     Guards against a silently-empty parametrize list (e.g. a glob typo) —
     if this ever fails, discover_models_with_expect() found zero examples
-    with an expect: block, which defeats the point of this file.
+    with an expect(), which defeats the point of this file.
     """
     assert _discovered_paths(), (
-        "No examples declare an expect: block — add one to an example "
+        "No examples have an expect() — add one to an example "
         "(see docs/developer/VALIDATION_STRENGTHENING.md section 4.1) or "
         "this test file has nothing to guard."
     )
 
 
 class TestSolidCounting:
-    """The `expect: components:` gate counts disjoint bodies at the BREP/kernel
+    """The solids= check counts disjoint bodies at the BREP/kernel
     level (count_solids), not mesh islands.
 
     See docs/developer/VALIDATION_STRENGTHENING.md section 4.6 "Critical detail":
@@ -88,10 +93,7 @@ class TestSolidCounting:
         hollow = self._part("hollow", outer.cut(inner))
 
         assert count_solids(hollow) == 1
-        stats = get_manifold_stats(hollow)
-        assert stats["components"] == 1           # BREP: the correct signal
-        assert stats["mesh_islands"] == 2         # mesh: the misleading one
-        assert stats["watertight"] is True
+        assert _watertight(hollow)
 
     def test_two_disjoint_solids_are_counted_as_two(self):
         # Two separated boxes: both watertight, so is_watertight can't tell them
@@ -101,13 +103,11 @@ class TestSolidCounting:
         part = self._part("disjoint", a.add(b))
 
         assert count_solids(part) == 2
-        stats = get_manifold_stats(part)
-        assert stats["components"] == 2
-        assert stats["watertight"] is True        # weaker check would pass this
+        assert _watertight(part)        # a weaker check would pass this
 
 
 class TestWatertightBrepCheck:
-    """`expect: watertight` is a BREP-level check (KNOWN_LIMITATIONS.md #8,
+    """`watertight=` is a BREP-level check (KNOWN_LIMITATIONS.md #8,
     fixed 2026-07-18), not a mesh/STL round-trip. These tests lock in both
     halves of the fix: curved geometry that the old mesh check false-negatived
     on now reports True, and a genuinely broken (open) solid still reports
@@ -123,9 +123,7 @@ class TestWatertightBrepCheck:
         # mesh islands even though the BREP solid is a single valid closed
         # body. The BREP-level check must not be fooled by this.
         sphere = self._part("sphere", cq.Workplane("XY").sphere(18))
-        stats = get_manifold_stats(sphere)
-        assert stats["mesh_islands"] > 1            # the export artifact, still present
-        assert stats["watertight"] is True           # BREP check sees through it
+        assert _watertight(sphere)
 
     def test_open_shell_forced_into_solid_is_not_watertight(self):
         # A solid sewn from only 5 of a box's 6 faces: a genuine topological
@@ -141,5 +139,4 @@ class TestWatertightBrepCheck:
         maker.Add(shell)
         broken = self._part("broken", cq.Workplane(obj=Solid(maker.Solid())))
 
-        stats = get_manifold_stats(broken)
-        assert stats["watertight"] is False
+        assert not _watertight(broken)

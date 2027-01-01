@@ -60,8 +60,3 @@ only shows that nothing changed. Anything you can state as a number, state as a 
 Give it facts first and pictures second: the file, `verify --json`, `describe` of each exported piece, and for a change the
 comparison from `./tiacad debug FILE --bundle after/ --compare before/` ([AI_DEBUG_WORKFLOW.md](AI_DEBUG_WORKFLOW.md)). Ask it which check is missing,
 and which step first looks wrong. Do not ask it to approve a part from a picture.
-
-## YAML models
-
-The same steps work on a model in the older format, with its `expect:` block in place of `expect()`
-([YAML_REFERENCE.md](../user/YAML_REFERENCE.md)). `describe` reads only language files; use `check` and `measure`.

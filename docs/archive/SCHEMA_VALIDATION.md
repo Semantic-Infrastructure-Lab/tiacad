@@ -1,5 +1,7 @@
 # TiaCAD JSON Schema Validation
 
+> **Archived 2027-01-01.** TiaCAD no longer reads YAML models. To rewrite one in the TiaCAD language: `tiacad convert FILE.yaml -o FILE.tiacad`.
+
 **Quick Win #3: IDE Autocomplete and Schema Validation**
 
 ## Overview
@@ -409,7 +411,7 @@ If you're adding new primitives or operations, update `tiacad-schema.json`:
 
 ## Related Documentation
 
-- [YAML Reference](../user/YAML_REFERENCE.md) - Complete YAML syntax guide
+- [YAML Reference](YAML_REFERENCE.md) - Complete YAML syntax guide
 - [Tutorial](../user/TUTORIAL.md) - Getting started with TiaCAD
 - [`tiacad-schema.json`](../../tiacad-schema.json) - The schema file used by TiaCAD
 

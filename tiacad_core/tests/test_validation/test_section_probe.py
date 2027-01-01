@@ -83,13 +83,7 @@ class TestSectionThicknesses:
         assert report.lines_hit == 0 and all(rows == [] for rows in report.scans.values())
 
 
-_MODEL = """
-parts:
-  slab:
-    primitive: box
-    size: [10, 10, 4]
-    origin: corner
-"""
+_MODEL = "slab = box(width=10, depth=10, height=4, left=0, front=0, bottom=0)\nexport(slab)\n"
 
 
 def _args(path, **kw):

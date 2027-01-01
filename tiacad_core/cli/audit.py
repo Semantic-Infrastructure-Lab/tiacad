@@ -140,16 +140,16 @@ def _audit_one_file(input_file: Path, verbose: bool):
 
 
 def _cmd_audit_write_contract(files, verbose: bool) -> int:
-    """Seed an expect: block per file from its current build (for --write-contract)."""
+    """Print an expect(...) line per file from its current build (for --write-contract)."""
     from ..loader import load_model
-    from ..testing.contracts import write_contract_yaml
+    from ..testing.contracts import suggest_expect
 
     fail_count = 0
     for f in files:
         print_header(f"\n📄 {f.name}")
         try:
             doc = load_model(str(f))
-            print(write_contract_yaml(doc))
+            print(suggest_expect(doc))
         except Exception as e:
             fail_count += 1
             print_error(f"Failed to build: {e}")
@@ -160,7 +160,7 @@ def _cmd_audit_write_contract(files, verbose: bool) -> int:
     if fail_count:
         print_error(f"{fail_count}/{len(files)} file(s) failed to build")
         return 1
-    print_success(f"Seeded contracts for {len(files)} file(s) — review before pasting into the model file")
+    print_success(f"An expect(...) line for {len(files)} file(s) — review before pasting into the model file")
     return 0
 
 
@@ -170,12 +170,11 @@ def cmd_audit(args):
     the final part, flag failures and anomalies.
 
     Designed for establishing ground truth across all examples:
-      tiacad audit examples/*.yaml
+      tiacad audit examples/language/*.tiacad
 
-    With --write-contract: instead of the audit table, seed an expect:
-    YAML block from each file's current build for a human to review and
-    paste into the file (see docs/developer/VALIDATION_STRENGTHENING.md
-    section 4.1). Does not modify any file.
+    With --write-contract: instead of the audit table, print an expect(...) line
+    with each file's size as built, for a person to check and paste in.
+    Does not modify any file.
     """
     files = _resolve_file_list(args.files)
     if not files:

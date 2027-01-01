@@ -1,7 +1,7 @@
 """
 Determinism gate (VALIDATION_STRENGTHENING.md section 4.4, Tier 2).
 
-Proves the same YAML always produces the same geometry: build a model N
+Proves the same model always produces the same geometry: build a model N
 times and assert stable volume, bounding box, and mesh hash. OCCT
 tessellation and boolean ops can be non-deterministic; that silently defeats
 every golden-based test (visual and mesh) with flaky failures downstream,

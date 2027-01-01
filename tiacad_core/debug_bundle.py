@@ -5,12 +5,9 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable
-
-import yaml
+from typing import Any, Dict
 
 from . import __version__
-from .parser.parse_pipeline import extract_yaml_sections, normalize_yaml_aliases
 from .loader import load_model
 from .testing.geometry_summary import summarize_part_registry
 from .validation.assembly_validator import AssemblyValidator
@@ -20,7 +17,6 @@ def create_debug_bundle(
     input_file: Path,
     *,
     bundle_dir: Path,
-    validate_schema: bool = False,
     include_trust_render: bool = True,
     compare_bundle_dir: Path | None = None,
 ) -> Dict[str, Any]:
@@ -29,12 +25,11 @@ def create_debug_bundle(
     bundle_dir = Path(bundle_dir).resolve()
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    doc = load_model(str(input_file), validate_schema=validate_schema)
-    yaml_data = _load_normalized_yaml_data(doc, input_file)
+    doc = load_model(str(input_file))
     visible_parts = [name for name in doc.parts.list_parts() if not name.startswith('_')]
     default_part = _resolve_default_part_name(doc)
 
-    resolved_model = _build_resolved_model_snapshot(doc, yaml_data, input_file, visible_parts, default_part)
+    resolved_model = _build_resolved_model_snapshot(doc, input_file, visible_parts, default_part)
     part_summaries = summarize_part_registry(doc.parts)
     build_trace = _build_build_trace(doc, resolved_model, part_summaries)
 
@@ -101,46 +96,20 @@ def default_debug_bundle_dir(input_file: Path) -> Path:
     return input_file.with_name(f"{input_file.stem}.tiacad-debug")
 
 
-def _load_normalized_yaml_data(doc, input_file: Path) -> Dict[str, Any]:
-    """Load and normalize the YAML data used to produce the document."""
-    if doc.sources is not None:         # a language model: each name is a step, with the expression that makes it
-        return {'operations': {name: {'type': 'expression', **source} for name, source in doc.sources.items()}}
-    if getattr(doc, 'yaml_string', None):
-        yaml_data = yaml.safe_load(doc.yaml_string) or {}
-    else:
-        yaml_data = yaml.safe_load(input_file.read_text(encoding='utf-8')) or {}
-
-    if not isinstance(yaml_data, dict):
-        raise TypeError("TiaCAD debug bundle requires a top-level YAML mapping")
-    return normalize_yaml_aliases(yaml_data)
-
-
 def _build_resolved_model_snapshot(
     doc,
-    yaml_data: Dict[str, Any],
     input_file: Path,
     visible_parts: list[str],
     default_part: str | None,
 ) -> Dict[str, Any]:
-    """Build the resolved-model artifact for a debug bundle."""
-    sections = extract_yaml_sections(yaml_data)
+    """The model as it was read: every name with the expression that makes it, and the values that came out."""
     return {
-        'schema_version': '1',
+        'schema_version': '2',
         'input_file': str(input_file),
         'metadata': doc.metadata,
-        'sections': {
-            'imports': sections['imports'],
-            'colors': sections['colors'],
-            'materials': sections['materials'],
-            'references': sections['references'],
-            'parts': sections['parts'],
-            'sketches': sections['sketches'],
-            'operations': sections['operations'],
-            'export': sections['export'],
-        },
+        'steps': doc.sources,
         'resolved': {
             'parameters': doc.parameters,
-            'references': doc.references,
             'export_config': doc.export_config,
             'visible_parts': visible_parts,
             'default_part': default_part,
@@ -148,75 +117,12 @@ def _build_resolved_model_snapshot(
     }
 
 
-def _format_spec_scalars(spec: Dict[str, Any], *, exclude: tuple = ()) -> str:
-    """Render a spec dict's top-level scalar fields as 'key=value, key=value'."""
-    fields = [
-        f"{key}={value}"
-        for key, value in sorted(spec.items())
-        if key not in exclude and isinstance(value, (str, int, float, bool))
-    ]
-    return ', '.join(fields)
-
-
-def _summarize_part_node(spec: Dict[str, Any]) -> str:
-    """One-line human-readable summary of a declared part's shape and dimensions."""
-    primitive = spec.get('primitive', 'part')
-    params = spec.get('parameters', spec)
-    scalars = _format_spec_scalars(params, exclude=('primitive',))
-    size = spec.get('size')
-    if isinstance(size, (list, tuple)):
-        scalars = ', '.join(filter(None, [f"size={list(size)}", scalars]))
-    return f"{primitive} ({scalars})" if scalars else str(primitive)
-
-
-def _summarize_operation_node(op_type: Any, inputs: list, outputs: list) -> str:
-    """One-line human-readable summary of an operation's declared inputs/outputs."""
-    label = op_type or 'operation'
-    input_text = ', '.join(inputs) if inputs else '(none declared)'
-    output_text = ', '.join(outputs) if outputs else '(none)'
-    return f"{label}: {input_text} -> {output_text}"
-
-
 def _build_build_trace(doc, resolved_model: Dict[str, Any], part_summaries: Dict[str, Any]) -> Dict[str, Any]:
-    """Build a simple, stable build trace from declared parts and operations."""
-    sections = resolved_model['sections']
-    declared_parts = sections['parts']
-    declared_operations = sections['operations']
-    part_names = set(doc.parts.list_parts())
-
-    nodes = []
-    for part_name, spec in declared_parts.items():
-        nodes.append({
-            'name': part_name,
-            'node_type': 'part',
-            'declared_in': 'parts',
-            'inputs': [],
-            'outputs': [part_name] if part_name in part_names else [],
-            'spec': spec,
-            'summary': part_summaries.get(part_name),
-            'summary_text': _summarize_part_node(spec),
-        })
-
-    for op_name, spec in declared_operations.items():
-        op_type = spec.get('type')
-        inputs = _extract_operation_inputs(spec)
-        outputs = _trace_outputs_for_operation(op_name, part_names)
-        nodes.append({
-            'name': op_name,
-            'node_type': 'operation',
-            'declared_in': 'operations',
-            'operation_type': op_type,
-            'inputs': inputs,
-            'outputs': outputs,
-            'spec': spec,
-            'output_summaries': {name: part_summaries.get(name) for name in outputs},
-            'summary_text': _summarize_operation_node(op_type, inputs, outputs),
-        })
-
+    """One node for each name in the file, in order: its line, its expression, what it reads and the piece it makes."""
     return {
-        'schema_version': '1',
+        'schema_version': '2',
         'default_part': resolved_model['resolved']['default_part'],
-        'nodes': nodes,
+        'nodes': [{'name': name, **source, 'piece': part_summaries.get(name)} for name, source in doc.sources.items()],
     }
 
 
@@ -284,7 +190,7 @@ def _build_manifest(
         'summary': {
             'parts_total': len(doc.parts.list_parts()),
             'visible_parts_total': len(visible_parts),
-            'operations_total': len(doc.operations),
+            'steps_total': len(doc.sources),
             'default_part': default_part,
             'validation': {
                 'passed': validation_payload['passed'],
@@ -295,7 +201,7 @@ def _build_manifest(
             'compare': {
                 'enabled': compare_payload is not None,
                 'changed_parts_total': 0 if compare_payload is None else compare_payload['summary']['changed_parts_total'],
-                'changed_operations_total': 0 if compare_payload is None else compare_payload['summary']['changed_operations_total'],
+                'changed_steps_total': 0 if compare_payload is None else compare_payload['summary']['changed_steps_total'],
             },
         },
         'outputs': {
@@ -327,29 +233,6 @@ def _write_json(path: Path, payload: Dict[str, Any]) -> None:
     )
 
 
-def _extract_operation_inputs(spec: Dict[str, Any]) -> list[str]:
-    """Extract obvious input part references from an operation spec."""
-    inputs: list[str] = []
-    for field in ('input', 'base', 'tool'):
-        value = spec.get(field)
-        if isinstance(value, str):
-            inputs.append(value)
-    for field in ('inputs', 'subtract', 'tools'):
-        values = spec.get(field, [])
-        if isinstance(values, list):
-            inputs.extend(value for value in values if isinstance(value, str))
-    return inputs
-
-
-def _trace_outputs_for_operation(op_name: str, part_names: Iterable[str]) -> list[str]:
-    """Infer output part names for an operation from the final registry."""
-    outputs = []
-    for part_name in sorted(part_names):
-        if part_name == op_name or part_name.startswith(f"{op_name}_"):
-            outputs.append(part_name)
-    return outputs
-
-
 def _build_compare_report(
     *,
     current_resolved_model: Dict[str, Any],
@@ -360,8 +243,8 @@ def _build_compare_report(
     previous_resolved_model = _read_json(previous_bundle_dir / "resolved_model.json")
     previous_part_summaries = _read_json(previous_bundle_dir / "part_summaries.json")
 
-    current_operations = current_resolved_model['sections']['operations']
-    previous_operations = previous_resolved_model['sections']['operations']
+    current_steps = current_resolved_model['steps']
+    previous_steps = previous_resolved_model.get('steps', {})
 
     current_default = current_resolved_model['resolved']['default_part']
     previous_default = previous_resolved_model['resolved']['default_part']
@@ -370,9 +253,9 @@ def _build_compare_report(
         previous_part_summaries,
         current_part_summaries,
     )
-    changed_operations, added_operations, removed_operations = _compare_named_specs(
-        previous_operations,
-        current_operations,
+    changed_steps, added_steps, removed_steps = _compare_named_specs(
+        previous_steps,
+        current_steps,
     )
 
     return {
@@ -382,9 +265,9 @@ def _build_compare_report(
             'changed_parts_total': len(changed_parts),
             'added_parts_total': len(added_parts),
             'removed_parts_total': len(removed_parts),
-            'changed_operations_total': len(changed_operations),
-            'added_operations_total': len(added_operations),
-            'removed_operations_total': len(removed_operations),
+            'changed_steps_total': len(changed_steps),
+            'added_steps_total': len(added_steps),
+            'removed_steps_total': len(removed_steps),
             'default_part_changed': current_default != previous_default,
         },
         'default_part': {
@@ -394,9 +277,9 @@ def _build_compare_report(
         'changed_parts': changed_parts,
         'added_parts': added_parts,
         'removed_parts': removed_parts,
-        'changed_operations': changed_operations,
-        'added_operations': added_operations,
-        'removed_operations': removed_operations,
+        'changed_steps': changed_steps,
+        'added_steps': added_steps,
+        'removed_steps': removed_steps,
     }
 
 
@@ -449,7 +332,7 @@ def _compare_part_summaries(previous: Dict[str, Any], current: Dict[str, Any]):
 
 
 def _compare_named_specs(previous: Dict[str, Any], current: Dict[str, Any]):
-    """Compare named sections like operations and return changed/added/removed collections."""
+    """Compare steps by name and return changed/added/removed collections."""
     changed = []
     added = sorted(name for name in current.keys() if name not in previous)
     removed = sorted(name for name in previous.keys() if name not in current)

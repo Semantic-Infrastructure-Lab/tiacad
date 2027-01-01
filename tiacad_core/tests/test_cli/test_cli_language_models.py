@@ -54,7 +54,7 @@ def test_debug_bundle_holds_the_source_and_the_contract(model, tmp_path):
     first, second = tmp_path / "one", tmp_path / "two"
     assert main(["debug", str(model), "--bundle", str(first), "--no-trust-render"]) == 0
     steps = {n["name"]: n for n in json.loads((first / "build_trace.json").read_text())["nodes"]}
-    assert steps["lid"]["spec"]["source"].startswith("box(") and steps["lid"]["spec"]["line"] == 4
+    assert steps["lid"]["source"].startswith("box(") and steps["lid"]["line"] == 4
     model.write_text(MODEL.replace("thick = 4", "thick = 5"))
     assert main(["debug", str(model), "--bundle", str(second), "--compare", str(first), "--no-trust-render"]) == 0
     assert "plate" in [p["name"] for p in json.loads((second / "compare_report.json").read_text())["changed_parts"]]

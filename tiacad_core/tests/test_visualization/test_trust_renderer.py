@@ -1,6 +1,5 @@
 """Unit tests for trust renderer helper behavior."""
 
-from tiacad_core.document import TiaCADDocument
 import pyvista as pv
 
 from tiacad_core.geometry import MockBackend
@@ -15,98 +14,11 @@ from tiacad_core.visual.trust_renderer import (
     _cap_at_plane,
     _depth_shaded,
     parse_section_spec,
-    _collect_component_parts,
-    _collect_visible_part_names,
     _maybe_start_xvfb,
     _part_to_pyvista,
     _project_world_to_pixel,
     _subplot_pixel_rect,
 )
-
-
-def test_collect_visible_part_names_skips_consumed_inputs():
-    class FakeParts:
-        def list_parts(self):
-            return ["base", "hole", "final"]
-
-        def get(self, name):
-            return Part(name=name, geometry=MockBackend().create_box(1, 1, 1))
-
-    class FakeDoc(TiaCADDocument):   # real methods, fake fields
-        def __init__(self): pass
-        dependencies = None
-        export_config = {}
-        parts = FakeParts()
-        operations = {
-            "final": {
-                "type": "boolean",
-                "operation": "difference",
-                "base": "base",
-                "subtract": ["hole"],
-            }
-        }
-
-    assert _collect_visible_part_names(FakeDoc()) == ["final"]
-
-
-def test_collect_visible_part_names_expands_pattern_dict_refs():
-    """Regression: subtract:[{pattern: X}] must not crash on unhashable dict.
-
-    Pattern-expanded subtract entries reference the pattern's instances
-    (`X_0`, `X_1`, ...) by prefix, not the literal dict — see
-    boolean_builder.py's _expand_dict_item for the matching expansion used
-    when the operation actually runs.
-    """
-
-    class FakeParts:
-        def list_parts(self):
-            return ["base", "groove_ring_0", "groove_ring_1", "final"]
-
-        def get(self, name):
-            return Part(name=name, geometry=MockBackend().create_box(1, 1, 1))
-
-    class FakeDoc(TiaCADDocument):   # real methods, fake fields
-        def __init__(self): pass
-        dependencies = None
-        export_config = {}
-        parts = FakeParts()
-        operations = {
-            "final": {
-                "type": "boolean",
-                "operation": "difference",
-                "base": "base",
-                "subtract": [{"pattern": "groove_ring"}],
-            }
-        }
-
-    assert _collect_visible_part_names(FakeDoc()) == ["final"]
-
-
-def test_collect_component_parts_expands_pattern_and_range_refs():
-    """Regression: `render --section` crashed (unhashable dict) on subtract:[{pattern: X}]."""
-
-    class FakeParts:
-        def list_parts(self):
-            return ["base", "slots_0", "slots_1", "slots_10", "hole_0", "hole_1", "final"]
-
-    class FakeDoc(TiaCADDocument):   # real methods, fake fields
-        def __init__(self): pass
-        dependencies = None
-        export_config = {}
-        parts = FakeParts()
-        export_config = {}
-        operations = {
-            "final": {
-                "type": "boolean",
-                "operation": "difference",
-                "base": "base",
-                "subtract": [{"pattern": "slots"}, {"range": "hole[0..0]"}],
-            }
-        }
-
-    additive, subtractive = _collect_component_parts(FakeDoc())
-    assert additive == ["base"]
-    assert subtractive == ["slots_0", "slots_1", "slots_10", "hole_0"]  # numeric order, range honored
 
 
 def test_maybe_start_xvfb_ignores_startup_errors(monkeypatch):
@@ -236,46 +148,6 @@ def test_depth_shaded_darkens_far_points_and_keeps_near_points_full_colour():
     assert tuple(near) == (255, 127, 0)
     assert far[0] == pytest.approx(255 * _DEPTH_SHADE_MIN, abs=1)
     assert "depth_rgb" not in box.point_data  # input mesh untouched
-
-
-def test_collect_visible_part_names_hides_component_internal_parts(tmp_path):
-    from tiacad_core.parser.tiacad_parser import TiaCADParser
-
-    (tmp_path / "comp.yaml").write_text(
-        'schema_version: "3.0"\n'
-        "parts:\n"
-        "  block: {primitive: box, size: [10, 10, 10], origin: corner}\n"
-        "  cutter: {primitive: box, size: [2, 2, 20], origin: corner}\n"
-        "operations:\n"
-        "  holed: {type: boolean, operation: difference, base: block, subtract: [cutter]}\n"
-    )
-    (tmp_path / "main.yaml").write_text(
-        "imports:\n  - {path: ./comp.yaml, as: c}\n"
-        "operations:\n"
-        "  moved: {type: transform, input: c.holed, transforms: [{translate: [20, 0, 0]}]}\n"
-        "  both: {type: boolean, operation: union, inputs: [c.holed, moved]}\n"
-    )
-    doc = TiaCADParser.parse_file(str(tmp_path / "main.yaml"))
-
-    assert _collect_visible_part_names(doc) == ["both"]
-
-
-def test_collect_visible_part_names_keeps_unreferenced_imported_part(tmp_path):
-    from tiacad_core.parser.tiacad_parser import TiaCADParser
-
-    (tmp_path / "comp.yaml").write_text(
-        'schema_version: "3.0"\n'
-        "parts:\n"
-        "  block: {primitive: box, size: [10, 10, 10], origin: corner}\n"
-    )
-    (tmp_path / "main.yaml").write_text(
-        "imports:\n  - {path: ./comp.yaml, as: c}\n"
-        "parts:\n"
-        "  base: {primitive: box, size: [5, 5, 5], origin: corner}\n"
-    )
-    doc = TiaCADParser.parse_file(str(tmp_path / "main.yaml"))
-
-    assert set(_collect_visible_part_names(doc)) == {"c.block", "base"}
 
 
 def test_a_cut_face_is_outlined_and_nothing_is_drawn_across_it():

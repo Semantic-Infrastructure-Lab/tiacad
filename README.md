@@ -38,12 +38,10 @@ export(mount, color="gray")
 
 ## Status
 
-- **The TiaCAD language** (`.tiacad` files) is the format going forward. It is used in production
-  for the numbered sticker trays and is the format for every new model.
-- **The older YAML format** still loads (the tool picks the format from the file's content) and is
-  in maintenance: no new features. Existing YAML models are being converted, after which the YAML
-  parser is removed. Plan: [ROADMAP.md](ROADMAP.md) and
-  [docs/architecture/LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md).
+- Models are written in the TiaCAD language (`.tiacad` files). It is used in production for the numbered sticker trays.
+- **The YAML format TiaCAD began with is gone.** `tiacad convert FILE.yaml -o FILE.tiacad` rewrites a YAML model; that command stays for
+  one release. To build YAML itself, or to compare a conversion with it
+  (`scripts/compare_models.py`), check out commit `15bf54e`, the last that reads both.
 - Open work is tracked in [TASKS.md](TASKS.md) (`tt list`); what changed is in
   [CHANGELOG.md](CHANGELOG.md); current limits are in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
@@ -79,7 +77,7 @@ explains one. Complete models: [examples/language/](examples/language/README.md)
 | `describe FILE -p NAME` | A piece in words: sides, holes, rounds, what each join step removed or added |
 | `render FILE` | An 8-view PNG for a visual check (`--section y=40` for a cutaway) |
 | `section FILE` | Where a part is solid at a plane or along a line (thin walls, floors) |
-| `convert FILE.yaml` | Rewrite a YAML model in the language |
+| `convert FILE.yaml` | Rewrite a model from the retired YAML format |
 | `watch FILE` | Rebuild on every save |
 | `validate-geometry`, `audit`, `debug`, `measure`, `info` | Printability checks, batch builds, debug bundles |
 
@@ -97,7 +95,6 @@ explains one. Complete models: [examples/language/](examples/language/README.md)
 | [docs/architecture/TIACAD_LANGUAGE_GOALS.md](docs/architecture/TIACAD_LANGUAGE_GOALS.md) | Who the language is for and how features are judged |
 | [docs/developer/MODEL_VALIDATION.md](docs/developer/MODEL_VALIDATION.md) | How to check a model is right, not only that it builds |
 | [docs/developer/PRINTERS.md](docs/developer/PRINTERS.md) | Printers, slicer settings and print results |
-| [docs/user/YAML_REFERENCE.md](docs/user/YAML_REFERENCE.md) | The older YAML format, for existing models |
 | [docs/DOCUMENTATION_MAP.md](docs/DOCUMENTATION_MAP.md) | Every document, by task |
 
 ## Layout
@@ -106,12 +103,11 @@ explains one. Complete models: [examples/language/](examples/language/README.md)
 tiacad                  CLI launcher
 tiacad_core/
   language/             the language: evaluator, describe, feature finding, YAML converter
-  parser/               the YAML format (removed after migration)
   cli/                  commands
   testing/              contracts, determinism, differential tests
   tests/                the test suite
 examples/               models (examples/README.md); start in examples/language/
-scripts/                tray batches, slicing, model comparison, migrations
+scripts/                tray batches, slicing, model comparison
 eval/                   a prepared, unrun evaluation against build123d
 docs/                   user, developer and architecture documentation
 ```

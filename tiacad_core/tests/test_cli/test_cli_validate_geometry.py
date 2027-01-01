@@ -6,40 +6,13 @@ import pytest
 
 from tiacad_core.cli import cmd_validate_geometry
 
-_SIMPLE_MODEL = """
-parts:
-  box:
-    primitive: box
-    size: [10, 10, 10]
-"""
+_SIMPLE_MODEL = "cube = box(width=10, depth=10, height=10)\nexport(cube)\n"
 
 # Two non-overlapping boxes unioned: a real disconnected-component case, the
 # exact scenario this command exists to catch (see cli/validate_geometry.py
 # module docstring: "union operations actually merge").
-_DISCONNECTED_MODEL = """
-parts:
-  box_a:
-    primitive: box
-    size: [10, 10, 10]
-  box_b:
-    primitive: box
-    size: [10, 10, 10]
-
-operations:
-  box_b_moved:
-    type: transform
-    input: box_b
-    transforms:
-      - translate: [100, 0, 0]
-  merged:
-    type: boolean
-    operation: union
-    base: box_a
-    add: [box_b_moved]
-
-export:
-  default_part: merged
-"""
+_DISCONNECTED_MODEL = ("box_a = box(width=10, depth=10, height=10)\nbox_b = move(box_a, toward=right, by=100)\n"
+                       "merged = box_a + box_b\nexport(merged)\n")
 
 
 def _args(input_path, part=None, verbose=False):
@@ -50,7 +23,7 @@ def test_validate_geometry_watertight_single_part_passes(tmp_path, capsys):
     model = tmp_path / "box.tiacad"
     model.write_text(_SIMPLE_MODEL)
 
-    exit_code = cmd_validate_geometry(_args(model, part="box"))
+    exit_code = cmd_validate_geometry(_args(model, part="cube"))
     assert exit_code == 0
     out = capsys.readouterr().out
     assert "Geometry is valid" in out
@@ -76,7 +49,7 @@ def test_validate_geometry_missing_file_fails(capsys):
 # --- advisory printability section (TCAD-VAL-15) ---
 
 def _print_args(input_path, **extra):
-    return SimpleNamespace(input=str(input_path), part="box", verbose=False, **extra)
+    return SimpleNamespace(input=str(input_path), part="cube", verbose=False, **extra)
 
 
 def test_validate_geometry_reports_printability_section(tmp_path, capsys):
@@ -122,14 +95,7 @@ def test_validate_geometry_rejects_malformed_bed(tmp_path, capsys):
 
 # --- --set parameter overrides (TCAD-UX-15) ---
 
-_PARAM_MODEL = """
-parameters:
-  t: 10
-parts:
-  box:
-    primitive: box
-    size: [40, 40, '${t}']
-"""
+_PARAM_MODEL = "t = 10\ncube = box(width=40, depth=40, height=t)\nexport(cube)\n"
 
 
 def test_validate_geometry_set_overrides_parameter(tmp_path, capsys):

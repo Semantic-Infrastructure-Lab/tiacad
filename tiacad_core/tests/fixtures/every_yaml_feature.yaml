@@ -1,5 +1,5 @@
-# One small piece for each thing the YAML engine builds, for tests/test_parser/test_every_yaml_feature.py, which holds each
-# piece's volume worked out by hand. It goes when the YAML engine goes. It is not an example: new models are .tiacad files.
+# One small piece for each thing a YAML model could build. tests/test_language/test_convert_every_feature.py rewrites it with
+# `tiacad convert` and holds each piece's size, worked out by hand. TiaCAD does not read YAML: new models are .tiacad files.
 schema_version: "3.0"
 
 metadata:

@@ -29,4 +29,4 @@ bores are plain. A piece is placed by a side, or by one of its marks.
 | [m3_standoff](hardware/m3_standoff.tiacad) | `standoff` | `foot`, `seat` | `height`, `outer_radius`, `bore_radius` |
 | [mounting_bracket](hardware/mounting_bracket.tiacad) | `bracket` | none | `width`, `base_depth`, `flange_height`, `thickness` |
 
-Renaming a piece, a mark or a size breaks the models that use it. YAML models import the same files as `tiacad://std/hardware/m3_screw`.
+Renaming a piece, a mark or a size breaks the models that use it.

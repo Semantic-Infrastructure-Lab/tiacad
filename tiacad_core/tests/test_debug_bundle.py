@@ -6,14 +6,12 @@ from pathlib import Path
 from tiacad_core.debug_bundle import (
     create_debug_bundle,
     default_debug_bundle_dir,
-    _summarize_part_node,
-    _summarize_operation_node,
 )
 
 
 def test_default_debug_bundle_dir_uses_input_stem(tmp_path):
-    input_file = tmp_path / "hanger.yaml"
-    input_file.write_text("parts: {}\n", encoding="utf-8")
+    input_file = tmp_path / "hanger.tiacad"
+    input_file.write_text("a = 1\n", encoding="utf-8")
 
     bundle_dir = default_debug_bundle_dir(input_file)
 
@@ -21,16 +19,9 @@ def test_default_debug_bundle_dir_uses_input_stem(tmp_path):
 
 
 def test_create_debug_bundle_writes_expected_artifacts(tmp_path, monkeypatch):
-    input_file = tmp_path / "box.yaml"
+    input_file = tmp_path / "box.tiacad"
     input_file.write_text(
-        """
-metadata:
-  name: Debug Box
-parts:
-  box:
-    primitive: box
-    size: [10, 30, 20]
-""",
+        "cube = box(width=10, depth=30, height=20)\nexport(cube)\n",
         encoding="utf-8",
     )
     bundle_dir = tmp_path / "bundle"
@@ -64,20 +55,20 @@ parts:
         assert (bundle_dir / filename).exists()
 
     resolved_model = json.loads((bundle_dir / 'resolved_model.json').read_text(encoding='utf-8'))
-    assert resolved_model['resolved']['default_part'] == 'box'
-    assert resolved_model['resolved']['visible_parts'] == ['box']
+    assert resolved_model['resolved']['default_part'] == 'cube'
+    assert resolved_model['resolved']['visible_parts'] == ['cube']
 
     build_trace = json.loads((bundle_dir / 'build_trace.json').read_text(encoding='utf-8'))
-    assert build_trace['default_part'] == 'box'
-    assert build_trace['nodes'][0]['name'] == 'box'
-    assert build_trace['nodes'][0]['node_type'] == 'part'
-    assert build_trace['nodes'][0]['summary_text'] == 'box (size=[10, 30, 20])'
+    assert build_trace['default_part'] == 'cube'
+    assert build_trace['nodes'][0]['name'] == 'cube'
+    assert build_trace['nodes'][0]['source'] == 'box(width=10, depth=30, height=20)'
+    assert build_trace['nodes'][0]['piece']['extents']['y'] == 30.0
 
     part_summaries = json.loads((bundle_dir / 'part_summaries.json').read_text(encoding='utf-8'))
-    assert 'box' in part_summaries
-    assert part_summaries['box']['extents']['x'] == 10.0
-    assert part_summaries['box']['extents']['y'] == 30.0
-    assert part_summaries['box']['extents']['z'] == 20.0
+    assert 'cube' in part_summaries
+    assert part_summaries['cube']['extents']['x'] == 10.0
+    assert part_summaries['cube']['extents']['y'] == 30.0
+    assert part_summaries['cube']['extents']['z'] == 20.0
 
     validation_report = json.loads((bundle_dir / 'validation_report.json').read_text(encoding='utf-8'))
     assert validation_report['passed'] is True
@@ -87,38 +78,10 @@ parts:
     assert trust_manifest['output'] == 'final_trust.png'
 
 
-def test_summarize_part_node_uses_nested_parameters():
-    spec = {'primitive': 'cylinder', 'parameters': {'radius': 5, 'length': 12}}
-    assert _summarize_part_node(spec) == 'cylinder (length=12, radius=5)'
-
-
-def test_summarize_part_node_falls_back_to_flat_spec():
-    spec = {'primitive': 'box', 'size': [10, 30, 20]}
-    assert _summarize_part_node(spec) == 'box (size=[10, 30, 20])'
-
-
-def test_summarize_part_node_with_no_scalar_params():
-    assert _summarize_part_node({'primitive': 'box', 'parameters': {}}) == 'box'
-
-
-def test_summarize_operation_node_formats_inputs_and_outputs():
-    text = _summarize_operation_node('boolean', ['base', 'lid'], ['assembly'])
-    assert text == 'boolean: base, lid -> assembly'
-
-
-def test_summarize_operation_node_handles_missing_type_and_io():
-    assert _summarize_operation_node(None, [], []) == 'operation: (none declared) -> (none)'
-
-
 def test_create_debug_bundle_records_trust_render_failure(tmp_path, monkeypatch):
-    input_file = tmp_path / "box.yaml"
+    input_file = tmp_path / "box.tiacad"
     input_file.write_text(
-        """
-parts:
-  box:
-    primitive: box
-    size: [5, 5, 5]
-""",
+        "cube = box(width=5, depth=5, height=5)\nexport(cube)\n",
         encoding="utf-8",
     )
     bundle_dir = tmp_path / "bundle"
@@ -137,30 +100,14 @@ parts:
 
 
 def test_create_debug_bundle_compare_report_detects_changes(tmp_path, monkeypatch):
-    previous_input = tmp_path / "previous.yaml"
-    current_input = tmp_path / "current.yaml"
+    previous_input = tmp_path / "previous.tiacad"
+    current_input = tmp_path / "current.tiacad"
     previous_input.write_text(
-        """
-parts:
-  box:
-    primitive: box
-    size: [10, 10, 10]
-""",
+        "cube = box(width=10, depth=10, height=10)\nexport(cube)\n",
         encoding="utf-8",
     )
     current_input.write_text(
-        """
-parts:
-  box:
-    primitive: box
-    size: [20, 10, 10]
-operations:
-  moved:
-    type: transform
-    input: box
-    transforms:
-      - translate: [5, 0, 0]
-""",
+        "cube = box(width=20, depth=10, height=10)\nmoved = move(cube, toward=right, by=5)\nexport(moved)\n",
         encoding="utf-8",
     )
 
@@ -182,8 +129,8 @@ operations:
     assert manifest['outputs']['compare_report'] == 'compare_report.json'
     compare_report = json.loads((current_bundle / 'compare_report.json').read_text(encoding='utf-8'))
     assert compare_report['summary']['changed_parts_total'] >= 1
-    assert compare_report['summary']['changed_operations_total'] == 0
-    assert compare_report['summary']['added_operations_total'] == 1
-    assert compare_report['default_part']['previous'] == 'box'
+    assert compare_report['summary']['changed_steps_total'] == 1
+    assert compare_report['summary']['added_steps_total'] == 1
+    assert compare_report['default_part']['previous'] == 'cube'
     assert compare_report['default_part']['current'] == 'moved'
-    assert any(item['name'] == 'box' for item in compare_report['changed_parts'])
+    assert any(item['name'] == 'cube' for item in compare_report['changed_parts'])

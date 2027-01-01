@@ -22,8 +22,7 @@ env -u PYTHONPATH .venv/bin/python -m pytest tiacad_core/tests/test_language -n 
 env -u PYTHONPATH .venv/bin/python -m pytest --lf                     # only what failed last time
 ```
 
-There are about 3,200 tests. On a 12-thread laptop the first command takes about three minutes and the second about half a
-minute. CI runs both on every push to `main`, on Python 3.11, 3.12 and 3.13. Only 3.12 has the pinned packages; the others get the
+There are about 1,650 tests. On a 12-thread laptop the first command takes about three minutes and the second a few seconds. CI runs both on every push to `main`, on Python 3.11, 3.12 and 3.13. Only 3.12 has the pinned packages; the others get the
 newest, so code that calls `manifold3d` has to work with 3.5 and 4. To try the newest one here:
 `.venv/bin/python -m pip install --no-deps --target /tmp/m4 manifold3d`, then run the tests with `PYTHONPATH=/tmp/m4`. `env -u PYTHONPATH` matters only if you have one set: another package can shadow
 a standard module.
@@ -46,8 +45,7 @@ Under `tiacad_core/tests/`:
 | `test_visual_regression.py` | A change in how a few basic shapes are drawn |
 | `test_scripts/`, `test_cli/`, `test_exporters/` | The commands, the printing scripts, the files written |
 | `test_validation/` | The warnings `verify` gives, and printability advice |
-| `test_parser/test_every_yaml_feature.py` | The YAML engine or `tiacad convert` building one of its features wrong; volumes worked out by hand |
-| The rest of `test_parser/`, `test_dag/`, most other files at the top level | The YAML engine; they go when it does |
+| `test_language/test_convert.py`, `test_convert_every_feature.py` | `tiacad convert` turning a YAML model into a different solid. What to compare with was recorded from the YAML engine before it was removed |
 
 Only two of these know what is *right* without being told: the second kernel and the rules that hold for any part. The golden
 files and pictures only say that something changed. If a picture was taken of a bug, the test defends the bug.
@@ -76,8 +74,7 @@ def test_a_blind_hole_stops_where_it_should(tmp_path):
 
 Work expected numbers out by hand and write them down. A number read off the build only proves that the build has not changed.
 
-`tiacad_core.testing` has helpers for tests in Python: `get_dimensions`, `get_volume`, `get_surface_area`, `measure_distance`,
-`get_normal_vector`, `parts_aligned`, and `check_pieces` for the second kernel.
+`tiacad_core.testing` has helpers for tests in Python: `get_dimensions`, `get_volume`, `get_surface_area`, and `check_pieces` for the second kernel.
 
 ## When the geometry is meant to change
 

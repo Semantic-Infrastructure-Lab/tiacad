@@ -9,12 +9,7 @@ from tiacad_core.cli import cmd_check
 
 EXAMPLES_DIR = Path(__file__).parent.parent.parent.parent / "examples"
 
-_SIMPLE_MODEL = """
-parts:
-  box:
-    primitive: box
-    size: [10, 10, 10]
-"""
+_SIMPLE_MODEL = "cube = box(width=10, depth=10, height=10)\nexport(cube)\n"
 
 
 def _args(input_path, verbose=False, contract=False):
@@ -32,7 +27,7 @@ def test_check_reports_dimensions_and_volume(simple_model, capsys):
     exit_code = cmd_check(_args(simple_model))
     assert exit_code == 0
     out = capsys.readouterr().out
-    assert "box" in out
+    assert "cube" in out
     assert "1,000" in out or "1000" in out  # 10*10*10 volume
 
 
@@ -50,17 +45,6 @@ def test_check_with_passing_contract_succeeds(capsys):
 
 def test_check_with_failing_contract_fails(tmp_path, capsys):
     model = tmp_path / "bad_contract.tiacad"
-    model.write_text("""
-parts:
-  block:
-    primitive: box
-    size: [10, 10, 10]
-export:
-  default_part: block
-expect:
-  final: block
-  volume: 9999
-  tol: { volume: 0.01 }
-""")
+    model.write_text("block = box(width=10, depth=10, height=10)\nexpect(block, volume=9999)\nexport(block)\n")
     exit_code = cmd_check(_args(model, contract=True))
     assert exit_code == 1

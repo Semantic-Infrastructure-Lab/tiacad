@@ -24,7 +24,7 @@ def create_parser():
     """Create the argument parser"""
     parser = argparse.ArgumentParser(
         prog='tiacad',
-        description='TiaCAD - parametric CAD as short, checkable text files (the TiaCAD language; YAML models still load)',
+        description='TiaCAD - parametric CAD as short, checkable text files',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -54,12 +54,10 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
 
     # Build command
     build_parser = subparsers.add_parser('build', help='Build a TiaCAD file to 3MF/STL/STEP (modern 3MF format recommended)')
-    build_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    build_parser.add_argument('input', help='Model file (.tiacad)')
     build_parser.add_argument('-o', '--output', help='Output file (default: same name with .3mf extension - use .stl or .step to override)')
     build_parser.add_argument('-p', '--part', help='Build this piece instead of what the model exports')
     build_parser.add_argument('-s', '--stats', action='store_true', help='Show build statistics')
-    build_parser.add_argument('--validate-schema', action='store_true', help='Enable JSON schema validation')
-    build_parser.add_argument('--show-deps', choices=['text', 'dot', 'both'], help='Show dependency graph (text summary or Graphviz DOT)')
     build_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback')
     build_parser.add_argument('--set', action='append', metavar='NAME=VALUE', help="Override a top-level parameter, e.g. --set gap=0.4 (repeatable; derived ${...} parameters recompute; unknown names are rejected)")
     build_parser.set_defaults(func=cmd_build)
@@ -71,7 +69,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
 
     # Info command
     info_parser = subparsers.add_parser('info', help='Show information about a TiaCAD file')
-    info_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    info_parser.add_argument('input', help='Model file (.tiacad)')
     info_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output')
     info_parser.set_defaults(func=cmd_info)
 
@@ -80,7 +78,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         'validate-geometry',
         help='Validate geometry is printable (checks for disconnected parts, watertightness)'
     )
-    validate_geom_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    validate_geom_parser.add_argument('input', help='Model file (.tiacad)')
     validate_geom_parser.add_argument('-p', '--part', help='Part to validate (default: every export)')
     validate_geom_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with component details')
     validate_geom_parser.add_argument('--bed', metavar='XxYxZ', help='Printer build volume in mm, e.g. 250x210x200: report whether the part fits (as modeled, or rotated)')
@@ -94,7 +92,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         'check',
         help='Build a file and report dimensions + volume for every part (no output file)'
     )
-    check_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    check_parser.add_argument('input', help='Model file (.tiacad)')
     check_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
     check_parser.add_argument(
         '--contract', action='store_true',
@@ -106,10 +104,10 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
     # Measure command
     measure_parser = subparsers.add_parser(
         'measure',
-        help='Measure the distance between two pieces, sides or marks (for YAML references, also angle and alignment)'
+        help='Measure the distance between two pieces, sides or marks'
     )
-    measure_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
-    measure_parser.add_argument('ref1', help="A piece, side or point, e.g. plate, plate.top, bolt.start (YAML: 'base.face_top')")
+    measure_parser.add_argument('input', help='Model file (.tiacad)')
+    measure_parser.add_argument('ref1', help="A piece, side or point, e.g. plate, plate.top, bolt.start")
     measure_parser.add_argument('ref2', help="What to measure to, e.g. lid.bottom")
     measure_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
     measure_parser.add_argument('--json', action='store_true', help='Print machine-readable result JSON to stdout')
@@ -117,7 +115,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
 
     # Convert command
     convert_parser = subparsers.add_parser(
-        'convert', help='Rewrite a YAML model in the TiaCAD language (prints it, or writes it with -o)')
+        'convert', help='Rewrite a YAML model, which TiaCAD no longer reads, in the TiaCAD language (prints it, or writes it with -o)')
     convert_parser.add_argument('input', help='Input YAML model')
     convert_parser.add_argument('-o', '--output', help='Write the language file here')
     convert_parser.add_argument('--force', action='store_true', help='Overwrite an existing output file')
@@ -141,7 +139,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         'verify',
         help="Build models and check every expect() in them; exit status 0 when all pass"
     )
-    verify_parser.add_argument('files', nargs='+', metavar='FILE', help='Model file(s) (.tiacad or .yaml)')
+    verify_parser.add_argument('files', nargs='+', metavar='FILE', help='Model file(s) (.tiacad)')
     verify_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback on error')
     verify_parser.add_argument('--json', action='store_true', help='Also print the result as JSON (a list when several files are given)')
     verify_parser.add_argument('--set', action='append', metavar='NAME=VALUE', help="Override a top-level parameter, e.g. --set gap=0.4 (repeatable; derived ${...} parameters recompute; unknown names are rejected)" + " - note: the file's expect: contract is written for the default values and may legitimately fail on a variant")
@@ -165,7 +163,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         'watch',
         help='Rebuild and re-check a file on every save'
     )
-    watch_parser.add_argument('input', help='Model file to watch (.tiacad or .yaml)')
+    watch_parser.add_argument('input', help='Model file to watch (.tiacad)')
     watch_parser.add_argument(
         '--export', '-e', metavar='PATH',
         help='Auto-export final part to STL/3MF/STEP on each successful rebuild'
@@ -177,12 +175,11 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         'render',
         help='Write the trust-check PNG for a file (8-view: iso/x-ray/orthographic) without a full debug bundle'
     )
-    render_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    render_parser.add_argument('input', help='Model file (.tiacad)')
     render_parser.add_argument('-p', '--part', action='append', metavar='NAME', help='Draw this part instead of what the model exports (repeatable, e.g. a housing and the piece that goes in it)')
     render_parser.add_argument('-o', '--output', help='Output PNG path (default: INPUT stem + _trust.png, written next to the input file; use -o to send it elsewhere)')
     render_parser.add_argument('--section', metavar='AXIS=VALUE', help='Render a capped cutaway at this plane instead of the 8-view overview, e.g. y=79.5 (mm); default output INPUT stem + _section.png')
     render_parser.add_argument('--no-markers', action='store_true', help='Hide validation-issue markers (the orange/blue crosshairs) on the overview render')
-    render_parser.add_argument('--validate-schema', action='store_true', help='Enable JSON schema validation')
     render_parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output with traceback')
     render_parser.add_argument('--set', action='append', metavar='NAME=VALUE', help="Override a top-level parameter, e.g. --set gap=0.4 (repeatable; derived ${...} parameters recompute; unknown names are rejected)")
     render_parser.set_defaults(func=cmd_render)
@@ -192,7 +189,7 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         'section',
         help='Report where a part is solid (thin walls, floors, skins) at a plane or along a line'
     )
-    section_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    section_parser.add_argument('input', help='Model file (.tiacad)')
     section_parser.add_argument('-p', '--part', help='Part to probe (default: the first export)')
     section_parser.add_argument('--plane', metavar='AXIS=VALUE', help='Scan the plane AXIS=VALUE (mm) along both in-plane axes and group solid thicknesses, e.g. y=79.5')
     section_parser.add_argument('--line', metavar='AXIS@A=V,B=V', help='List solid intervals along one line, e.g. x@y=79.5,z=25.4')
@@ -207,13 +204,12 @@ For more information: https://github.com/Semantic-Infrastructure-Lab/tiacad
         'debug',
         help='Build an AI/debug bundle with resolved model, summaries, validation, and trust render'
     )
-    debug_parser.add_argument('input', help='Model file (.tiacad or .yaml)')
+    debug_parser.add_argument('input', help='Model file (.tiacad)')
     debug_parser.add_argument(
         '--bundle', '-b',
         help='Output directory for bundle artifacts (default: INPUT stem + .tiacad-debug)'
     )
     debug_parser.add_argument('--json', action='store_true', help='Print manifest JSON to stdout')
-    debug_parser.add_argument('--validate-schema', action='store_true', help='Enable JSON schema validation')
     debug_parser.add_argument(
         '--no-trust-render',
         action='store_true',

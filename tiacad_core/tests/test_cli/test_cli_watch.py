@@ -1,11 +1,8 @@
 """Tests for `tiacad watch` (cmd_watch) — TCAD-VAL-9.
 
-cmd_watch's core loop (FileWatcher.start()) blocks on a filesystem observer
-until Ctrl+C — not something to run for real in a unit test (test_dag/
-test_watcher.py already covers FileWatcher/IncrementalBuilder directly).
-Instead this mocks FileWatcher to verify cmd_watch's own CLI-level
-responsibilities: argument validation, wiring FileWatcher up correctly, and
-handling KeyboardInterrupt cleanly.
+cmd_watch's loop (FileWatcher.start()) waits for file events until Ctrl+C, so here FileWatcher is mocked to check what
+cmd_watch itself does: its arguments, how it sets FileWatcher up, and Ctrl+C. TestFileWatcher and
+test_cli_language_models.py run the real one.
 """
 
 from pathlib import Path
@@ -17,12 +14,7 @@ import pytest
 from tiacad_core.cli import cmd_watch
 from tiacad_core.cli.watch import _resolve_watch_export_path
 
-_SIMPLE_MODEL = """
-parts:
-  box:
-    primitive: box
-    size: [10, 10, 10]
-"""
+_SIMPLE_MODEL = "cube = box(width=10, depth=10, height=10)\nexport(cube)\n"
 
 
 def _args(input_path, export=None):
@@ -89,3 +81,26 @@ class TestCmdWatch:
 
             assert exit_code == 0
             assert "Stopped" in capsys.readouterr().out
+
+
+class TestFileWatcher:
+    def watcher(self, model, **kw):
+        from tiacad_core.watcher import FileWatcher
+        results = []
+        return FileWatcher(model, on_rebuild=results.append, **kw), results
+
+    def test_a_rebuild_exports_and_runs_the_checks(self, simple_model, tmp_path):
+        watcher, results = self.watcher(simple_model, export_path=tmp_path / "out.stl")
+        watcher._rebuild(is_initial=True)
+        simple_model.write_text("cube = box(width=10, depth=10, height=10)\nexpect(cube, volume=5)\nexport(cube)\n")
+        watcher._rebuild()
+        assert (tmp_path / "out.stl").stat().st_size > 0
+        assert [r.ok for r in results] == [True, False] and results[0].parts == 1 and "volume" in results[1].error
+
+    def test_the_files_a_model_uses_are_watched_too(self, tmp_path):
+        (tmp_path / "pin.tiacad").write_text("pin = cylinder(d=3, length=10)\n")
+        (tmp_path / "pair.tiacad").write_text('use_pin = use("pin.tiacad")\npair = use_pin.pin\n')
+        main = tmp_path / "main.tiacad"
+        main.write_text('a = use("pair.tiacad").pair\nexport(a)\n')
+        watcher, _ = self.watcher(main)
+        assert {p.name for p in watcher._resolve_watch_paths()} == {"main.tiacad", "pair.tiacad", "pin.tiacad"}

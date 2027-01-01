@@ -5,7 +5,7 @@ Where the metamorphic suite (test_metamorphic.py) checks relationships over a
 few hand-picked shapes, this suite checks the Tier-0/1 *analytic* oracles over
 hundreds of machine-generated parameter values — the infinity of sizes a
 hand-written test never reaches. Each primitive is built through the real
-user-facing path (ParameterResolver -> PartsBuilder -> CadQueryBackend) and its
+user-facing path, a model file, and its
 volume, bounding box, and (where the formula is clean) surface area are checked
 against the closed-form analytic value. Transform-conservation and boolean
 inclusion-exclusion are then asserted over generated inputs too.
@@ -25,12 +25,12 @@ Author: TIA
 """
 
 import math
+import tempfile
+from pathlib import Path
 
-import pytest
 from hypothesis import given, settings, strategies as st
 
-from tiacad_core.parser.parts_builder import PartsBuilder
-from tiacad_core.parser.parameter_resolver import ParameterResolver
+from tiacad_core.loader import load_model
 from tiacad_core.part import Part
 from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.testing.dimensions import get_volume, get_surface_area
@@ -50,15 +50,16 @@ COMPOUND_SETTINGS = settings(max_examples=15, deadline=None, derandomize=True)
 # Build helpers — the real path a user's .tiacad file takes.
 # ---------------------------------------------------------------------------
 def _build(name, primitive, **params):
-    resolver = ParameterResolver({})
-    builder = PartsBuilder(resolver, backend=CadQueryBackend())
-    if primitive == "box":
-        # tests below keep the width/depth/height vocabulary of their strategies;
-        # width -> x, depth -> y, height -> z
-        spec = {name: {"primitive": "box", "size": [params["width"], params["depth"], params["height"]]}}
-    else:
-        spec = {name: {"primitive": primitive, "parameters": params}}
-    return builder.build_parts(spec).get(name)
+    """One primitive, written in the language, loaded and measured like any model."""
+    call = {"box": "box(width={width!r}, depth={depth!r}, height={height!r})", "cylinder": "cylinder(r={radius!r}, length={length!r})",
+            "sphere": "sphere(r={radius!r})", "cone": "cone(d1={d1!r}, d2={d2!r}, length={length!r})",
+            "torus": "torus(major={major_radius!r}, minor={minor_radius!r})"}[primitive]
+    if primitive == "cone":
+        params.update(d1=2 * params["radius1"], d2=2 * params["radius2"])
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "m.tiacad"
+        path.write_text(f"{name} = {call.format(**params)}\nexport({name})\n")
+        return load_model(path).parts.get(name)
 
 
 def _part(geometry):
@@ -92,7 +93,7 @@ class TestBoxProperties:
     @given(w=dim, h=dim, d=dim)
     @PRIMITIVE_SETTINGS
     def test_box_volume(self, w, h, d):
-        part = _build("box", "box", width=w, height=h, depth=d)
+        part = _build("b", "box", width=w, height=h, depth=d)
         _assert_close(get_volume(part), w * h * d, what="box volume")
 
     @given(w=dim, h=dim, d=dim)
@@ -101,7 +102,7 @@ class TestBoxProperties:
         # create_box maps width->X, depth->Y, height->Z. This is exactly the
         # mapping that produced a real disconnected-components bug when it was
         # misunderstood (see VALIDATION_STRENGTHENING 4.1); pin it hard.
-        x, y, z = _extents(_build("box", "box", width=w, height=h, depth=d))
+        x, y, z = _extents(_build("b", "box", width=w, height=h, depth=d))
         _assert_close(x, w, what="box x-extent (width)")
         _assert_close(y, d, what="box y-extent (depth)")
         _assert_close(z, h, what="box z-extent (height)")
@@ -109,7 +110,7 @@ class TestBoxProperties:
     @given(w=dim, h=dim, d=dim)
     @PRIMITIVE_SETTINGS
     def test_box_surface_area(self, w, h, d):
-        part = _build("box", "box", width=w, height=h, depth=d)
+        part = _build("b", "box", width=w, height=h, depth=d)
         expected = 2 * (w * h + w * d + h * d)
         _assert_close(get_surface_area(part), expected, what="box area")
 
@@ -167,10 +168,10 @@ class TestConeProperties:
         expected = (1 / 3) * math.pi * r1**2 * h
         _assert_close(get_volume(part), expected, what="true-cone volume")
 
-    # frac floors at 0.02 so the top radius stays well above the kernel's
+    # frac stops short of 1, where cone() says to write a cylinder, and floors at 0.02 so the top radius stays well above the kernel's
     # ~1e-7 confusion tolerance — a sub-tolerance top circle isn't a cone the
     # loft can build, it's a degenerate input no real model would ask for.
-    @given(r1=radius, h=dim, frac=st.floats(min_value=0.02, max_value=1.0))
+    @given(r1=radius, h=dim, frac=st.floats(min_value=0.02, max_value=0.98))
     @PRIMITIVE_SETTINGS
     def test_frustum_volume(self, r1, h, frac):
         r2 = r1 * frac
@@ -178,7 +179,7 @@ class TestConeProperties:
         expected = (1 / 3) * math.pi * h * (r1**2 + r1 * r2 + r2**2)
         _assert_close(get_volume(part), expected, what="frustum volume")
 
-    @given(r1=radius, h=dim, frac=st.floats(min_value=0.02, max_value=1.0))
+    @given(r1=radius, h=dim, frac=st.floats(min_value=0.02, max_value=0.98))
     @PRIMITIVE_SETTINGS
     def test_cone_bbox(self, r1, h, frac):
         # Base radius r1 is the widest; top is smaller (frac <= 1), so the

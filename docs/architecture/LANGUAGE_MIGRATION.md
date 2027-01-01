@@ -12,6 +12,10 @@ beth_weight: 2.0
 
 # Migrating the YAML models to the TiaCAD language (phase 5)
 
+**Finished 2027-01-01, and the YAML engine is removed (phase 6).** This page is the record. Nothing here is left to do but delete `tiacad convert`
+one release later. A conversion can no longer be compared with its YAML here: commit `15bf54e` is the last that builds both, with
+`scripts/compare_models.py`.
+
 Phase 5 of [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20.2: convert every YAML model,
 then (phase 6) delete the YAML parser. Scott gave the go on 2026-12-08, after phase 3 put the sticker
 tray into production ([sticker_tray_numbered.tiacad](../../examples/sticker_drawer/sticker_tray_numbered.tiacad)).
@@ -154,7 +158,7 @@ as they are, and `error_demo` and `dag_test_cycle` are broken on purpose and go 
 checks worked out by hand. `curved_vase` was a solid block and is designed again as `examples/language/bud_vase.tiacad`. The other YAML
 models at the top of `examples/` are deleted (Scott): each was a copy or near-copy of a language model, a demo with no part in it, or wrong
 (`chamfered_bracket`: two holes stopped inside the plate and two missed it; `simple_guitar_hanger`: the plate lay flat). **Phase 5 is
-done:** no YAML model is left but the ones broken on purpose. The engine and the converter are now tested on
+done:** no YAML model is left but the ones broken on purpose. The converter is tested on
 [every_yaml_feature.yaml](../../tiacad_core/tests/fixtures/every_yaml_feature.yaml), one piece for each thing YAML builds.
 
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
@@ -175,18 +179,6 @@ three axes (some of the 92) has no short form today: `move()` takes one side wor
 Recommendation: build the converter with folding plus option 1, count what is left after folding,
 and decide on option 2 with that number. A word added before a real count fails the feature test
 in [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
-
-## Code that reads YAML directly
-
-These glob `*.yaml` or call the parser instead of `load_model` and move as files convert:
-`scripts/generate_golden_steps.py`,
-`scripts/validate_examples.py`, `tiacad_core/visual/trust_renderer.py`,
-and the test gates `test_assembly_contracts`,
-`test_geometry_validation`, `test_golden_step`, `test_negative_contracts`,
-`test_negative_trust_scenarios`, `test_visual_regression`, `test_parser/test_known_keys`,
-`test_parser/test_schema_validation` (the last two retire with the parser). Golden hashes and STEP
-goldens are rekeyed to the new paths, not regenerated, unless TCAD-37 changes the geometry.
-
 
 ## Order
 

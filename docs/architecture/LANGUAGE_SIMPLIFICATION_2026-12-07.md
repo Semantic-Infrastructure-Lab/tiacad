@@ -13,7 +13,7 @@ beth_topics:
 # TiaCAD language review: problems and simplification ideas
 
 Written 2026-12-07 (session immortal-gargoyle-1207). Proposals only; nothing here is built.
-Evidence comes from three sources: [YAML_REFERENCE.md](../user/YAML_REFERENCE.md) read in full, the
+Evidence comes from three sources: [YAML_REFERENCE.md](../archive/YAML_REFERENCE.md) read in full, the
 key tables in `tiacad_core/parser/known_keys.py` (what the builders actually accept), and a scan of
 all 104 parseable `examples/**/*.yaml` files. The worked case is
 `examples/sticker_drawer/sticker_tray_rim.yaml` (207 lines). This builds on

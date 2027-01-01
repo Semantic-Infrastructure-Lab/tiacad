@@ -54,14 +54,9 @@ one (TCAD-53).
   the solid is sound. Slicers repair it. To avoid it, fillet the vertical edges and then the top ones instead of `edges=all`.
 - `watch` rebuilds the whole language model on each save (TCAD-51).
 
-## The older YAML format
+## YAML models
 
-In maintenance, and removed once its models are converted ([ROADMAP.md](ROADMAP.md)). Nothing here will be extended.
-
-- `constraints:` supports flush, offset, coaxial and tangent. A part held by three faces, or by two that are not opposite, is an error.
-- Imported components stay at their own origin until a `transform` or constraint moves them.
-- `parts:` is required even in a model made only of sketches; name the placeholder with a leading `_`.
-- `polygon` and `text` primitives ignore a list-form `origin:`.
+TiaCAD no longer reads them. `tiacad convert` rewrites most; it names what it cannot (`hull`, text that is not centred, `constraints:`).
 
 Code comments that cite "KNOWN_LIMITATIONS.md #1" to "#24" mean the numbered entries this page used to hold: mostly fixed
 YAML bugs, with their causes. They keep their numbers in [YAML_ENGINE_ISSUES.md](docs/archive/YAML_ENGINE_ISSUES.md).

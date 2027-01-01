@@ -1,11 +1,11 @@
-"""`tiacad validate` — validate TiaCAD YAML files without building geometry."""
+"""`tiacad validate` — check that models load, without exporting."""
 
 from ._common import _print_file_errors, _resolve_file_list
 from .output import Colors, print_error, print_header, print_success
 
 
 def cmd_validate(args):
-    """Validate TiaCAD YAML files without building geometry"""
+    """Check that models load, without exporting"""
     from ..loader import validate_model
     files = _resolve_file_list(args.files)
     if not files:

@@ -19,14 +19,6 @@ Orthographic panels show bounding-box dimensions so you can immediately verify
 X-Ray panel renders geometry transparent so internal features, standoffs, and
 boolean cuts are visible through the shell.
 
-Composite decomposition: when the final part is a union of several components
-(a printable assembly fused into one solid), the renderer walks the operation
-DAG and draws each additive component in its own color, with subtracted parts
-shown as translucent-red voids in the X-Ray panel. Otherwise a flat single-color
-solid would hide whether the parts are actually connected or correctly placed.
-Metadata colors are ignored for these components — assembly parts often share one
-color, which would defeat the decomposition.
-
 Usage:
     from tiacad_core.visual.trust_renderer import render_trust
 
@@ -204,25 +196,8 @@ def _maybe_start_xvfb() -> None:
 
 
 def _collect_visible_part_names(doc) -> list[str]:
-    """Return visible part names for trust rendering: what a language model exports, else what no other part uses.
-
-    An export can itself be used, by a probe or a mirrored copy, so "unused" alone would hide the real part."""
-    exports = (getattr(doc, "export_config", None) or {}).get("exports")
-    if exports:
-        return list(exports)
-    part_names = doc.parts.list_parts()
-    consumed = doc.consumed_part_names()
-
-    def hidden(name: str) -> bool:
-        # component_internal: consumed by an imported component's own operations
-        # (its shells, cutters, helpers); the component's finished part stays visible.
-        part = doc.parts.get(name)
-        return name.startswith("_") or bool((part.metadata or {}).get("component_internal"))
-
-    visible_names = [name for name in part_names if not hidden(name) and name not in consumed]
-    if not visible_names:
-        visible_names = [name for name in part_names if not hidden(name)]
-    return visible_names
+    """What the model exports. Not "what nothing else uses": an export can itself be used, by a probe or a mirrored copy."""
+    return list(doc.export_config.get("exports", []))
 
 
 def _collect_parts_data(doc, names: Optional[List[str]] = None) -> list[tuple[str, pv.PolyData, tuple]]:
@@ -243,105 +218,6 @@ def _collect_parts_data(doc, names: Optional[List[str]] = None) -> list[tuple[st
         logger.debug("Trust render part '%s': %s points color=%s", name, mesh.n_points, color)
 
     return parts_data
-
-
-def _collect_component_parts(doc) -> tuple[list, list]:
-    """
-    Walk the final part's operation DAG and split its source leaves into
-    additive (union ingredients) and subtractive (difference cutouts).
-
-    Each returned name is a part in the registry at its final position. Unions
-    are flattened to their leaves; a difference sends its base down the current
-    sign and its subtracted inputs down the flipped sign. Transforms, patterns,
-    finishing ops, intersections, and primitives are opaque leaves — their
-    registry geometry is what we draw.
-    """
-    from ..parser.operation_inputs import expand_input_item
-    operations = doc.operations or {}
-    part_names = list(doc.parts.list_parts())
-
-    def expand(entries) -> list:
-        return [n for e in entries for n in expand_input_item(e, part_names)]
-
-    try:
-        root = doc.default_part_name()
-    except Exception:
-        return [], []
-
-    additive: list = []
-    subtractive: list = []
-    visited: set = set()
-
-    def walk(name: str, is_additive: bool) -> None:
-        if name in visited:
-            return
-        visited.add(name)
-        op = operations.get(name)
-        if op is None:
-            (additive if is_additive else subtractive).append(name)
-            return
-        if op.get("type") == "boolean":
-            operation = op.get("operation")
-            if operation == "union":
-                for inp in expand(op.get("inputs", [])):
-                    walk(inp, is_additive)
-                return
-            if operation == "difference":
-                base = op.get("base")
-                if base:
-                    walk(base, is_additive)
-                for sub in expand(op.get("subtract", [])):
-                    walk(sub, not is_additive)
-                return
-        # transform / pattern / finishing / intersection / unknown → opaque leaf
-        (additive if is_additive else subtractive).append(name)
-
-    walk(root, True)
-    return additive, subtractive
-
-
-def _build_component_data(doc, names: list, palette_offset: int = 0):
-    """Build (name, mesh, color) tuples for named parts using distinct palette
-    colors. Metadata colors are deliberately ignored — assembly parts frequently
-    share one color, which would defeat the whole point of decomposition."""
-    data = []
-    for i, name in enumerate(names):
-        if name not in doc.parts:
-            continue
-        part = doc.parts.get(name)
-        if part is None or part.geometry is None:
-            continue
-        mesh = _part_to_pyvista(part)
-        if mesh is None:
-            continue
-        color = _hex_to_rgb_float(PART_PALETTE[(palette_offset + i) % len(PART_PALETTE)])
-        data.append((name, mesh, color))
-    return data
-
-
-def _collect_render_data(doc, names: Optional[List[str]] = None) -> tuple[list, list]:
-    """
-    Return (solids, voids) render tuples.
-
-    When the final part is a single composite — a union/difference tree with more
-    than one additive component — decompose it: each additive component gets a
-    distinct color and each subtracted component becomes a translucent-red void
-    (shown in the X-Ray panel), so part identity AND cutouts stay visible instead
-    of collapsing into one flat-colored solid. Otherwise fall back to plain
-    visible-part rendering (already-separate multi-part scenes, single primitives).
-    `names` draws just those parts, whole.
-    """
-    if names:
-        return _collect_parts_data(doc, names), []
-    visible = _collect_visible_part_names(doc)
-    if len(visible) == 1 and visible[0] in (doc.operations or {}):
-        additive, subtractive = _collect_component_parts(doc)
-        if len(additive) > 1:
-            solids = _build_component_data(doc, additive)
-            if len(solids) > 1:
-                voids = _build_component_data(doc, subtractive)
-                return solids, voids
-    return _collect_parts_data(doc), []
 
 
 def _compute_scene_metrics(parts_data, parameters: dict) -> SceneMetrics:
@@ -374,7 +250,6 @@ def _create_plotter(width: int, height: int) -> pv.Plotter:
     return plotter
 
 
-_VOID_COLOR = (0.85, 0.15, 0.15)  # translucent red for subtracted (cutout) parts
 
 
 # Darkest fraction of a part's colour applied to the farthest surface in an
@@ -398,13 +273,8 @@ def _depth_shaded(mesh: pv.PolyData, color, view_dir) -> pv.PolyData:
     return shaded
 
 
-def _add_view_meshes(plotter: pv.Plotter, parts_data, voids_data, mode: str, view_dir=None) -> None:
-    """Add all part meshes to the current subplot using the requested mode.
-
-    Subtracted parts (voids) are drawn only in the X-Ray panel: they sit inside
-    the solid components, so opaque panels would occlude them anyway — X-Ray is
-    exactly where a cutout should read.
-    """
+def _add_view_meshes(plotter: pv.Plotter, parts_data, mode: str, view_dir=None) -> None:
+    """Add all part meshes to the current subplot using the requested mode."""
     for _name, mesh, color in parts_data:
         if mode == "xray":
             plotter.add_mesh(
@@ -443,19 +313,6 @@ def _add_view_meshes(plotter: pv.Plotter, parts_data, voids_data, mode: str, vie
                 diffuse=0.85,
             )
             _add_feature_edges(plotter, mesh, color=(0, 0, 0), line_width=1.5)
-
-    if mode == "xray":
-        for _name, mesh, _color in voids_data:
-            plotter.add_mesh(
-                mesh,
-                color=_VOID_COLOR,
-                opacity=0.35,
-                show_edges=False,
-                smooth_shading=False,
-                ambient=0.5,
-                diffuse=0.5,
-            )
-            _add_feature_edges(plotter, mesh, color=(0.5, 0.0, 0.0), line_width=1.2)
 
 
 def _maybe_add_view_labels(plotter: pv.Plotter, parts_data, mode: str) -> None:
@@ -505,13 +362,13 @@ def _set_view_camera(plotter: pv.Plotter, pos_dir, view_up, parallel: bool, metr
     plotter.reset_camera_clipping_range()
 
 
-def _render_view(plotter: pv.Plotter, idx: int, parts_data, voids_data, metrics: SceneMetrics) -> None:
+def _render_view(plotter: pv.Plotter, idx: int, parts_data, metrics: SceneMetrics) -> None:
     """Render one configured trust-render view into the plotter grid."""
     view_label, pos_dir, view_up, parallel, mode = VIEWS[idx]
     row, col = divmod(idx, GRID_COLS)
     plotter.subplot(row, col)
 
-    _add_view_meshes(plotter, parts_data, voids_data, mode, view_dir=pos_dir)
+    _add_view_meshes(plotter, parts_data, mode, view_dir=pos_dir)
     _add_axes_widget(plotter)
     _maybe_add_view_labels(plotter, parts_data, mode)
     _maybe_add_dimension_overlay(plotter, view_label, mode, metrics)
@@ -619,10 +476,6 @@ def render_trust(
       Row 0: Iso front (shaded+edges) | Iso rear (shaded+edges) | X-Ray | Top (XY)
       Row 1: Front (XZ) +dims | Rear (XZ) +dims | Side (YZ) +dims | Bottom (XY)
 
-    A composite final part (multiple components fused by union) is decomposed so
-    each component renders in a distinct color, with subtracted parts shown as
-    translucent-red voids in the X-Ray panel. See `_collect_render_data`.
-
     Args:
         doc: Parsed TiaCADDocument
         output_path: Where to write the PNG
@@ -639,7 +492,7 @@ def render_trust(
         Absolute path to the written PNG
     """
     _maybe_start_xvfb()
-    parts_data, voids_data = _collect_render_data(doc, names)
+    parts_data = _collect_parts_data(doc, names)
 
     if not parts_data:
         raise ValueError("No renderable geometry found in document")
@@ -648,12 +501,12 @@ def render_trust(
     description = ((doc.metadata or {}).get("description") or "").strip()
     plotter = _create_plotter(width, height)
     for idx in range(len(VIEWS)):
-        _render_view(plotter, idx, parts_data, voids_data, metrics)
+        _render_view(plotter, idx, parts_data, metrics)
     screenshot = plotter.screenshot(return_img=True)
     render_img = Image.fromarray(screenshot)
     _annotate_issues(render_img, plotter, issues, width, height)
     plotter.close()
-    final_img = _add_legend(render_img, parts_data, voids_data, title, description, width, height)
+    final_img = _add_legend(render_img, parts_data, title, description, width, height)
 
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -745,29 +598,9 @@ def _draw_description_legend(
     return y
 
 
-def _draw_voids_legend(draw: ImageDraw.ImageDraw, x0: int, y: int, voids_data: list,
-                       swatch: int, gap: int, legend_width: int) -> int:
-    """Draw the cutouts (subtracted parts) legend block and return next y."""
-    if not voids_data:
-        return y
-    y += 10
-    y = _draw_legend_separator(draw, x0, y, legend_width)
-    draw.text((x0, y), "Cutouts (X-Ray)", fill=(80, 80, 80))
-    y += 18
-    r, g, b = (int(c * 255) for c in _VOID_COLOR)
-    max_label = 22
-    for name, _mesh, _color in voids_data:
-        draw.rectangle([x0, y, x0 + swatch, y + swatch], fill=(r, g, b), outline=(0, 0, 0))
-        label = name if len(name) <= max_label else name[:max_label - 1] + "…"
-        draw.text((x0 + swatch + gap, y + 1), label, fill=(30, 30, 30))
-        y += swatch + gap
-    return y
-
-
 def _add_legend(
     render_img: Image.Image,
     parts_data: list,
-    voids_data: list,
     title: Optional[str],
     description: str,
     width: int,
@@ -784,7 +617,6 @@ def _add_legend(
 
     y = _draw_legend_title(draw, x0, y, title, legend_width)
     y, swatch, gap = _draw_parts_legend(draw, x0, y, parts_data)
-    y = _draw_voids_legend(draw, x0, y, voids_data, swatch, gap, legend_width)
     y = _draw_axes_legend(draw, x0, y, swatch, gap, legend_width)
     _draw_description_legend(draw, x0, y, description, legend_width, height)
 
@@ -879,7 +711,7 @@ def render_section(
         Absolute path to the written PNG
     """
     _maybe_start_xvfb()
-    parts_data, voids_data = _collect_render_data(doc, names)
+    parts_data = _collect_parts_data(doc, names)
     if not parts_data:
         raise ValueError("No renderable geometry found in document")
 

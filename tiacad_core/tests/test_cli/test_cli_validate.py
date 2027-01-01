@@ -6,18 +6,9 @@ import pytest
 
 from tiacad_core.cli import cmd_validate
 
-_VALID_MODEL = """
-parts:
-  box:
-    primitive: box
-    size: [10, 10, 10]
-"""
+_VALID_MODEL = "cube = box(width=10, depth=10, height=10)\nexport(cube)\n"
 
-_INVALID_MODEL = """
-parts:
-  box:
-    primitive: not_a_real_primitive
-"""
+_INVALID_MODEL = "cube = boxx(width=10)\n"
 
 
 def _args(files):

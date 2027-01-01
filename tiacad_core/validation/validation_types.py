@@ -25,13 +25,13 @@ class ValidationIssue:
     message: str
     part_name: Optional[str] = None
     suggestion: Optional[str] = None
-    location: Optional[Dict] = None  # For future YAML line number tracking
+    location: Optional[Dict] = None
     world_position: Optional[Tuple[float, float, float]] = None  # 3D (x, y, z) mm, for trust-render annotation
 
     def __str__(self) -> str:
         parts = [f"[{self.severity.value}]", f"({self.category})"]
 
-        # Add location if available (YAML line:column)
+        # Add location if available
         if self.location and 'line' in self.location:
             line = self.location['line']
             col = self.location.get('column', 0)

@@ -33,7 +33,7 @@ import pytest
 from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.loader import load_model
 from tiacad_core.part import Part
-from tiacad_core.testing.contracts import check_contract
+from tiacad_core.testing.contracts import _check_part, check_contract
 
 VALIDATION_DIR = Path(__file__).parent.parent.parent.parent / "examples" / "validation"
 EXAMPLES_DIR = Path(__file__).parent.parent.parent.parent / "examples"
@@ -43,165 +43,63 @@ def _cq_part(name: str, wp: cq.Workplane) -> Part:
     return Part(name=name, geometry=wp, backend=CadQueryBackend())
 
 
-class TestNoOverlapEngine:
-    """Direct, synthetic coverage for contracts.py::_check_no_overlap (via check_contract),
-    since it's new code not otherwise unit-tested outside the Tier 4 corpus."""
-
-    class _FakeDoc:
-        """Minimal stand-in for a TiaCADDocument -- only the attributes
-        check_contract() reads (parts, references, operations, export_config, expect)."""
-
-        def __init__(self, parts_dict, expect):
-            from tiacad_core.part import PartRegistry
-
-            self.parts = PartRegistry()
-            for p in parts_dict.values():
-                self.parts.add(p)
-            self.references = {}
-            self.operations = {}
-            self.export_config = {"default_part": next(iter(parts_dict))}
-            self.expect = expect
-
-    def test_touching_boxes_pass_no_overlap(self):
-        # Two 10mm cubes, side by side, sharing exactly one face -- no shared volume.
-        a = _cq_part("a", cq.Workplane("XY").box(10, 10, 10))
-        b = _cq_part("b", cq.Workplane("XY").center(10, 0).box(10, 10, 10))
-        doc = self._FakeDoc(
-            {"a": a, "b": b},
-            {"final": "a", "no_overlap": [["a", "b"]]},
-        )
-        result = check_contract(doc)
-        assert result.ok, result.summary()
-
-    def test_disjoint_boxes_pass_no_overlap(self):
-        # Two 10mm cubes with a gap between them -- also no shared volume.
-        a = _cq_part("a", cq.Workplane("XY").box(10, 10, 10))
-        b = _cq_part("b", cq.Workplane("XY").center(50, 0).box(10, 10, 10))
-        doc = self._FakeDoc(
-            {"a": a, "b": b},
-            {"final": "a", "no_overlap": [["a", "b"]]},
-        )
-        result = check_contract(doc)
-        assert result.ok, result.summary()
-
-    def test_interpenetrating_boxes_fail_no_overlap(self):
-        # Two 10mm cubes overlapping by 5mm along X -- a real, positive-volume
-        # interpenetration. This is the negative control: if this test ever
-        # starts passing, the engine has stopped detecting the bug class it
-        # exists for.
-        a = _cq_part("a", cq.Workplane("XY").box(10, 10, 10))
-        b = _cq_part("b", cq.Workplane("XY").center(5, 0).box(10, 10, 10))
-        doc = self._FakeDoc(
-            {"a": a, "b": b},
-            {"final": "a", "no_overlap": [["a", "b"]]},
-        )
-        result = check_contract(doc)
-        assert not result.ok
-        assert any(v.check == "no_overlap" for v in result.violations)
-
-    def test_missing_part_in_pair_is_a_violation_not_a_crash(self):
-        a = _cq_part("a", cq.Workplane("XY").box(10, 10, 10))
-        doc = self._FakeDoc(
-            {"a": a},
-            {"final": "a", "no_overlap": [["a", "nonexistent"]]},
-        )
-        result = check_contract(doc)
-        assert not result.ok
-        assert any(v.check == "no_overlap" for v in result.violations)
+def _model(tmp_path, offset, check):
+    """Two 10 mm cubes side by side, their centres `offset` apart, so the true gap is offset - 10."""
+    path = tmp_path / "two.tiacad"
+    path.write_text(f"a = box(width=10, depth=10, height=10)\nb = move(a, toward=right, by={offset})\nexpect({check})\nexport(a)\n")
+    return check_contract(load_model(path))
 
 
-class TestClearanceEngine:
-    """Synthetic coverage for contracts.py::_check_clearance (relations: - clearance: [a, b])."""
-
-    @staticmethod
-    def _doc(relation, offset=12.0, tol=None):
-        # Two 10mm cubes along X: centres `offset` apart, so the true gap is offset - 10.
-        a = _cq_part("a", cq.Workplane("XY").box(10, 10, 10))
-        b = _cq_part("b", cq.Workplane("XY").center(offset, 0).box(10, 10, 10))
-        expect = {"final": "a", "relations": [relation]}
-        if tol:
-            expect["tol"] = tol
-        return TestNoOverlapEngine._FakeDoc({"a": a, "b": b}, expect)
-
-    def test_gap_inside_min_max_passes(self):
-        result = check_contract(self._doc({"clearance": ["a", "b"], "min": 1.5, "max": 2.5}))
-        assert result.ok, result.summary()
-
-    def test_gap_below_min_fails(self):
-        result = check_contract(self._doc({"clearance": ["a", "b"], "min": 2.5}))
-        assert not result.ok
-        assert any(v.check == "clearance" and "below min" in v.message for v in result.violations)
-
-    def test_gap_above_max_fails(self):
-        result = check_contract(self._doc({"clearance": ["a", "b"], "max": 1.5}))
-        assert not result.ok
-        assert any(v.check == "clearance" and "above max" in v.message for v in result.violations)
-
-    def test_tight_length_tol_distinguishes_close_values(self):
-        # true gap 2.0: min=2.05 passes at the default 0.1 tol, fails at 0.01
-        rel = {"clearance": ["a", "b"], "min": 2.05}
-        assert check_contract(self._doc(rel)).ok
-        assert not check_contract(self._doc(rel, tol={"length": 0.01})).ok
-
-    def test_touching_parts_fail_a_positive_min_with_note(self):
-        result = check_contract(self._doc({"clearance": ["a", "b"], "min": 0.5}, offset=10.0))
-        assert not result.ok
-        assert "touch or interpenetrate" in result.violations[0].message
-
-    def test_interpenetrating_parts_measure_zero(self):
-        result = check_contract(self._doc({"clearance": ["a", "b"], "min": 0.5}, offset=5.0))
-        assert not result.ok
-
-    def test_requires_min_or_max(self):
-        result = check_contract(self._doc({"clearance": ["a", "b"]}))
-        assert not result.ok
-        assert "min / max" in result.violations[0].message
-
-    def test_missing_part_is_a_violation_not_a_crash(self):
-        result = check_contract(self._doc({"clearance": ["a", "nope"], "min": 1}))
-        assert not result.ok
-        assert any(v.check == "clearance" for v in result.violations)
-
-    def test_bad_pair_is_a_violation(self):
-        result = check_contract(self._doc({"clearance": ["a"], "min": 1}))
-        assert not result.ok
+@pytest.mark.parametrize("offset, check, ok", [
+    (10, "no_overlap(a, b)", True),                          # they share one face and no volume
+    (50, "no_overlap(a, b)", True),
+    (5, "no_overlap(a, b)", False),
+    (12, "clearance(a, b), min=1.5, max=2.5", True),
+    (12, "clearance(a, b), min=2.5", False),
+    (12, "clearance(a, b), max=1.5", False),
+    (12, "clearance(a, b), min=2.05", True),                 # inside the 0.1 mm allowed by default
+    (12, "clearance(a, b), min=2.05, tol=0.01", False),
+    (10, "clearance(a, b), min=0.5", False),                 # touching is a gap of 0
+    (5, "clearance(a, b), min=0.5", False),                  # and so is running into each other
+])
+def test_a_relation_holds_or_fails_as_the_distance_says(tmp_path, offset, check, ok):
+    result = _model(tmp_path, offset, check)
+    assert result.ok is ok
+    assert {v.check for v in result.violations} <= {check.split("(")[0]}
 
 
 class TestThicknessContract:
-    """expect: thickness: {min: mm} (contracts.py::_check_thickness), against a shelled box
+    """expect(piece, thickness_min=) (contracts.py::_check_thickness), against a shelled box
     whose every wall is exactly 1.0 mm."""
 
     @staticmethod
-    def _doc(thickness, tol=None, wall=1.0):
+    def _violations(thickness, tol=None, wall=1.0):
         shelled = cq.Workplane("XY").box(20, 20, 20).faces(">Z").shell(-wall)
-        expect = {"final": "box", "thickness": thickness}
-        if tol:
-            expect["tol"] = tol
-        return TestNoOverlapEngine._FakeDoc({"box": _cq_part("box", shelled)}, expect)
+        return _check_part(_cq_part("box", shelled), {"thickness": thickness, "tol": tol or {}})
 
     def test_wall_at_or_above_min_passes(self):
-        assert check_contract(self._doc({"min": 0.8})).ok
-        assert check_contract(self._doc({"min": 1.0})).ok
+        assert not self._violations({"min": 0.8})
+        assert not self._violations({"min": 1.0})
 
     def test_wall_below_min_fails_with_measured_value_and_location(self):
-        result = check_contract(self._doc({"min": 1.5}))
-        assert not result.ok
-        violation = next(v for v in result.violations if v.check == "thickness")
+        found = self._violations({"min": 1.5})
+        assert found
+        violation = next(v for v in found if v.check == "thickness")
         assert "1.0" in violation.message and "below min 1.5" in violation.message and "near (" in violation.message
 
     def test_length_tol_is_slack_on_the_minimum(self):
         # 1.0 mm wall vs min 1.05: passes at the default 0.1 tol, fails at 0.01
-        assert check_contract(self._doc({"min": 1.05})).ok
-        assert not check_contract(self._doc({"min": 1.05}, tol={"length": 0.01})).ok
+        assert not self._violations({"min": 1.05})
+        assert self._violations({"min": 1.05}, tol={"length": 0.01})
 
     def test_thinner_wall_is_caught(self):
-        assert not check_contract(self._doc({"min": 0.8}, wall=0.5)).ok
+        assert self._violations({"min": 0.8}, wall=0.5)
 
     @pytest.mark.parametrize("bad", [{}, {"min": "thin"}, {"max": 2}, "0.8", None])
     def test_malformed_spec_is_a_violation_not_a_crash(self, bad):
-        result = check_contract(self._doc(bad))
-        assert not result.ok
-        assert any(v.check == "thickness" for v in result.violations)
+        found = self._violations(bad)
+        assert found
+        assert any(v.check == "thickness" for v in found)
 
 
 class TestT4CorpusHandVerified:

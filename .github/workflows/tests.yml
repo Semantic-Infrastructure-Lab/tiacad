@@ -65,7 +65,7 @@ jobs:
       run: |
         python -c "
         import importlib, sys
-        required = ['trimesh', 'lib3mf', 'jsonschema', 'pyvista', 'cadquery', 'hypothesis']
+        required = ['trimesh', 'lib3mf', 'pyvista', 'cadquery', 'hypothesis']
         missing = []
         for mod in required:
             try:

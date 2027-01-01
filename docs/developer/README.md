@@ -16,7 +16,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | Show that a model is right | [MODEL_VALIDATION](MODEL_VALIDATION.md) |
 | Look up a command | [CLI](CLI.md) |
 | Print something | [PRINTERS](PRINTERS.md) |
-| Convert a YAML model | [LANGUAGE_MIGRATION](../architecture/LANGUAGE_MIGRATION.md) |
+| See how the YAML models were moved over | [LANGUAGE_MIGRATION](../architecture/LANGUAGE_MIGRATION.md) |
 
 Everything else is in the [documentation map](../DOCUMENTATION_MAP.md).
 
@@ -34,7 +34,7 @@ The tests fail until steps 3 to 5 are done.
 
 ## The code
 
-The [README](../../README.md#layout) shows the layout. New work goes in `language/`, `cli/`, `testing/` and `scripts/`. `parser/` and most of `dag/`
-are the older YAML format: fix what is broken there, add nothing.
+The [README](../../README.md#layout) shows the layout. New work goes in `language/`, `cli/`, `testing/` and `scripts/`. `language/convert.py` reads the
+retired YAML format, and goes one release after it: fix what is broken there, add nothing.
 
 Run `ruff check` on the files you touch. Update the docs in the same change.

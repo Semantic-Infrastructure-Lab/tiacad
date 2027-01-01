@@ -11,19 +11,13 @@ import pytest
 
 from tiacad_core.cli import cmd_build
 
-_SIMPLE_MODEL = """
-parts:
-  box:
-    primitive: box
-    size: [10, 10, 10]
-"""
+_SIMPLE_MODEL = "cube = box(width=10, depth=10, height=10)\nexport(cube)\n"
 
 
-def _args(input_path, output=None, part=None, stats=False, validate_schema=False,
-          show_deps=None, verbose=False):
+def _args(input_path, output=None, part=None, stats=False, verbose=False):
     return SimpleNamespace(
         input=str(input_path), output=output, part=part, stats=stats,
-        validate_schema=validate_schema, show_deps=show_deps, verbose=verbose,
+        verbose=verbose,
     )
 
 
@@ -67,7 +61,7 @@ def test_build_missing_file_fails(capsys):
 
 def test_build_parse_error_fails(tmp_path, capsys):
     model = tmp_path / "bad.tiacad"
-    model.write_text("parts:\n  box:\n    primitive: not_a_real_primitive\n")
+    model.write_text("cube = boxx(width=10)\n")
     exit_code = cmd_build(_args(model))
     assert exit_code == 1
 
@@ -89,30 +83,7 @@ def test_build_stl_pole_touching_revolve_auto_repairs_to_watertight(tmp_path, ca
     tessellation shard(s) and re-exports a genuinely watertight STL instead
     of just warning about a broken one."""
     model = tmp_path / "bicone.tiacad"
-    model.write_text("""
-sketches:
-  profile:
-    plane: XZ
-    origin: [0, 0, 0]
-    shapes:
-      - type: polygon
-        points:
-          - [0, 0]
-          - [5, 5]
-          - [0, 10]
-        closed: true
-parts:
-  _placeholder:
-    primitive: box
-    size: [1, 1, 1]
-operations:
-  bicone:
-    type: revolve
-    sketch: profile
-    axis: Z
-export:
-  default_part: bicone
-""")
+    model.write_text("bicone = revolve(polygon(XZ, [0, 0], [5, 5], [0, 10]))\nexport(bicone)\n")
     output = tmp_path / "bicone.stl"
     exit_code = cmd_build(_args(model, output=str(output)))
     assert exit_code == 0
@@ -139,35 +110,3 @@ def test_check_stl_watertight_still_warns_when_unrepairable(tmp_path, capsys):
 
     _check_stl_watertight(output)
     assert "not watertight" in capsys.readouterr().out
-
-
-def test_build_with_constraints_exports_constrained_geometry(tmp_path):
-    """The exact scenario TCAD-VAL-11 added parser-level coverage for, now
-    through the real CLI entrypoint end to end."""
-    model = tmp_path / "constrained.tiacad"
-    model.write_text("""
-parts:
-  base:
-    primitive: box
-    size: [10, 10, 10]
-    origin: center
-  top:
-    primitive: box
-    size: [5, 5, 5]
-    origin: center
-
-constraints:
-  - type: flush
-    faces: [base.face_top, top.face_bottom]
-
-export:
-  default_part: top
-""")
-    output = tmp_path / "top.stl"
-    exit_code = cmd_build(_args(model, output=str(output), part="top"))
-    assert exit_code == 0
-
-    import trimesh
-    mesh = trimesh.load(str(output))
-    assert mesh.bounds[0][2] == pytest.approx(5.0, abs=0.05)
-    assert mesh.bounds[1][2] == pytest.approx(10.0, abs=0.05)

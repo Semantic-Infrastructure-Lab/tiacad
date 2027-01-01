@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed (BREAKING) - 2027-01-01 (the YAML format)
+
+TiaCAD reads only its own language. Opening a YAML model is an error that gives the command to rewrite it: `tiacad convert FILE.yaml -o
+FILE.tiacad`, which stays for one release. Gone with it: `constraints:`, anchors and references, the JSON schema, `--show-deps`,
+`--validate-schema`, angle and alignment in `measure`, and about 15,000 lines of code. Debug bundles list a model's steps instead of
+its operations (`schema_version` 2). Commit `15bf54e` is the last that builds YAML and can compare a conversion with it. Every example is in the language; 39 old
+demos and models that were built wrong are deleted.
+
 ### Fixed (BREAKING for language files) - 2026-12-31 (checks that could not fail, and sizes read wrongly)
 
 `holes_in` passed when the part had no such hole, and ignored `depth=` and `open=` on a hole that went right through; both now

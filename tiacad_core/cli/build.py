@@ -1,4 +1,4 @@
-"""`tiacad build` — parse a TiaCAD YAML file and export it to STL/3MF/STEP."""
+"""`tiacad build` — build a model and export it to STL/3MF/STEP."""
 
 import time
 import traceback
@@ -6,22 +6,6 @@ from pathlib import Path
 
 from ._common import _echo_overrides, _override_tag, _parse_set_args
 from .output import Colors, print_error, print_header, print_info, print_success, print_warning
-
-
-def _show_dep_graph(args, doc, input_file: Path) -> None:
-    """Print dependency graph output if --show-deps was requested."""
-    if not (args.show_deps and doc.graph):
-        return
-    print()
-    from ..dag import GraphVisualizer
-    if args.show_deps in ('text', 'both'):
-        GraphVisualizer.show_stats(doc.graph)
-    if args.show_deps in ('dot', 'both'):
-        dot_path = input_file.stem + '_deps.dot'
-        GraphVisualizer.to_dot(doc.graph, str(dot_path))
-        print_success(f"Dependency graph written to: {Colors.CYAN}{dot_path}{Colors.RESET}")
-        print_info(f"Generate image: dot -Tpng {dot_path} -o graph.png")
-        print()
 
 
 def _resolve_build_output(input_file: Path, output_arg: str | None, tag: str = "") -> Path | None:
@@ -99,7 +83,6 @@ def _print_build_stats(doc) -> None:
     print_header("\n📊 Statistics:")
     print(f"  Parts: {len(doc.parts.list_parts())}")
     print(f"  Parameters: {len(doc.parameters)}")
-    print(f"  Operations: {len(doc.operations)}")
 
 
 def _print_build_success(output_file: Path, parse_time: float, export_time: float, total_time: float) -> None:
@@ -110,13 +93,9 @@ def _print_build_success(output_file: Path, parse_time: float, export_time: floa
     print_success(f"Output: {output_file}")
 
 
-def _print_build_failure(error: Exception, doc, verbose: bool) -> None:
+def _print_build_failure(error: Exception, verbose: bool) -> None:
     """Print build failure output consistently."""
     print_error(f"Build failed: {str(error)}")
-
-    if hasattr(error, 'with_context') and doc and hasattr(doc, 'yaml_string') and doc.yaml_string:
-        print()
-        print(error.with_context(doc.yaml_string))
 
     if verbose:
         print("\n" + Colors.GRAY + "Traceback:" + Colors.RESET)
@@ -124,7 +103,7 @@ def _print_build_failure(error: Exception, doc, verbose: bool) -> None:
 
 
 def cmd_build(args):
-    """Build a TiaCAD YAML file to 3MF/STL/STEP (defaults to 3MF)"""
+    """Build a model to 3MF/STL/STEP (defaults to 3MF)"""
     from ..loader import load_model
     input_file = Path(args.input)
 
@@ -142,18 +121,13 @@ def cmd_build(args):
     if output_file is None:
         return 1
 
-    doc = None
     try:
-        build_graph = (args.show_deps is not None)
         print_info(f"Building {Colors.CYAN}{input_file}{Colors.RESET}")
         _echo_overrides(overrides)
         start_time = time.time()
 
-        doc = load_model(str(input_file), validate_schema=args.validate_schema, build_graph=build_graph,
-                                     param_overrides=overrides)
+        doc = load_model(str(input_file), param_overrides=overrides)
         parse_time = time.time() - start_time
-
-        _show_dep_graph(args, doc, input_file)
 
         print_info(f"Exporting to {Colors.CYAN}{output_file}{Colors.RESET}")
         export_start = time.time()
@@ -177,5 +151,5 @@ def cmd_build(args):
         return 0
 
     except Exception as e:
-        _print_build_failure(e, doc, args.verbose)
+        _print_build_failure(e, args.verbose)
         return 1

@@ -87,4 +87,4 @@ def test_cli_json_and_yaml_refusal():
     d = json.loads(r.stdout)
     assert d["name"] == "number_inlay" and d["solids"] == 3 and d["sides"]["top"] == 50.8
     r = run(str(REPO / "tiacad_core/tests/fixtures/every_yaml_feature.yaml"))
-    assert r.returncode == 1 and "describe reads TiaCAD language files" in r.stdout + r.stderr
+    assert r.returncode == 1 and "tiacad convert" in r.stdout + r.stderr

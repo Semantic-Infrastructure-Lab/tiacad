@@ -1,34 +1,11 @@
-"""
-Assembly Validator for TiaCAD
-
-Validates TiaCAD assemblies for common design issues such as:
-- Disconnected parts
-- Missing position operations
-- Invalid parameter values
-- Geometric impossibilities
-
-Refactored 2025-11-03: Now uses rule-based architecture for better maintainability.
-"""
-
-from typing import List, Optional, Dict
+"""Looks at a built model for likely mistakes its own expect() checks do not cover: see rules/."""
 
 # Import common types
 from .validation_constants import ValidationConstants
 from .validation_types import Severity, ValidationIssue, ValidationReport
 
 # Import validation rules
-from .rules import (
-    MissingPositionRule,
-    DisconnectedPartsRule,
-    HoleEdgeProximityRule,
-    ParameterSanityRule,
-    BoundingBoxRule,
-    BooleanGapsRule,
-    BooleanEffectRule,
-    FeatureBoundsRule,
-    UnusedPartsRule,
-    UnusedParametersRule,
-)
+from .rules import BoundingBoxRule, ParameterSanityRule, UnusedPartsRule
 
 # Re-export for backward compatibility
 __all__ = ['AssemblyValidator', 'ValidationReport', 'ValidationIssue', 'Severity']
@@ -59,48 +36,7 @@ class AssemblyValidator:
         self.constants = ValidationConstants
 
         # Initialize validation rules
-        self.rules = [
-            MissingPositionRule(tolerance),
-            ParameterSanityRule(tolerance),
-            UnusedPartsRule(tolerance),
-            UnusedParametersRule(tolerance),
-            BoundingBoxRule(tolerance),
-            DisconnectedPartsRule(tolerance),
-            HoleEdgeProximityRule(tolerance),
-            BooleanGapsRule(tolerance),
-            BooleanEffectRule(tolerance),
-            FeatureBoundsRule(tolerance),
-        ]
-
-    def _add_yaml_location(self, issue: ValidationIssue, document, yaml_path: Optional[List] = None):
-        """
-        Add YAML location information to a validation issue.
-
-        Args:
-            issue: ValidationIssue to enhance
-            document: TiaCADDocument with line tracking
-            yaml_path: Optional YAML path (e.g., ["parts", "plate"])
-        """
-        if not hasattr(document, 'line_tracker') or not document.line_tracker:
-            return
-
-        # Determine YAML path
-        if yaml_path is None and issue.part_name:
-            yaml_path = ["parts", issue.part_name]
-
-        if not yaml_path:
-            return
-
-        # Get location from line tracker
-        location = document.line_tracker.get(yaml_path)
-        if location:
-            line, column = location
-            issue.location = {
-                'line': line,
-                'column': column,
-                'path': yaml_path,
-                'file_path': getattr(document, 'file_path', None)
-            }
+        self.rules = [ParameterSanityRule(tolerance), UnusedPartsRule(tolerance), BoundingBoxRule(tolerance)]
 
     def validate_document(self, document) -> ValidationReport:
         """
@@ -131,56 +67,4 @@ class AssemblyValidator:
                     suggestion="This may indicate a bug in the validator"
                 ))
 
-        # Add YAML location information to all issues
-        for issue in report.issues:
-            self._add_yaml_location(issue, document)
-
         return report
-
-    # ========================================================================
-    # BACKWARD COMPATIBILITY: Legacy check methods delegate to rules
-    # These methods are kept for backward compatibility but now use the
-    # rule-based architecture internally.
-    # ========================================================================
-
-    def check_missing_positions(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to MissingPositionRule."""
-        return MissingPositionRule(self.tolerance).check(document)
-
-    def check_parameter_sanity(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to ParameterSanityRule."""
-        return ParameterSanityRule(self.tolerance).check(document)
-
-    def check_unused_parts(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to UnusedPartsRule."""
-        return UnusedPartsRule(self.tolerance).check(document)
-
-    def check_bounding_boxes(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to BoundingBoxRule."""
-        return BoundingBoxRule(self.tolerance).check(document)
-
-    def check_disconnected_parts(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to DisconnectedPartsRule."""
-        return DisconnectedPartsRule(self.tolerance).check(document)
-
-    def check_hole_edge_proximity(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to HoleEdgeProximityRule."""
-        return HoleEdgeProximityRule(self.tolerance).check(document)
-
-    def check_boolean_gaps(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to BooleanGapsRule."""
-        return BooleanGapsRule(self.tolerance).check(document)
-
-    def check_boolean_effect(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to BooleanEffectRule."""
-        return BooleanEffectRule(self.tolerance).check(document)
-
-    def check_feature_bounds(self, document) -> List[ValidationIssue]:
-        """Legacy method - delegates to FeatureBoundsRule."""
-        return FeatureBoundsRule(self.tolerance).check(document)
-
-    # Helper method for backward compatibility with tests
-    def _find_connected_components(self, adjacency: Dict) -> List:
-        """Legacy helper - delegates to DisconnectedPartsRule implementation."""
-        rule = DisconnectedPartsRule(self.tolerance)
-        return rule._find_connected_components(adjacency)

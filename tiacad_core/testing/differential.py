@@ -9,7 +9,7 @@ the kernel, or in how the language drives it, when the expected number was read 
 <https://github.com/elalish/manifold>`_, a mesh kernel with no code in common with OpenCascade, and compares
 volume, the position of all six sides, and the centre of mass. The second builder is
 :mod:`differential_language`; a piece made with a word it does not have is reported with that word, never skipped
-quietly or approximated. YAML models are not covered.
+quietly or approximated.
 """
 
 from __future__ import annotations

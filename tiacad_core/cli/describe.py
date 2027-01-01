@@ -18,7 +18,7 @@ def cmd_describe(args):
         print_error(f"File not found: {input_file}")
         return 1
     if detect_file_format(input_file) != LANGUAGE:
-        print_error(f"{input_file}: describe reads TiaCAD language files; this one is YAML (try 'tiacad info')")
+        print_error(f"{input_file}: this is not in the TiaCAD language; rewrite a YAML model with 'tiacad convert'")
         return 1
     try:
         overrides = _parse_set_args(getattr(args, 'set', None))

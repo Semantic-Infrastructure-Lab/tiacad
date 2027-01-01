@@ -4,9 +4,9 @@ TiaCAD Command-Line Interface
 Professional CLI for TiaCAD with subcommands, progress indicators, and color output.
 
 Usage:
-    tiacad build examples/plate.yaml --output plate.stl
-    tiacad validate examples/*.yaml
-    tiacad info examples/bracket.yaml
+    tiacad build plate.tiacad --output plate.stl
+    tiacad validate examples/language/*.tiacad
+    tiacad info bracket.tiacad
 
 Author: TIA
 Version: 3.1.1
@@ -38,7 +38,6 @@ from .build import (
     _print_build_stats,
     _print_build_success,
     _resolve_build_output,
-    _show_dep_graph,
     cmd_build,
 )
 from .watch import (
@@ -53,13 +52,12 @@ from .info import (
     _print_info_report,
     _print_info_statistics,
     _print_key_value_section,
-    _print_operation_section,
     _print_part_section,
     cmd_info,
 )
 from .check import _build_check_rows, _print_check_rows, cmd_check
 from .validate_geometry import _collect_geometry_issues, _print_geometry_outcome, cmd_validate_geometry
-from .measure import _print_measure_result, cmd_measure
+from .measure import cmd_measure
 from .verify import cmd_verify
 from .audit import (
     _cmd_audit_write_contract,

@@ -1,8 +1,4 @@
-"""Tests for `tiacad measure` (cmd_measure).
-
-Implements TCAD-UX-3: distances/angles/alignment between two named spatial
-references, as a CLI dev-loop tool (console + --json output).
-"""
+"""`tiacad measure`: the distance between two pieces, sides or points, printed or as JSON."""
 
 import json
 from types import SimpleNamespace
@@ -14,83 +10,31 @@ from tiacad_core.cli import cmd_measure
 
 @pytest.fixture
 def stack(tmp_path):
-    path = tmp_path / "stack.yaml"
-    path.write_text("""
-parts:
-  base: {primitive: box, size: [100, 50, 20]}
-  middle: {primitive: box, size: [80, 40, 15], translate: {to: base.face_top}}
-""")
+    path = tmp_path / "stack.tiacad"
+    path.write_text("base = box(width=100, depth=50, height=20, bottom=0)\n"
+                    "lid = box(width=80, depth=40, height=15, bottom=27.5)\nexport(lid)\n")
     return path
 
 
-def _args(input_path, ref1, ref2, json_out=False, verbose=False):
-    return SimpleNamespace(input=str(input_path), ref1=ref1, ref2=ref2, json=json_out, verbose=verbose)
+def _args(input_path, ref1, ref2, json_out=False):
+    return SimpleNamespace(input=str(input_path), ref1=ref1, ref2=ref2, json=json_out, verbose=False)
 
 
-def test_measure_distance_and_angle_oriented_refs(stack, capsys):
-    exit_code = cmd_measure(_args(
-        stack,
-        "base.face_top", "middle.face_bottom",
-    ))
-    assert exit_code == 0
+@pytest.mark.parametrize("a, b, distance", [
+    ("base.top", "lid.bottom", 7.5), ("base", "lid", 7.5), ("base.top.center", "lid.bottom.center", 7.5), ("base.left", "lid.left", 10)])
+def test_distance(stack, capsys, a, b, distance):
+    assert cmd_measure(_args(stack, a, b, json_out=True)) == 0
+    assert json.loads(capsys.readouterr().out)["distance"] == pytest.approx(distance)
 
+
+def test_printed(stack, capsys):
+    assert cmd_measure(_args(stack, "base.top.center", "lid.bottom.center")) == 0
     out = capsys.readouterr().out
-    assert "distance:" in out
-    assert "angle:" in out
-    assert "aligned:" in out
+    assert "distance:  7.5000" in out and "offset:" in out
 
 
-def test_measure_json_output_stacked_faces(stack, capsys):
-    exit_code = cmd_measure(_args(
-        stack,
-        "base.face_top", "middle.face_bottom",
-        json_out=True,
-    ))
-    assert exit_code == 0
-
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["distance"] == 7.5  # middle box height / 2
-    assert payload["angle_deg"] == 180.0  # opposing faces, touching
-    assert payload["alignment"]["aligned"] is True
-    assert payload["alignment"]["parallel"] is True
-
-
-def test_measure_bare_points_skip_angle(stack, capsys):
-    exit_code = cmd_measure(_args(
-        stack,
-        "base.center", "middle.center",
-    ))
-    assert exit_code == 0
-
-    captured = capsys.readouterr()
-    assert "distance:" in captured.out
-    assert "angle/alignment skipped" in captured.out
-
-
-def test_measure_bare_points_json_omits_angle(stack, capsys):
-    exit_code = cmd_measure(_args(
-        stack,
-        "base.center", "middle.center",
-        json_out=True,
-    ))
-    assert exit_code == 0
-
-    payload = json.loads(capsys.readouterr().out)
-    assert "distance" in payload
-    assert "angle_deg" not in payload
-    assert "alignment" not in payload
-
-
-def test_measure_missing_file_fails(capsys):
-    exit_code = cmd_measure(_args("does_not_exist.yaml", "a.center", "b.center"))
-    assert exit_code == 1
+def test_missing_file_and_unknown_name_fail(stack, capsys):
+    assert cmd_measure(_args("does_not_exist.tiacad", "a", "b")) == 1
     assert "File not found" in capsys.readouterr().err
-
-
-def test_measure_invalid_reference_fails(stack, capsys):
-    exit_code = cmd_measure(_args(
-        stack,
-        "base.nonexistent", "middle.center",
-    ))
-    assert exit_code == 1
-    assert "Failed to resolve references" in capsys.readouterr().err
+    assert cmd_measure(_args(stack, "nope", "lid")) == 1
+    assert "Could not measure" in capsys.readouterr().err

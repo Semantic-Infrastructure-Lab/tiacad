@@ -1,5 +1,7 @@
 # auto-generated anchors Guide
 
+> **Archived 2027-01-01.** TiaCAD no longer reads YAML models. To rewrite one in the TiaCAD language: `tiacad convert FILE.yaml -o FILE.tiacad`.
+
 ## Overview
 
 TiaCAD automatically generates **spatial references** (we call them **anchors**) for every part, making it easy to position and attach parts without manually calculating coordinates.

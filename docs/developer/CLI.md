@@ -9,7 +9,7 @@ beth_topics:
 
 # TiaCAD command line
 
-Every command takes a model file. `.tiacad` files are the TiaCAD language; YAML models still load. `./tiacad COMMAND --help`
+Every command takes a model file. `./tiacad COMMAND --help`
 lists a command's options. To look up a word of the *language*, use `./tiacad help WORD`.
 
 | I want to | Command |
@@ -88,7 +88,6 @@ The distance between two pieces, sides or points.
 ```
 
 Two pieces give the gap between the solids; two parallel sides, the distance between them; two points, the offset as well.
-For YAML models it takes reference names such as `base.face_top`, and reports angle and alignment.
 
 ## check
 
@@ -101,14 +100,13 @@ Writes an 8-view picture, `NAME_trust.png`, of what the model exports.
 - `-p NAME`, repeatable, draws those pieces instead: `-p base -p closed_lid` shows a box with its lid on.
 - `--section AXIS=VALUE` draws one capped cutaway, `NAME_section.png`: `--section x=40`.
 - `-o OUTPUT` (`--output`) names the picture. `--no-markers` hides the markers on validation warnings.
-- `--validate-schema` is for YAML models.
 
 ## build
 
 Writes `NAME.3mf` holding every exported piece with its colour. `-o plate.stl` or `-o plate.step` (`--output`) writes the other
 formats, which hold one piece: the first export, or the one named with `-p`.
 
-`-s` (`--stats`) prints counts. For YAML models only: `--show-deps text|dot|both` and `--validate-schema`.
+`-s` (`--stats`) prints counts.
 
 ## validate-geometry
 
@@ -141,8 +139,8 @@ Rebuilds on every save. A language model's checks are run each time, and the fil
 
 - `validate FILES...` loads each model and reports errors, without writing anything.
 - `info` lists a model's description, parameters and pieces.
-- `audit FILES...` builds many models and prints one line for each. `--write-contract` seeds an `expect:` block in a copy of a YAML model's
-  text for review; it does not change files.
+- `audit FILES...` builds many models and prints one line for each. `--write-contract` prints an
+  `expect(...)` line with each model's size as built, to check and paste in; it does not change files.
 
 ## debug
 
@@ -159,6 +157,7 @@ the result of its checks, validation warnings and the picture.
 
 ## convert
 
-Rewrites a YAML model in the language, and prints it or writes it with `-o` (`--force` to overwrite). It handles the common
-constructs and names the first one it cannot. Compare the two with `scripts/compare_models.py` before trusting the result
+Rewrites a model from the YAML format, which TiaCAD no longer reads, and prints it or writes it with `-o` (`--force` to overwrite). It handles the common
+constructs and names the first one it cannot. Look at the result (`render`) and check its numbers before trusting it; the last commit that
+can build both to compare is `15bf54e`
 ([LANGUAGE_MIGRATION.md](../architecture/LANGUAGE_MIGRATION.md)).

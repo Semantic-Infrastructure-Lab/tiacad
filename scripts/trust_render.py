@@ -106,7 +106,7 @@ def main():
     for p in args.paths:
         path = Path(p)
         if path.is_dir():
-            models.extend(sorted([*path.glob("*.tiacad"), *path.glob("*.yaml")]))
+            models.extend(sorted(path.glob("*.tiacad")))
         elif path.exists():
             models.append(path)
         else:

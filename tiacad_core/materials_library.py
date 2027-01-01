@@ -434,7 +434,7 @@ class MaterialLibrary:
         self.built_in.update(PLASTICS)
         self.built_in.update(WOODS)
 
-        # Custom materials defined in YAML
+        # Custom materials
         self.custom = {}
 
     def get(self, name: str) -> Material:

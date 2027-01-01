@@ -1,4 +1,4 @@
-"""`tiacad watch` — rebuild a TiaCAD file on every change using IncrementalBuilder."""
+"""`tiacad watch` — rebuild a model and run its checks on every save."""
 
 import time
 from pathlib import Path
@@ -25,11 +25,6 @@ def _format_watch_rebuild_line(result) -> str:
     tag = "initial" if result.is_initial else "changed"
 
     if result.ok:
-        cache_str = (
-            f"{result.rebuilt} rebuilt, {result.cached} cached"
-            if result.cached > 0
-            else f"{result.rebuilt} rebuilt"
-        )
         export_str = (
             f"  → {Colors.CYAN}{Path(result.exported_path).name}{Colors.RESET}"
             if result.exported_path else ""
@@ -39,7 +34,7 @@ def _format_watch_rebuild_line(result) -> str:
             f"  {tag:<9}"
             f"  {Colors.GREEN}✓{Colors.RESET}"
             f"  {result.rebuild_ms:>6.0f}ms"
-            f"  {Colors.GRAY}{cache_str}{Colors.RESET}"
+            f"  {Colors.GRAY}{result.parts} parts{Colors.RESET}"
             f"{export_str}"
         )
 
@@ -71,16 +66,7 @@ def _make_watch_rebuild_callback():
 
 
 def cmd_watch(args):
-    """
-    Watch a TiaCAD YAML file for changes and rebuild on each modification.
-
-    Uses IncrementalBuilder to reuse cached geometry between rebuilds —
-    unchanged parts are served from cache rather than re-computed.
-
-      tiacad watch examples/bracket.yaml
-      # [14:32:01] initial   ✓  1842ms  1 rebuilt, 0 cached
-      # [14:32:07] changed   ✓   112ms  1 rebuilt, 3 cached
-    """
+    """Rebuild a model and run its checks on every save."""
     from ..watcher import FileWatcher
 
     input_file = Path(args.input)

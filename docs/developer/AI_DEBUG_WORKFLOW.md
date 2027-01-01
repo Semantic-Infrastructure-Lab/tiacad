@@ -7,7 +7,7 @@ This document does not assume full semantic understanding of the model. The goal
 - make build behavior easier to observe
 - make geometry changes easier to compare
 - make failures easier to localize
-- give AI systems structured artifacts instead of only raw YAML or a final mesh
+- give AI systems structured artifacts instead of only the source or a final mesh
 
 ---
 
@@ -56,7 +56,7 @@ The second form is far more tractable.
 ## Debug Bundle Artifacts
 
 For AI-assisted debugging, TiaCAD emits a compact, machine-readable bundle per build via
-`tiacad debug model.yaml --bundle out/`:
+`tiacad debug model.tiacad --bundle out/`:
 
 - `manifest.json`
 - `resolved_model.json`
@@ -71,39 +71,13 @@ This is the preferred input packet for AI-assisted review — see [MODEL_VALIDAT
 
 ### 1. Resolved Model Snapshot
 
-A normalized form of the input after:
-
-- imports are resolved
-- parameters are resolved
-- aliases are normalized
-- defaulted fields are filled where appropriate
-
-Useful outputs:
-
-- resolved YAML or JSON
-- resolved imports and namespaces
-- final export configuration
-
-This gives the AI the exact model that was built, not the user-authored shorthand.
+`resolved_model.json`: every name in the file (`steps`) with its line, its expression and the names it reads, then the values that came
+out: parameters after `--set`, what is exported, and the default piece.
 
 ### 2. Build Trace
 
-A stepwise record of part creation and operations.
-
-For each node or step, include:
-
-- node name
-- node type (`part`, `operation`)
-- operation type
-- input dependencies
-- resolved parameters
-- output part names
-- whether the node was rebuilt or cached
-- `summary_text`: a one-line human-readable description (e.g. `box (size=[10, 30, 20])`,
-  `boolean: base, lid -> assembly`) — shipped in `build_trace.json` for quick skimming without
-  parsing each node's raw `spec`
-
-This is the most important artifact for iterative debugging.
+`build_trace.json`: one node for each name, in the order of the file, with the same line, expression and inputs, and the size, volume and
+place of the piece it makes. This is the one to read when something changed and you want to know at which step.
 
 ### 3. Per-Step Geometry Summary
 
@@ -172,16 +146,10 @@ Prefer JSON output over plain console text.
 The two highest-leverage items originally proposed below are done — noted here
 so this doc stops telling AI readers a capability doesn't exist when it does:
 
-- **Model-local contracts**: `expect:` blocks in YAML (`final`, `volume`, `bbox`,
-  `watertight`, `components`, `relations`, `no_overlap`, `tol`), evaluated by
-  `tiacad verify` (CI-friendly, non-zero exit on failure) and `tiacad check
-  --contract`. See [MODEL_VALIDATION.md](MODEL_VALIDATION.md) and
-  `docs/developer/VALIDATION_STRENGTHENING.md` §4.1 for the authoring workflow
-  (`tiacad audit --write-contract` seeds the block from a reviewed build).
-- **Negative trust scenarios**: `examples/validation/negative/` holds
-  intentionally-broken models (contradictory constraints, disconnected
-  assemblies, etc.) that must fail validation — proving the validators catch
-  real mistakes, not just that positive examples build.
+- **Model-local contracts**: `expect(...)` in the model, evaluated by `tiacad verify` (non-zero exit on failure). See
+  [MODEL_VALIDATION.md](MODEL_VALIDATION.md). `tiacad audit --write-contract` prints a first `expect(...)` line to check and paste in.
+- **Models that must fail**: [language_prototype/v2/negative/](../architecture/language_prototype/v2/negative/), each with the message it
+  has to give.
 
 ## Roadmap: Not Yet Implemented
 
@@ -198,16 +166,7 @@ Encourage models to expose stable, meaningful named references:
 
 AI and tests both work better when important geometry has stable names.
 
-### 2. Build Diff Support (partially shipped)
-
-`debug --compare PREVIOUS_BUNDLE` already emits `compare_report.json` with
-changed/added/removed parts and operations between two bundles — the
-node-level diff this item originally asked for. Still missing: exposing the
-DAG/incremental builder's own dirty/rebuilt/cached-node classification (from
-`tiacad watch`) as part of that report, so an AI can distinguish "this node
-was recomputed" from "this node's output changed."
-
-### 3. Render Command Should Surface Validation Issues, Not Just Annotate Them
+### 2. Render Command Should Surface Validation Issues, Not Just Annotate Them
 
 `tiacad render` already runs `AssemblyValidator` and passes issues into the
 trust-render annotator (so failures get plotted at their `world_position`),

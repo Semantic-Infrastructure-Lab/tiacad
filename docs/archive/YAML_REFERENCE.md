@@ -1,5 +1,7 @@
 # TiaCAD YAML Reference Guide
 
+> **Archived 2027-01-01.** TiaCAD no longer reads YAML models. To rewrite one in the TiaCAD language: `tiacad convert FILE.yaml -o FILE.tiacad`.
+
 **Version:** Current
 **Status:** Active syntax reference
 
@@ -1803,7 +1805,7 @@ Valid axes: X, Y, Z, or vector [x,y,z]
 
 ## Migration from v0.3.0
 
-If you have existing v0.3.0 YAML files, see [MIGRATION_GUIDE_V3.md](../developer/MIGRATION_GUIDE_V3.md) for detailed migration instructions.
+If you have existing v0.3.0 YAML files, see [MIGRATION_GUIDE_V3.md](MIGRATION_GUIDE_V3.md) for detailed migration instructions.
 
 **Key Changes:**
 - `named_points:` → `references:` with explicit `type` field

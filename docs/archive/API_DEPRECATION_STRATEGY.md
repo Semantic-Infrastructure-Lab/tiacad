@@ -1,5 +1,7 @@
 # Deprecation Warnings Implementation Plan
 
+> **Archived 2027-01-01.** TiaCAD no longer reads YAML models. To rewrite one in the TiaCAD language: `tiacad convert FILE.yaml -o FILE.tiacad`.
+
 **Created**: 2026-02-15
 **Session**: mountain-snow-0215
 **Status**: ✅ Implemented 2026-07-11 (session weightless-universe-0711) — all

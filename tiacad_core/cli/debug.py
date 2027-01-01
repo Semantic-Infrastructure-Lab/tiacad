@@ -21,7 +21,7 @@ def _print_debug_bundle_summary(manifest: dict, bundle_dir: Path) -> None:
     print_info(
         f"Parts: {summary['parts_total']} total, "
         f"{summary['visible_parts_total']} visible, "
-        f"{summary['operations_total']} operations"
+        f"{summary['steps_total']} steps"
     )
     print_info(f"Default part: {summary['default_part'] or '-'}")
 
@@ -44,7 +44,7 @@ def _print_debug_bundle_summary(manifest: dict, bundle_dir: Path) -> None:
     if compare.get('enabled'):
         print_info(
             f"Compare: {compare['changed_parts_total']} changed parts, "
-            f"{compare['changed_operations_total']} changed operations"
+            f"{compare['changed_steps_total']} changed steps"
         )
 
 
@@ -63,7 +63,6 @@ def cmd_debug(args):
         manifest = create_debug_bundle(
             input_file,
             bundle_dir=bundle_dir,
-            validate_schema=args.validate_schema,
             include_trust_render=not args.no_trust_render,
             compare_bundle_dir=args.compare,
         )

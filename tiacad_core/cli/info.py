@@ -1,4 +1,4 @@
-"""`tiacad info` — show metadata, parameters, parts, and operations for a file."""
+"""`tiacad info` — show metadata, parameters and parts for a file."""
 
 import traceback
 from pathlib import Path
@@ -31,23 +31,11 @@ def _print_part_section(doc) -> list[str]:
     return parts
 
 
-def _print_operation_section(doc) -> None:
-    """Print the operations section when operations are present."""
-    if not doc.operations:
-        return
-    print_header(f"Operations ({len(doc.operations)}):")
-    for op_name, op_def in doc.operations.items():
-        op_type = op_def.get('type', 'unknown')
-        print(f"  {Colors.YELLOW}•{Colors.RESET} {op_name} ({op_type})")
-    print()
-
-
 def _print_info_statistics(doc, visible_part_names: list[str]) -> None:
     """Print aggregate info statistics for a parsed document."""
     print_header("Statistics:")
     print(f"  Total parts: {len(visible_part_names)}")
     print(f"  Parameters: {len(doc.parameters)}")
-    print(f"  Operations: {len(doc.operations)}")
 
 
 def _print_info_report(input_file: Path, doc) -> None:
@@ -60,7 +48,6 @@ def _print_info_report(input_file: Path, doc) -> None:
         doc.parameters.items(),
     )
     visible_part_names = _print_part_section(doc)
-    _print_operation_section(doc)
     _print_info_statistics(doc, visible_part_names)
 
 

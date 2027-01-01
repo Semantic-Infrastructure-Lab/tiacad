@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tiacad"
 version = "3.1.2"
-description = "Parametric CAD as short, checkable text files: the TiaCAD language (YAML models still load)"
+description = "Parametric CAD as short, checkable text files"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
 authors = [
     {name = "Semantic Infrastructure Lab Contributors"}
 ]
-keywords = ["cad", "yaml", "parametric-design", "3d-modeling", "cadquery"]
+keywords = ["cad", "parametric-design", "3d-modeling", "cadquery"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -33,7 +33,7 @@ dependencies = [
     "cadquery>=2.8.0",
     "pyyaml>=6.0.2",
     "simpleeval>=1.0.0",
-    "networkx>=3.4",
+    "networkx>=3.4",      # trimesh needs it to split a mesh and to read 3MF
     "scipy>=1.13.0",
     "numpy>=2.0.0",
     "trimesh>=4.11.0",
@@ -41,7 +41,6 @@ dependencies = [
     "pyvista>=0.46.0",
     "Pillow>=11.0.0",
     "watchdog>=6.0.0",
-    "jsonschema>=4.20.0",
 ]
 
 [project.optional-dependencies]
@@ -101,8 +100,6 @@ markers = [
     "golden: Golden master tests (reference comparisons)",
     "slow: Slow-running tests (> 5 seconds)",
     # Feature-specific markers
-    "parser: Tests for YAML parser and builders",
-    "spatial: Tests for spatial reference resolution",
     "backend: Tests for geometry backend implementations",
     "validation: Tests for validation rules",
 ]

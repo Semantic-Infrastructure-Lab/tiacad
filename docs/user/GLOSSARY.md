@@ -10,7 +10,7 @@ beth_topics:
 # TiaCAD glossary
 
 The words used about the TiaCAD language. For the words *in* it, see [LANGUAGE_REFERENCE.md](LANGUAGE_REFERENCE.md)
-or `./tiacad help`. The older YAML format's terms are in [YAML_REFERENCE.md](YAML_REFERENCE.md).
+or `./tiacad help`. The retired YAML format's terms are in [YAML_REFERENCE.md](../archive/YAML_REFERENCE.md).
 
 | Term | Means |
 |---|---|

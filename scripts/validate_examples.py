@@ -9,17 +9,15 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from tiacad_core.loader import load_model
-# Known exceptions
-EXPECTED_FAILURES = {
-    "error_demo.yaml": "Intentionally broken for error handling testing",
-    "dag_test_cycle.yaml": "Intentional circular parameter reference for cycle detection testing",
-}
+
+# Models that are meant to fail: {file name: why}. None today.
+EXPECTED_FAILURES: Dict[str, str] = {}
 
 
 def validate_example(example_path: Path) -> Tuple[bool, str]:
@@ -30,7 +28,6 @@ def validate_example(example_path: Path) -> Tuple[bool, str]:
         (success: bool, message: str)
     """
     try:
-        # Parse YAML (uses default backend - CadQueryBackend or whatever is set)
         load_model(str(example_path))
 
         return True, "✅ Valid"
@@ -52,9 +49,8 @@ def validate_all_examples(examples_dir: Path) -> Dict[str, dict]:
     """
     results = {}
 
-    # Every model, except the folders that are broken on purpose
-    models = sorted(p for p in [*examples_dir.glob("*.yaml"), *examples_dir.rglob("*.tiacad")]
-                    if not p.parent.name.startswith("negative"))
+    # Every model
+    models = sorted(examples_dir.rglob("*.tiacad"))
 
     for example_file in models:
         filename = str(example_file.relative_to(examples_dir))

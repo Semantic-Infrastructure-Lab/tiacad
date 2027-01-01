@@ -13,11 +13,10 @@ beth_weight: 2.0
 
 # TiaCAD language specification
 
-**Status: implemented and in production use; YAML models are being converted.** `tiacad` reads
-language files through `tiacad_core/language/` (phases 0 to 3 and 7 of section 20 are done; phase 5,
-the migration, is under way). To look up one word, use `tiacad help WORD` or
-[LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md). YAML still works, and
-[YAML_REFERENCE.md](../user/YAML_REFERENCE.md) describes it. **What the language is for, who it
+**Status: implemented, in production use, and the only format TiaCAD reads.** The code is
+`tiacad_core/language/`. Of the phases in section 20, only 4 (incremental build) is open. To look up one word, use `tiacad help WORD` or
+[LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md). The YAML format it
+replaced is described in [YAML_REFERENCE.md](../archive/YAML_REFERENCE.md). **What the language is for, who it
 serves and how features are judged: [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md); read it
 first.** The vocabulary in sections 5 to 10 and 13 is version 2 (side words, labelled sizes,
 `tilt`/`turn`, `drill`), accepted by Scott on 2026-12-07 and implemented; why each word is the way
@@ -741,13 +740,14 @@ Each phase ends with the full test suite green and the sticker-tray production p
    ([LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md) step D);
    resumed Scott, 2026-12-12, when Scott dropped the gate (TCAD-48 rejected).* Next: the converter (TCAD-44).
 6. **Remove YAML.** Delete `parser/`, the YAML branch of `load_model`, `tiacad-schema.json` and
-   `utils/yaml_context.py`. Keep a one-release `tiacad convert` command for anyone with private YAML
+   `utils/yaml_context.py`. *Done 2027-01-01,* with `dag/`, the spatial resolver, the sketch classes and the validation rules that read YAML
+   operations. Keep a one-release `tiacad convert` command for anyone with private YAML
    models.
 7. **Docs** (TCAD-52). *Done 2026-12-21:* `docs/user/LANGUAGE_REFERENCE.md` is generated from
    `tiacad_core/language/reference.py` and the function table (tests build every example and fail when
    it is out of date), and is also `tiacad help`. TUTORIAL and GLOSSARY are rewritten, EXAMPLES_GUIDE
    became `examples/README.md` and `examples/language/README.md`, and 18 goldens moved to
-   `examples/language/`. This spec stays as the rules and reasons. YAML_REFERENCE goes with phase 6.
+   `examples/language/`. This spec stays as the rules and reasons. YAML_REFERENCE went to the archive with phase 6.
 
 ### 20.3 Risks
 

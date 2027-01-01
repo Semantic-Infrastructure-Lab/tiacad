@@ -10,16 +10,15 @@
 # the whole CI matrix — 2.7 on a 3.10 leg tested a different kernel, now dropped)
 cadquery>=2.8.0
 
-# YAML parsing
+# For `tiacad convert`, which reads the retired YAML format, and for --set values
 pyyaml>=6.0.2
 simpleeval>=1.0.0
-
-# Dependency graph (DAG) system
-networkx>=3.4
 
 # Scientific computing (for hull operations)
 # scipy>=1.13 is the first release with numpy 2.0 support
 scipy>=1.13.0
+# trimesh needs it to split a mesh into pieces and to read 3MF, but does not install it
+networkx>=3.4
 numpy>=2.0.0
 trimesh>=4.11.0
 
@@ -29,15 +28,11 @@ lib3mf>=2.4.0
 # Visualization (3D rendering to PNG)
 pyvista>=0.46.0
 
-# File watching (used by tiacad watch / DAG rebuild-on-save)
+# File watching (tiacad watch)
 watchdog>=6.0.0
 
 # Image processing (for visual regression testing)
 Pillow>=11.0.0
-
-# Schema validation used by --validate-schema and schema tests (a required dep;
-# the CI import-guard hard-fails if it can't import)
-jsonschema>=4.20.0
 
 # Testing
 pytest>=8.0.0

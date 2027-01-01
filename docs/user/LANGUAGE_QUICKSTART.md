@@ -150,5 +150,4 @@ part with what goes in it.
 up they print. `./tiacad help WORD` ends with the models that use the word. In production: [the sticker tray](../../examples/sticker_drawer/sticker_tray_numbered.tiacad) and
 [the spool holder](../../examples/spool_holder/spool_holder.tiacad).
 
-The other `.yaml` files under `examples/` are in the older format until they are converted
-([LANGUAGE_MIGRATION.md](../architecture/LANGUAGE_MIGRATION.md)). The tool tells the two apart by content, not by name.
+A model in the old YAML format has to be rewritten first: `./tiacad convert FILE.yaml -o FILE.tiacad`.

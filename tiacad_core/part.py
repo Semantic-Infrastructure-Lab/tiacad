@@ -30,7 +30,7 @@ from .utils.geometry import get_center as utils_get_center, get_bounding_box as 
 class Part:
     """Represents a geometric part in TiaCAD
 
-    This is the core internal representation used during YAML processing.
+    This is the core internal representation of a built piece.
 
     Design Philosophy:
     - Simple: Wraps geometry from any backend

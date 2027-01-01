@@ -161,6 +161,6 @@ A pair is about 135 g of filament (a few dollars) plus about 9 hours of printer 
 ## Related
 
 - [PRINTERS.md](../../docs/developer/PRINTERS.md) for printer setup, including the Creator 5 Pro
-- [YAML_REFERENCE.md](../../docs/user/YAML_REFERENCE.md) for the model syntax
+- [LANGUAGE_REFERENCE.md](../../docs/user/LANGUAGE_REFERENCE.md) for the model syntax
 - [MODEL_VALIDATION.md](../../docs/developer/MODEL_VALIDATION.md) for measure-plus-contract validation
 - [VALIDATION_STRENGTHENING.md](../../docs/developer/VALIDATION_STRENGTHENING.md) for the `section` probe and contract relations

@@ -33,7 +33,7 @@ def _render_section(args, input_file: Path) -> int:
         output_path = _resolve_render_output_path(
             input_file, args.output, suffix="_section" + _override_tag(overrides))
         doc = load_model(
-            str(input_file), validate_schema=args.validate_schema, param_overrides=overrides)
+            str(input_file), param_overrides=overrides)
         written_path = render_section(doc, str(output_path), axis, value, title=input_file.stem,
                                       names=_named_parts(args, doc))
         print_success(f"Section render written to {Colors.CYAN}{written_path}{Colors.RESET}")
@@ -65,7 +65,7 @@ def cmd_render(args):
         output_path = _resolve_render_output_path(
             input_file, args.output, suffix="_trust" + _override_tag(overrides))
         doc = load_model(
-            str(input_file), validate_schema=args.validate_schema, param_overrides=overrides)
+            str(input_file), param_overrides=overrides)
         report = AssemblyValidator().validate_document(doc)
         written_path = render_trust(
             doc, str(output_path), title=input_file.stem,

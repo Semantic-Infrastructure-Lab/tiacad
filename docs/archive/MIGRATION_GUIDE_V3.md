@@ -1,5 +1,7 @@
 # TiaCAD v3.0 Migration Guide
 
+> **Archived 2027-01-01.** TiaCAD no longer reads YAML models. To rewrite one in the TiaCAD language: `tiacad convert FILE.yaml -o FILE.tiacad`.
+
 **Upgrading from v0.3.0 to v3.0**
 
 This guide helps you migrate your existing TiaCAD YAML files from v0.3.0 to the new v3.0 architecture.

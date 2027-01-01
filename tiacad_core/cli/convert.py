@@ -6,7 +6,7 @@ from .output import print_error, print_info, print_success
 
 
 def cmd_convert(args):
-    """Print the converted source, or write it with -o. Accept the result with scripts/compare_models.py."""
+    """Print the converted source, or write it with -o. """
     from ..language.convert import Unsupported, convert_file
 
     input_file = Path(args.input)
@@ -29,5 +29,6 @@ def cmd_convert(args):
     print_success(f"Wrote {out}")
     if renamed:
         print_info("Renamed (built-in words): " + ", ".join(f"{a} -> {b}" for a, b in renamed.items()))
-    print_info(f"Check it: scripts/compare_models.py {input_file} {out}")
+    print_info(f"Check it: tiacad verify {out}, and look at it: tiacad render {out}. To compare it with the YAML, use commit "
+               "15bf54e, the last that builds both: scripts/compare_models.py")
     return 0
