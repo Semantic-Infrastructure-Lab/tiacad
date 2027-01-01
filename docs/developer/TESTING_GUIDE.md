@@ -1,5 +1,5 @@
 ---
-title: "TiaCAD Testing Guide"
+title: "TiaCAD testing guide"
 type: guide
 beth_topics:
   - tiacad
@@ -8,409 +8,86 @@ beth_topics:
   - visual-regression
 ---
 
-# TiaCAD Testing Guide
+# TiaCAD testing guide
 
-**Updated:** 2026-07-09
-**Status:** Active
+How to run the tests, what each group protects, and where a new test goes. How to show that one *model* is right is a
+different question: [MODEL_VALIDATION.md](MODEL_VALIDATION.md).
 
----
-
-## Table of Contents
-
-1. [Current State](#current-state)
-2. [Testing Model](#testing-model)
-3. [Correctness Gap — What We Know](#correctness-gap--what-we-know)
-4. [Running Tests](#running-tests)
-5. [Test Categories](#test-categories)
-6. [Testing Utilities](#testing-utilities)
-7. [Writing New Tests](#writing-new-tests)
-8. [Troubleshooting](#troubleshooting)
-
----
-
-## Current State
-
-TiaCAD has a large automated test suite spanning parser, correctness, DAG, visualization, and integration coverage.
-
-| Category | Location | Scope | Notes |
-|---|---|---|---|
-| Parser | `test_parser/` | broad | YAML → geometry pipeline |
-| Correctness | `test_correctness/` | broad | Attachment, rotation, dimensions, example contracts, trust contracts |
-| Visual regression | `test_visual_regression.py` | broad | Pixel-diff vs reference images — catches regressions, not original correctness |
-| DAG (incremental rebuild) | `test_dag/` | focused | Graph, invalidation, cache, builder |
-| Testing utilities | `test_testing/` | focused | Tests for the test utilities themselves |
-| Integration | scattered | broad | Multi-component workflows |
-| Unit | scattered | broad | Backend, part, spatial, stdlib contracts, etc. |
+## Running them
 
 ```bash
-pytest                          # full suite — ~2 min
-pytest tiacad_core/tests/test_correctness/   # geometric correctness — ~2s
-pytest -m visual                # visual regression — ~60s
-pytest tiacad_core/tests/test_dag/           # DAG tests — <1s
+env -u PYTHONPATH .venv/bin/python -m pytest -m "not visual" -n 8     # everything but the image comparisons
+env -u PYTHONPATH .venv/bin/python -m pytest -m visual -n 4           # the image comparisons
+env -u PYTHONPATH .venv/bin/python -m pytest tiacad_core/tests/test_language -n 4
+env -u PYTHONPATH .venv/bin/python -m pytest --lf                     # only what failed last time
 ```
 
----
+There are about 3,200 tests. On a 12-thread laptop the first command takes about three minutes and the second about half a
+minute. CI runs both on every push to `main`. `env -u PYTHONPATH` matters only if you have one set: another package can shadow
+a standard module.
 
-## Testing Model
+To check models without the test suite: `./tiacad verify examples/language/*.tiacad`.
 
-The canonical evidence model — schema → analytical contracts → mesh validity → visual
-review → debug bundles/deltas — is documented in [MODEL_VALIDATION.md](MODEL_VALIDATION.md).
-The short version: visual regression is useful, but it is not the oracle. If expected
-behavior can be stated as a measured fact, prefer a contract.
+## What protects what
 
----
+Under `tiacad_core/tests/`:
 
-## Correctness Gap — What We Know
-
-**The core problem:** TiaCAD can produce geometry that looks plausible but is wrong in ways the test suite doesn't catch.
-
-### What the tests actually verify
-
-| Layer | Tested | How |
-|---|---|---|
-| Primitive dimensions (box width, cylinder radius) | ✅ | `test_dimensional_accuracy.py` |
-| Boolean volume math (union, difference, intersection) | ✅ | `test_dimensional_accuracy.py` + `test_trust_contracts.py` |
-| Attachment distance between parts | ✅ | `test_attachment_correctness.py` |
-| Rotation angles on primitives | ✅ | `test_rotation_correctness.py` |
-| Mesh validity (watertight, no self-intersections) | ✅ | `test_geometry_validation.py` and geometry summaries |
-| Visual pixel consistency vs reference images | ✅ | `test_visual_regression.py` |
-| Trust scenario geometry | ✅ | `test_trust_contracts.py` — per-part dims + volumes + positions |
-
-### What visual regression still cannot prove
-
-The visual regression tests prove that rendered output is consistent with a reference image. They cannot prove the reference image was correct, and they cannot reliably catch:
-
-- A part built with **wrong dimensions** (a 50mm box instead of 100mm)
-- **Misplaced geometry** — a hole that ended up in the wrong position
-- A **boolean that silently failed** and left the solid untouched
-- An **assembly with correct-shaped parts in wrong relative positions**
-
-Visual tests only catch *looks different from the last snapshot*. For subtle errors (a 2mm mistake, a 10° rotation error), pixel diff may not catch it at typical render resolution.
-
-### The "snapshot of a bug" risk
-
-The 51 visual reference images were generated at some point. If a bug existed at snapshot time, the reference *is* the bug. Visual regression tests would then actively protect incorrect behavior.
-
-### What we've done about it
-
-Geometric contracts are now in place for the most important correctness paths:
-- `test_correctness/test_example_contracts.py` — all assembly examples with Tier 2 contracts
-- `test_correctness/test_trust_contracts.py` — all 20 trust YAMLs with per-part dimension, volume, and positional assertions (session: rainbow-ember-0316)
-
-Together these are the primary regression net against "built but wrong" geometry.
-
-### Remaining approaches
-
-**A. Add or improve geometric contracts where intent is clear**
-
-For each important example, assert what the geometry should measure:
-```python
-# test_correctness/test_example_contracts.py
-doc = TiaCADParser().parse_file("examples/bracket_with_hole.yaml")
-part = doc.get_part("final")
-dims = get_dimensions(part)
-assert dims["width"] == pytest.approx(80.0, abs=0.1)
-assert dims["height"] == pytest.approx(40.0, abs=0.1)
-# Hole present: volume less than solid bounding box
-assert get_volume(part) < 80 * 40 * 10
-```
-This catches "built but wrong" directly. When a manual review finds a meaningful expected value, promote it into a test.
-
-**B. Use `tiacad check` and `tiacad debug` for fast manual and AI-assisted review**
-
-```bash
-tiacad check examples/bracket_with_hole.yaml
-# ✓ Geometry valid (watertight, 1 component)
-# ✓ Dimensions: 80.0 × 40.0 × 10.0 mm
-# ✓ Volume: 28,450 mm³
-# ✓ Parts in registry: final, base, hole_cyl
-
-tiacad debug examples/bracket_with_hole.yaml --bundle out/debug-bracket
-```
-No test writing needed. Use this after YAML changes to inspect measured facts, validation reports, build traces, and trust renders.
-
-**C. Audit examples with structured summaries**
-
-Run the example validator or generate debug bundles for changed examples:
-```bash
-python scripts/validate_examples.py
-tiacad debug examples/awesome_guitar_hanger.yaml --bundle out/hanger-debug
-```
-This gives reviewers a measured baseline for what the examples currently produce.
-
-**D. Use the trust renderer as a human + AI visual review layer**
-
-The trust renderer is a multi-view colored rendering tool for visually confirming that TiaCAD operations produce the expected 3D structure. It renders each part in a distinct color across 8 viewpoints in a 2×4 grid — two opposite isometrics (so no side or back face is hidden from both), an X-Ray pass for internal/occluded features, and Top/Front/Rear/Side/Bottom orthographics with dimension overlays — plus an axis indicator and a color legend, producing a single PNG you (or AI) can inspect and say "yep, that's right." The opposite-diagonal isometrics matter for review: a part mirrored to the wrong side or a feature on a back face is invisible from a single angle but shows up here.
-
-For assemblies fused into one solid by union, the renderer decomposes the final part along its operation DAG and colors each component distinctly (subtracted parts appear as translucent-red voids in the X-Ray panel). Without this, a fused assembly renders as one flat-colored blob where you can judge the silhouette but not whether the parts are actually connected or correctly placed — the exact class of error visual review is supposed to catch. This makes left/right symmetry, part connectivity, and misplacement directly inspectable per-component.
-
-```bash
-python scripts/trust_render.py examples/trust/stacked_boxes.yaml
-# → trust_output/stacked_boxes.png: 4-panel render, red box on bottom, blue on top
-```
-
-This is especially useful for:
-- Validating new primitives and operations as you build them
-- Catching positioning bugs that geometric assertions miss (a part in the wrong place but correct shape)
-- AI-assisted review — show the render and ask "is the blue cylinder centered on top of the red plate?"
-
-The trust renderer lives in `tiacad_core/visual/trust_renderer.py`. Curated trust scenarios are in `examples/trust/`.
-
-### Future validation improvements
-
-The highest-value next steps are:
-
-- model-local `contracts:` in YAML
-- a `tiacad verify` command that evaluates those contracts
-- reference-based measurements between anchors/faces/axes
-- before/after operation summaries in debug bundles
-- annotated trust renders with failed contract callouts
-- intentionally broken negative trust scenarios
-
----
-
-## Running Tests
-
-```bash
-# All tests
-pytest
-
-# Fast only (skip visual, ~10s)
-pytest -m "not visual"
-
-# Geometric correctness only (~2s)
-pytest tiacad_core/tests/test_correctness/
-
-# Visual regression (~60s)
-pytest -m visual
-
-# DAG tests (<1s)
-pytest tiacad_core/tests/test_dag/
-
-# Update visual reference images (creates new baselines)
-UPDATE_VISUAL_REFERENCES=1 pytest -m visual
-
-# Run only failed tests from last run
-pytest --lf
-
-# With coverage
-pytest --cov=tiacad_core --cov-report=html
-```
-
-### Run by directory
-
-```bash
-pytest tiacad_core/tests/test_correctness/
-pytest tiacad_core/tests/test_parser/
-pytest tiacad_core/tests/test_dag/
-pytest tiacad_core/tests/test_testing/
-```
-
----
-
-## Test Categories
-
-### Pytest Markers
-
-| Marker | Description | Command |
-|---|---|---|
-| `attachment` | Parts connect at correct locations | `pytest -m attachment` |
-| `rotation` | Parts orient correctly | `pytest -m rotation` |
-| `dimensions` | Measurements match spec | `pytest -m dimensions` |
-| `visual` | Pixel-diff vs reference images | `pytest -m visual` |
-| `integration` | Multi-component workflows | `pytest -m integration` |
-| `parser` | YAML parser tests | `pytest -m parser` |
-| `slow` | Tests taking >5s | `pytest -m "not slow"` |
-
-### Test directories
-
-```
-tiacad_core/tests/
-├── test_correctness/        # geometric correctness
-│   ├── test_attachment_correctness.py   — part positioning
-│   ├── test_dimensional_accuracy.py     — dimensions, volume, surface area
-│   ├── test_geometry_validation.py      — mesh validity via trimesh
-│   └── test_rotation_correctness.py     — rotation angles, normals
-├── test_dag/                # DAG + incremental rebuild
-│   ├── test_graph_builder.py
-│   ├── test_model_graph.py
-│   ├── test_invalidation_tracker.py
-│   ├── test_build_cache.py
-│   ├── test_incremental_builder.py
-│   └── test_visualizer.py
-├── test_parser/             # YAML → geometry pipeline
-├── test_testing/            # tests for testing utilities
-├── test_visualization/      # renderer tests
-├── test_validation/         # validation rules
-├── test_visual_regression.py  — pixel-diff for all examples
-└── visual_references/       — visual reference PNGs
-```
-
----
-
-## Testing Utilities
-
-Import from `tiacad_core.testing.*`.
-
-### Measurements
-
-```python
-from tiacad_core.testing.measurements import measure_distance, get_bounding_box_dimensions
-
-# Distance between part centers
-dist = measure_distance(part1, part2)
-
-# Distance between specific faces
-dist = measure_distance(box, cyl, ref1="face_top", ref2="face_bottom")
-assert dist < 0.01  # should be touching
-
-# Bounding box
-dims = get_bounding_box_dimensions(part)
-assert abs(dims['width'] - 50.0) < 0.1
-```
-
-### Orientation
-
-```python
-from tiacad_core.testing.orientation import get_orientation_angles, get_normal_vector, parts_aligned
-
-angles = get_orientation_angles(part)  # {"roll": 0, "pitch": 45, "yaw": 90}
-normal = get_normal_vector(part, "face_top")  # [0, 0, 1]
-aligned = parts_aligned(part1, part2, axis="z", tolerance=0.01)
-```
-
-### Dimensions
-
-```python
-from tiacad_core.testing.dimensions import get_dimensions, get_volume, get_surface_area
-
-dims = get_dimensions(part)
-# → {"width": 80.0, "height": 40.0, "depth": 10.0, "volume": 28450, "surface_area": ...}
-
-vol = get_volume(part)
-area = get_surface_area(part)
-```
-
-### Visual Regression
-
-```python
-from tiacad_core.testing.visual_regression import VisualRegressionTester, RenderConfig, pytest_visual_compare
-
-@pytest.mark.visual
-def test_my_model():
-    result = pytest_visual_compare(geometry=assembly, test_name="my_model", threshold=1.0)
-    assert result.passed, f"Pixel diff: {result.pixel_diff_percentage:.2f}%"
-```
-
-**Updating references:**
-```bash
-UPDATE_VISUAL_REFERENCES=1 pytest -m visual -k "test_name"
-```
-
----
-
-## Writing New Tests
-
-### Correctness test template
-
-```python
-import pytest
-from tiacad_core.parser.tiacad_parser import TiaCADParser
-from tiacad_core.testing.dimensions import get_dimensions, get_volume
-
-@pytest.mark.dimensions
-def test_bracket_dimensions():
-    """Bracket should be 80mm wide, hole reduces volume below solid."""
-    doc = TiaCADParser().parse_file("examples/bracket_with_hole.yaml")
-    part = doc.get_part("final")
-    dims = get_dimensions(part)
-    assert dims["width"] == pytest.approx(80.0, abs=0.1)
-    assert dims["height"] == pytest.approx(40.0, abs=0.1)
-    assert get_volume(part) < 80 * 40 * 10  # hole present
-```
-
-### Tolerances
-
-- Distances: `< 0.01` mm
-- Angles: `< 0.1` degrees
-- Volumes: within `1%` of expected
-- Dimensions: `abs=0.1` mm
-
-### What to assert for each example
-
-| Example type | What to test |
+| Tests | Catch |
 |---|---|
-| Simple primitive | Dimensions match spec parameters |
-| Boolean (difference) | Volume < solid bounding volume |
-| Boolean (union) | Volume ≤ sum of parts |
-| Transformed part | Position/angle matches transform spec |
-| Pattern | Part count × spacing matches spec |
-| Assembly | Key parts exist, relative positions correct |
+| `test_language/test_front_end.py`, `test_nothing_is_misread.py`, `test_checks_you_can_believe.py` | A word that builds the wrong thing, a mistake in a model that gets no error, a check that passes when it should not |
+| `test_language/test_differential_language.py` | A piece that a second geometry kernel, with separate code for every word, builds differently. Every language model is covered |
+| `test_language/test_reference.py`, `test_docs/` | A word with no help entry, an example in the docs that does not build, a broken link |
+| `test_correctness/test_embedded_contracts.py` | A model in `examples/` that fails its own `expect()` |
+| `test_correctness/test_determinism.py` | A model whose mesh changed at all since it was recorded in `golden_hashes.json` |
+| `test_correctness/test_golden_step.py` | A change in a part's faces and edges, against STEP files |
+| `test_correctness/test_metamorphic.py`, `test_property_based.py` | A broken rule that holds for any part: moving keeps the volume, a cut never adds any |
+| `test_visual_regression.py` | A YAML example whose picture changed |
+| `test_scripts/`, `test_cli/`, `test_exporters/` | The commands, the printing scripts, the files written |
+| `test_validation/` | The warnings `verify` gives, and printability advice |
+| `test_parser/`, `test_dag/`, most other files at the top level | The YAML engine; they go when it does |
 
-### Testing deprecation warnings
+Only two of these know what is *right* without being told: the second kernel and the rules that hold for any part. The golden
+files and pictures only say that something changed. If a picture was taken of a bug, the test defends the bug.
 
-Legacy v3.0/v3.1 syntax still builds but raises `DeprecationWarning` (see
-`docs/developer/API_DEPRECATION_STRATEGY.md`). Assert both the warning *and*
-that the backward-compat mapping produces the same result as the new syntax:
+## Where a new test goes
+
+- **A new or changed word of the language:** its meaning in `test_front_end.py`, its mistakes in `test_nothing_is_misread.py`, and
+  its second version in `tiacad_core/testing/differential_language.py`. A word with no second version has to be added to the list
+  in `test_differential_language.py`, so the gap is a decision and not an accident.
+- **A bug:** first the smallest model that shows it. Then look for the same mistake in the neighbouring words and checks.
+- **A new check, or a change to one:** test that it *fails* on a part that is wrong. A check that cannot fail proves nothing:
+  for its first three weeks `holes_in` passed on parts with no hole at all.
+- **A new example:** put `expect()` in the file. The tests find it by themselves. Record its mesh with
+  `scripts/update_determinism_goldens.py --model FILE`.
 
 ```python
-import warnings
-import pytest
-from tiacad_core.geometry import MockBackend
-from tiacad_core.parser.tiacad_parser import TiaCADParser
-
-def test_old_cone_params_warn():
-    with pytest.warns(DeprecationWarning, match="radius_bottom.*deprecated"):
-        doc = TiaCADParser.parse_string(OLD_CONE_YAML, backend=MockBackend())
-    assert doc.parts.exists("frustum")
-
-def test_new_syntax_is_silent():
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        TiaCADParser.parse_string(NEW_CONE_YAML, backend=MockBackend())
-    assert not [w for w in caught if issubclass(w.category, DeprecationWarning)]
+def test_a_blind_hole_stops_where_it_should(tmp_path):
+    path = tmp_path / "m.tiacad"
+    path.write_text("plate = box(width=20, depth=20, height=10, bottom=0)\n"
+                    "part = plate - drill(plate.top, d=4, depth=6)\n"
+                    "expect(holes_in(part, d=4, count=1, depth=6, open=top))\n"
+                    "export(part)\n")
+    result = check_contract(load_model(str(path)))      # tiacad_core.testing.contracts, tiacad_core.loader
+    assert result.ok, result.summary()
 ```
 
-Run `pytest -W error::DeprecationWarning` to treat any *new* deprecated usage
-in the test corpus as a hard failure. Worked examples:
-`tiacad_core/tests/test_parser/test_deprecation_warnings.py`.
+Work expected numbers out by hand and write them down. A number read off the build only proves that the build has not changed.
 
----
+`tiacad_core.testing` has helpers for tests in Python: `get_dimensions`, `get_volume`, `get_surface_area`, `measure_distance`,
+`get_normal_vector`, `parts_aligned`, and `check_pieces` for the second kernel.
 
-## Troubleshooting
+## When the geometry is meant to change
 
-**Import errors:**
-```bash
-pip install -e .
-```
+1. Look at the part: `./tiacad render FILE`, `./tiacad describe FILE -p NAME`.
+2. Record the new mesh: `scripts/update_determinism_goldens.py --model FILE`, then read the diff. Volume and size should have
+   changed by what you expect, and no other model's entry should have moved.
+3. For a YAML example, its picture too: `UPDATE_VISUAL_REFERENCES=1 pytest -m visual -k NAME`
+   ([more](../../tiacad_core/tests/VISUAL_REGRESSION_README.md)).
 
-**Tests too slow:**
-```bash
-pytest -m "not slow and not visual"
-```
+## The trust gallery
 
-**Visual test fails but model looks correct:**
-```bash
-# Regenerate reference
-UPDATE_VISUAL_REFERENCES=1 pytest -m visual -k "failing_test_name"
-```
+`examples/trust/` holds 24 of the simplest possible models, about one for each thing the kernel does. Each says in its first lines what
+its picture should show. `scripts/trust_render.py --gallery` draws them all into `trust_output/`; someone then looks at every one and
+records it in [SIGNOFF.md](../../examples/trust/SIGNOFF.md). Do that after changing the renderer or a word they use.
 
-**Visual test passes but model was wrong:**
-This is the "snapshot of a bug" problem — the reference captured incorrect geometry. Fix the bug, visually confirm the new output is correct, then regenerate the reference intentionally.
-
-**Coverage report:**
-```bash
-pytest --cov=tiacad_core --cov-report=html
-open htmlcov/index.html
-```
-
-**Inspecting a model interactively (rotate/zoom/pan), not just the static trust render:**
-```bash
-tiacad build examples/your_model.yaml -o /tmp/model.stl
-f3d /tmp/model.stl   # apt install f3d if missing; left-drag orbit, scroll zoom, right-drag pan
-```
-`pyvista`'s built-in `Plotter.export_html()` is **broken** in this environment — the
-`trame_vtk` package's bundled `static_viewer.html` template is corrupted (it's a cached
-"404 | VTK.js" doc page, not the real viewer), so it silently writes a useless HTML file
-instead of raising. `pip install --force-reinstall trame_vtk` may fix it if that path is
-ever needed; `f3d` is the reliable local alternative in the meantime.
+To turn a part over in your hands: `./tiacad build FILE -o part.stl && f3d part.stl`.

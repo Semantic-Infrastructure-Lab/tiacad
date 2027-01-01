@@ -67,7 +67,7 @@ For AI-assisted debugging, TiaCAD emits a compact, machine-readable bundle per b
 - `final_trust.png` when trust rendering succeeds
 - `compare_report.json` when `--compare PREVIOUS_BUNDLE` is used
 
-This is the preferred input packet for AI-assisted review — see [MODEL_VALIDATION.md](MODEL_VALIDATION.md#ai-review-rules).
+This is the preferred input packet for AI-assisted review — see [MODEL_VALIDATION.md](MODEL_VALIDATION.md#when-an-agent-reviews-a-model).
 
 ### 1. Resolved Model Snapshot
 

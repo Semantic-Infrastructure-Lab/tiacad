@@ -155,7 +155,7 @@ rely on it for presence/absence guarantees.
 A `difference` that removes 0 mm³, or a `union` input that contributes 0 mm³, is
 almost always a bug. TiaCAD already builds every part, so it can check this on
 every model, in CI, with no contract to write. See "Boolean-effect assertions"
-in [MODEL_VALIDATION.md](MODEL_VALIDATION.md#best-next-improvements) — the single
+in [MODEL_VALIDATION.md](MODEL_VALIDATION.md) — the single
 highest-ROI improvement, and the one that would have turned this lucky catch into a
 CI failure nobody had to notice.
 
@@ -169,7 +169,7 @@ volume *ranges* — not that the mounting holes exist or that each subtract tool
 actually removes material. A boolean that silently left the solid untouched sits
 comfortably inside a volume *range* check. This is the "correctness gap" and the
 "boolean that silently failed" failure mode from
-[TESTING_GUIDE.md](TESTING_GUIDE.md#correctness-gap--what-we-know), demonstrated on
+[TESTING_GUIDE.md](TESTING_GUIDE.md#what-protects-what), demonstrated on
 a real committed model.
 
 ---

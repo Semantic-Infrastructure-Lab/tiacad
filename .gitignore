@@ -166,3 +166,4 @@ TASKS.md.lock
 
 # Slicer output (G-code, built STLs); profiles/base/slice_log.tsv under printing/ stay tracked
 examples/*/printing/out/
+TEST_STATUS.json
