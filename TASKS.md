@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 81
+next_id: 83
 archival: inline
 areas:
   VAL: 19
@@ -2674,13 +2674,13 @@ priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2026-12-27T11:17:50Z'
+updated: '2027-01-01T04:18:47Z'
 session: spectral-fate-1207
 depends_on: [TCAD-48]
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 9
+notes_next: 10
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2693,6 +2693,7 @@ notes_next: 9
 - [#6 2026-12-23T22:19:37Z session:azure-spectrum-1221] 2026-12-23: 91 of 122 buildable accepted (was 45), 0 mismatches; acceptance now also requires the converted file's contracts to pass. Added sketches (extrude, revolve, sweep, loft), patterns, finishing, moves to a face, polygon primitive, colours, relations. The rest is listed with reasons in LANGUAGE_MIGRATION.md. Next: write the accepted files into the repo (stdlib and components first, so imports can follow), which moves tests and goldens with them.
 - [#7 2026-12-27T07:30:24Z session:azure-spectrum-1221] 2026-12-26: the standard library (11 files) is in the language, read by use("std/...") and by YAML imports (bridge in component_importer). examples/components/ deleted (copies). Fixed: all four nuts had a bore that stopped halfway. Next: the models that import the library, sticker bin/divider/clip and the fit checks, then examples/validation/.
 - [#8 2026-12-27T11:17:50Z session:azure-spectrum-1221] 2026-12-27: examples/validation (21 files) and the sticker drawer (tray, tower) converted; YAML copies of the sticker bin, divider, clip and fit checks deleted. The converter carries comments and writes checked formulas as numbers. 75 buildable YAML models left. Next: examples/trust, then the top of examples/ (the hardware importers component_import_demo, hardware_assembly_demo and both pcb_standoff_assembly are there).
+- [#9 2027-01-01T04:18:47Z session:brave-unicorn-1231] 2026-12-31: examples/trust can convert now (TCAD-50 done): 12 of the 13 second-kernel models agree in converted form. By hand: pcb_standoff_assembly (imports), hull_spheres, linear_pattern (needs solids=5).
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
@@ -2816,18 +2817,20 @@ TCAD-48 is not runnable or fair as set up (review 2026-12-10). (1) scripts/grade
 ## TASK-TCAD-50 · Language phase-2 tail: differential tester (testing/differential.py) and contracts.discover_models_with_expect still read YAML directly
 
 ```yaml
-status: backlog
+status: done
 priority: medium
 effort: 3h
 tags: [language]
 created: '2026-12-11T05:05:06Z'
-updated: '2026-12-22T05:52:25Z'
+updated: '2027-01-01T04:18:47Z'
 session: rainy-isobar-1208
 parent: TCAD-38
 links:
   references:
   - docs/architecture/TIACAD_LANGUAGE_SPEC.md
-notes_next: 2
+  commits:
+  - ba0012373b0127bc37835b5ce76ac8240dacb8f4
+notes_next: 3
 ```
 
 Left open when phase 2 closed (spec section 20.2, phase 2 'Still open'; TCAD-38 note 5). Also phase-1 leftovers: cli/_common.py's default part ignores export's choice; contracts.discover_models_with_expect and testing/differential.py read YAML directly.
@@ -2835,6 +2838,7 @@ Left open when phase 2 closed (spec section 20.2, phase 2 'Still open'; TCAD-38 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-22T05:52:25Z session:azure-spectrum-1221] 2026-12-21 (dcce1df, 4852fcb): done here: a 3MF holds the exports (it held every named piece, cutters included), exports that share volume fail unless may_overlap, reference generated from the function table, debug bundle for language files. Left: testing/differential.py and contracts.discover_models_with_expect still read YAML directly.
+- [#2 2027-01-01T04:18:47Z session:brave-unicorn-1231] discover_models_with_expect already read language files. Second-kernel check: testing/differential_language.py, every named piece (volume, six sides, centre of mass). Profiles and fillets have no second version: TCAD-82.
 
 
 ## TASK-TCAD-51 · Language phase 4: incremental build (watch, debug, build cache) on the AST name graph
@@ -3532,6 +3536,44 @@ session: azure-spectrum-1221
 ```
 
 OrcaSlicer rejects bridge_line_width above the smallest declared nozzle, so slice_orca's mixed setup keeps 0.4. One-filament parts are fixed. Try bridge_density=50% with bridge_flow=2 for the mixed case, and have gcode_report warn when a bridge line is narrower than its nozzle. Affects the sticker trays only inside (over infill).
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-81 · expect(holes_in(p, d=)) passes when there is no such hole unless count= or at= is given; cylinders_in fails correctly
+
+```yaml
+status: done
+priority: high
+effort: 30m
+tags: [language, bug, contracts]
+created: '2027-01-01T04:08:24Z'
+updated: '2027-01-01T04:18:46Z'
+session: brave-unicorn-1231
+links:
+  commits:
+  - b3fac4514aa5c0fb79cd280c49c21e3696a7c8e1
+notes_next: 2
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2027-01-01T04:18:46Z session:brave-unicorn-1231] Also fixed: depth= and open= were ignored on a hole that goes through, so a blind hole that pierced the part passed. No shipped model relied on either gap.
+
+
+## TASK-TCAD-82 · Second-kernel check: teach differential_language.py profiles (polygon, rect, circle, ngon, slot with extrude and revolve)
+
+```yaml
+status: backlog
+priority: low
+effort: 2h
+tags: [language, validation]
+created: '2027-01-01T04:18:12Z'
+updated: '2027-01-01T04:18:12Z'
+session: brave-unicorn-1231
+```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
