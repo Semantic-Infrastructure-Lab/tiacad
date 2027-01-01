@@ -1,0 +1,9 @@
+"""Three balls at the corners of an equal-sided triangle, wrapped as if in stretched film.
+In the render: a rounded triangle from the top, a rounded bar from the front. The round ends are made of small flats."""
+side = 40
+ball = sphere(d=16)
+wrapped = hull(ball, place(ball, cx=side), place(ball, cx=side / 2, cy=side * sin(60)))
+
+# Smooth, it would be a triangle slab, three half-round edges and one ball: 25293.5. The flats cut a little off.
+expect(wrapped, volume=25293.5, volume_tol=25, bbox=[56, 50.641, 16], tol=0.05)
+export(wrapped)

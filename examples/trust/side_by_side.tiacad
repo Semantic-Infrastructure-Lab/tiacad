@@ -1,0 +1,11 @@
+"""Two equal blocks with a 20 mm gap between them.
+In the render: two equal rectangles with a clear gap from the front and the top, one rectangle from the side."""
+block = box(width=30, depth=20, height=20)
+red = place(block, right=-10)
+blue = place(block, left=10)
+
+expect(red, volume=12000, bbox=[30, 20, 20], left=-40, right=-10, bottom=-10, top=10)
+expect(blue, volume=12000, bbox=[30, 20, 20], left=10, right=40, bottom=-10, top=10)
+expect(clearance(red, blue), min=20, max=20)
+export(red, color="#E63946")
+export(blue, color="#2196F3")

@@ -1,0 +1,10 @@
+"""A spool: half its outline, spun all the way round the vertical axis.
+In the render: wide, narrow, wide from the front; a circle from the top."""
+outline = polygon(XZ, [0, 0], [25, 0], [25, 8], [10, 8], [10, 28], [25, 28], [25, 36], [0, 36])
+spool = revolve(outline, axis=Z)
+
+# two flanges, pi * 25^2 * 8 each, and a barrel, pi * 10^2 * 20
+expect(spool, volume=37699.111843, volume_tol=0.01, bbox=[50, 50, 36], bottom=0)
+expect(cylinders_in(spool, d=50, length=8, count=2))
+expect(cylinders_in(spool, d=20, length=20))
+export(spool)

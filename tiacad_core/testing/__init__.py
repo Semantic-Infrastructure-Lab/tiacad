@@ -20,9 +20,7 @@ Example:
     assert dist < 0.001  # Verify parts are touching
 
 See also:
-    docs/TESTING_CONFIDENCE_PLAN.md
-    docs/TESTING_QUICK_REFERENCE.md
-    docs/TESTING_GUIDE.md
+    docs/developer/TESTING_GUIDE.md
 """
 
 from .measurements import (
@@ -79,10 +77,8 @@ __all__ = [
     'VisualDiffResult',
     'RenderConfig',
     'pytest_visual_compare',
-    'differential_check',
-    'discover_eligible_trust_models',
-    'DifferentialResult',
-    'DifferentialError',
+    'check_pieces',
+    'PieceResult',
 ]
 
 
@@ -109,25 +105,8 @@ def __getattr__(name):
         }
         return exports[name]
 
-    if name in {
-        'differential_check',
-        'discover_eligible_trust_models',
-        'DifferentialResult',
-        'DifferentialError',
-    }:
-        from .differential import (
-            DifferentialError,
-            DifferentialResult,
-            differential_check,
-            discover_eligible_trust_models,
-        )
-
-        exports = {
-            'differential_check': differential_check,
-            'discover_eligible_trust_models': discover_eligible_trust_models,
-            'DifferentialResult': DifferentialResult,
-            'DifferentialError': DifferentialError,
-        }
-        return exports[name]
+    if name in {'check_pieces', 'PieceResult'}:
+        from . import differential
+        return getattr(differential, name)
 
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

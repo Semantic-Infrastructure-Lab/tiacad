@@ -1,0 +1,9 @@
+"""A rectangle spun round the left-to-right axis: a cylinder lying on its side.
+The same size as cylinder_basic, made another way, so the two have to agree.
+In the render: a circle from the side, a 40 x 30 rectangle from the front and the top."""
+outline = polygon(XZ, [0, 0], [40, 0], [40, 15], [0, 15])
+roller = revolve(outline, axis=X)
+
+expect(roller, volume=28274.333882, volume_tol=0.01, bbox=[40, 30, 30], left=0, right=40, cy=0, cz=0)
+expect(cylinders_in(roller, d=30, length=40, along=right))
+export(roller)

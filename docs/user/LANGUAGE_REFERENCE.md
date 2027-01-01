@@ -56,7 +56,7 @@ lid = box(width=dims.outer_w, depth=30, height=dims.wall)
 - Names starting with `_` are private to their file.
 - Use the same file several times with different numbers to get several sizes of one part.
 
-In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad), [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [pcb_assembly](../../examples/language/pcb_assembly.tiacad)
+In use: [bolted_bracket](../../examples/language/bolted_bracket.tiacad), [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad)
 
 ## Solids
 
@@ -337,7 +337,7 @@ foot = cylinder(d=8, length=3, along=bottom, start=[8, 8, 0])
 stand = plate + copies(foot, offsets=[[0, 0, 0], [64, 0, 0], [32, 44, 0]])
 ```
 
-In use: [pcb_assembly](../../examples/language/pcb_assembly.tiacad), [fan_guard](../../examples/language/fan_guard.tiacad), [guitar_hanger](../../examples/language/guitar_hanger.tiacad)
+In use: [fan_guard](../../examples/language/fan_guard.tiacad), [guitar_hanger](../../examples/language/guitar_hanger.tiacad), [pcb_assembly](../../examples/language/pcb_assembly.tiacad)
 
 ## Features
 
@@ -750,7 +750,7 @@ lid = place(box(width=80, depth=60, height=2), bottom=plate.top + 0.3)
 expect(clearance(lid, plate), min=0.2, max=0.4)
 ```
 
-In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad), [pcb_assembly](../../examples/language/pcb_assembly.tiacad)
+In use: [sticker_fit_check](../../examples/language/sticker_fit_check.tiacad), [ball_joint](../../examples/language/ball_joint.tiacad), [control_knob](../../examples/language/control_knob.tiacad)
 
 ### `no_overlap(a, b)`
 

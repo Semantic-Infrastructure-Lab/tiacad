@@ -1,0 +1,27 @@
+"""A circuit board held above a plate by four standoffs, with a screw down through each.
+In the render: three layers from the front, plate, standoffs and board; from the top, four screws near the board's corners."""
+corners = [[35, 25, 0], [-35, 25, 0], [35, -25, 0], [-35, -25, 0]]
+standoff = use("std/hardware/m3_standoff.tiacad", height=10).standoff
+shaft = use("std/hardware/m3_screw.tiacad", length=16).shaft
+
+plate_blank = box(width=100, depth=80, height=5)
+plate = plate_blank - drill(plate_blank.top, d=3.4, at=corners)
+standoffs = copies(place(standoff, on=plate), offsets=corners)
+board = place(box(width=80, depth=60, height=2), on=standoffs)
+pcb = board - drill(board.top, d=3.4, at=corners)
+screws = copies(place(shaft, cz=standoffs.cz), offsets=corners)
+
+expect(plate, bbox=[100, 80, 5], top=2.5)
+expect(standoffs, bbox=[76, 56, 10], solids=4, bottom=2.5, top=12.5)
+expect(pcb, bbox=[80, 60, 2], bottom=12.5, top=14.5)
+expect(screws, solids=4, bottom=-0.5, top=15.5)
+expect(holes_in(plate, d=3.4, through=True, at=[[35, 25, 0], [-35, 25, 0], [35, -25, 0], [-35, -25, 0]]))
+expect(holes_in(pcb, d=3.4, count=4, through=True))
+expect(touching(standoffs, plate))
+expect(touching(pcb, standoffs))
+expect(clearance(screws, plate), min=0.2, max=0.2)
+expect(clearance(screws, standoffs), min=0.1, max=0.1)
+export(plate, color="#4A90D9")
+export(standoffs, color="#C9CDD2")
+export(screws, color="#F59E0B")
+export(pcb, color="#2D7A2D")

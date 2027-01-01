@@ -1,0 +1,8 @@
+"""One upright cylinder, 30 across and 40 long.
+In the render: a 30 x 40 rectangle from the front and the side, a circle from the top."""
+pin = cylinder(d=30, length=40)
+
+# pi * 15^2 * 40
+expect(pin, volume=28274.333882, volume_tol=0.01, bbox=[30, 30, 40])
+expect(cylinders_in(pin, d=30, length=40))
+export(pin, color="#2196F3")

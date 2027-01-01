@@ -2,8 +2,7 @@
 A second interpretation of a TiaCAD language model, on the manifold3d kernel.
 
 :mod:`differential` compares a model built by CadQuery/OpenCascade with the same model built by
-manifold3d, a mesh kernel that shares no code with it. This module does the building for language
-files: it walks each named piece's expression and makes the solid again, with its own code for every
+manifold3d, a mesh kernel that shares no code with it. This module does the second building: it walks each named piece's expression and makes the solid again, with its own code for every
 word, so a mistake in how the language drives OpenCascade (a rotation the wrong way, a pattern about
 the wrong axis, a cut the kernel drops) shows up as a difference.
 

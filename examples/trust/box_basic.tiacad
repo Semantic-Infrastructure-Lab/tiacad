@@ -1,0 +1,6 @@
+"""One box: 50 wide, 30 deep, 20 high. Shows which way each size runs.
+In the render: the front is 50 x 20, the top 50 x 30."""
+block = box(width=50, depth=30, height=20)
+
+expect(block, volume=30000, volume_tol=0.01, bbox=[50, 30, 20])
+export(block, color="#E63946")

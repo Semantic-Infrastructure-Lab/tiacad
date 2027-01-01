@@ -1,0 +1,7 @@
+"""One cone: 40 across at the bottom, a point at the top, 40 long.
+In the render: a triangle from the front and the side, a circle from the top."""
+spike = cone(d1=40, d2=0, length=40)
+
+# 1/3 * pi * 20^2 * 40
+expect(spike, volume=16755.160819, volume_tol=0.01, bbox=[40, 40, 40])
+export(spike, color="#F59E0B")

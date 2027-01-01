@@ -1,0 +1,8 @@
+"""Only what two crossing slabs share: the 20 mm cube in the middle.
+In the render: a 20 x 20 square from every side, much smaller than either slab."""
+across = box(width=60, depth=20, height=20)         # runs left to right
+along = box(width=20, depth=60, height=20)          # runs front to back
+overlap = across & along
+
+expect(overlap, volume=8000, volume_tol=0.01, bbox=[20, 20, 20])
+export(overlap)

@@ -11,7 +11,7 @@ import pytest
 
 from tiacad_core.language import evaluator
 from tiacad_core.loader import LANGUAGE, detect_format
-from tiacad_core.testing.differential import check_pieces, differential_check
+from tiacad_core.testing.differential import check_pieces
 
 REPO = Path(__file__).resolve().parents[3]
 MODELS = sorted(str(p.relative_to(REPO)) for root in ("examples", "tiacad_core/stdlib") for p in (REPO / root).rglob("*.tiacad")
@@ -26,10 +26,9 @@ ONE_KERNEL_ONLY = {"fillet", "chamfer", "where", "shell", "offset", "hull", "tor
 @pytest.mark.parametrize("model", MODELS)
 def test_both_kernels_build_the_same_pieces(model):
     results = check_pieces(str(REPO / model))
-    wrong = [f"{r.final_part}: volume off by {r.volume_diff_relative:.3%}, sides by {r.bbox_diff_max:.4f} mm, "
-             f"centre of mass by {r.center_diff:.4f} mm" for r in results if r.eligible and not r.agrees]
+    wrong = [str(r) for r in results if not r.unsupported and not r.agrees]
     assert not wrong, "\n".join(wrong)
-    skipped = {r.reason.split("(")[0] for r in results if not r.eligible}
+    skipped = {r.unsupported.split("(")[0] for r in results if r.unsupported}
     assert skipped <= ONE_KERNEL_ONLY, f"no longer checked on the second kernel: {skipped - ONE_KERNEL_ONLY}"
 
 
@@ -43,7 +42,7 @@ def test_every_word_that_makes_a_piece_is_checked_or_listed():
 def _check(tmp_path, text):
     path = tmp_path / "m.tiacad"
     path.write_text(text)
-    return {r.final_part: r for r in check_pieces(str(path))}
+    return {r.name: r for r in check_pieces(str(path))}
 
 
 L_PART = ("foot = box(width=30, depth=20, height=4, left=0, front=0, bottom=0)\n"
@@ -66,8 +65,7 @@ L_PART = ("foot = box(width=30, depth=20, height=4, left=0, front=0, bottom=0)\n
 ])
 def test_each_word_means_the_same_to_both(tmp_path, line):
     result = _check(tmp_path, L_PART + line + "\n")["out"]
-    assert result.eligible, result.reason
-    assert result.agrees, result
+    assert result.agrees, str(result)
 
 
 @pytest.mark.parametrize("word, wrong, line", [
@@ -88,17 +86,12 @@ TILT, TURN, DRILL, RING = evaluator.tilt, evaluator.turn, evaluator.drill, evalu
 def test_overrides_reach_a_used_model(tmp_path):
     (tmp_path / "peg.tiacad").write_text("size = 5\ntall = size * 2\npeg = box(width=size, depth=size, height=tall)\n")
     result = _check(tmp_path, 'pegs = use("./peg.tiacad", size=8)\na = pegs.peg\nb = use("./peg.tiacad", size=3).peg\n')
-    assert result["a"].agrees and result["a"].volume_manifold == pytest.approx(8 * 8 * 16)
-    assert result["b"].agrees and result["b"].volume_manifold == pytest.approx(3 * 3 * 6)
+    assert result["a"].agrees and result["a"].volume == pytest.approx(8 * 8 * 16)
+    assert result["b"].agrees and result["b"].volume == pytest.approx(3 * 3 * 6)
 
 
 def test_an_unsupported_word_is_named_for_every_piece_made_from_it(tmp_path):
     result = _check(tmp_path, L_PART + "soft = fillet(foot, r=1)\nboth = soft + post\n")
-    assert result["part"].eligible
-    assert all(not result[name].eligible and "fillet()" in result[name].reason for name in ("soft", "both"))
+    assert result["part"].agrees
+    assert all("fillet()" in result[name].unsupported and not result[name].agrees for name in ("soft", "both"))
 
-
-def test_the_one_result_form_is_the_first_export(tmp_path):
-    path = tmp_path / "m.tiacad"
-    path.write_text(L_PART + "export(post)\nexport(foot)\n")
-    assert differential_check(str(path)).final_part == "post"

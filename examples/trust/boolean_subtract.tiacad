@@ -1,0 +1,10 @@
+"""A block with a round hole down through its middle.
+In the render: a square with a centred round hole from the top, a plain rectangle from the front."""
+block = box(width=60, depth=60, height=20)
+bore = cylinder(d=24, length=20)
+result = block - bore
+
+# 60*60*20 - pi * 12^2 * 20
+expect(result, volume=62952.213158, volume_tol=0.01, bbox=[60, 60, 20])
+expect(holes_in(result, d=24, through=True, at=[0, 0, 0]))
+export(result, color="#4CAF50")

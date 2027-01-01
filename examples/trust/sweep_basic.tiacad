@@ -1,0 +1,8 @@
+"""A round bar carried up 40 mm, then right 40 mm.
+In the render: an L from the front, the same thickness all along, with a mitred corner."""
+section = circle(XY, d=10)
+bar = sweep(section, path=[[0, 0, 0], [0, 0, 40], [40, 0, 40]])
+
+# pi * 5^2 * 80: at a mitre, what the outside of the corner gains the inside loses.
+expect(bar, volume=6283.185307, volume_tol=0.01, bbox=[45, 10, 45], left=-5, bottom=0, top=45)
+export(bar)

@@ -1,0 +1,15 @@
+"""A plate with six bolt holes evenly spaced on a circle, and a larger hole in the middle.
+In the render: from the top, six small holes 60 degrees apart around one large hole."""
+bolt_circle_r = 35
+
+plate = box(width=100, depth=100, height=8)
+bolt_hole = drill(plate.top, d=7, at=[bolt_circle_r, 0, plate.top])
+bolt_holes = ring(bolt_hole, count=6)
+final_plate = plate - bolt_holes - drill(plate.top, d=24)
+
+# 100*100*8 - 6 * pi * 3.5^2 * 8 - pi * 12^2 * 8
+expect(final_plate, volume=74533.629387, volume_tol=0.01, bbox=[100, 100, 8])
+expect(holes_in(final_plate, d=24, through=True, at=[0, 0, 0]))
+expect(holes_in(final_plate, d=7, through=True,
+                at=[[35, 0, 0], [17.5, 30.311, 0], [-17.5, 30.311, 0], [-35, 0, 0], [-17.5, -30.311, 0], [17.5, -30.311, 0]]))
+export(final_plate, color="#64748B")

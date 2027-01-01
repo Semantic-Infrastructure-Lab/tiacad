@@ -707,7 +707,8 @@ visually reviewed end-to-end and signed off. The review caught a real bug:
 `pcb_standoff_assembly.yaml`'s plate/PCB had `height`/`depth` swapped
 (rendered as a vertical wall, not a flat plate) — invisible to any
 volume-only check since volume doesn't depend on axis assignment; fixed, see
-KNOWN_LIMITATIONS.md #13.
+KNOWN_LIMITATIONS.md #13. (2026-12-31: the scenarios are in the language, and the assembly checks are
+`expect()` statements in the models, so `test_trust_contracts.py` is gone.)
 
 ### 4.8 — Schema truth reconciliation *(closes G4)*
 
@@ -938,6 +939,8 @@ an `expect:` block:
   (a 2026-07-11 doc-coherence pass) — their skip classifications and quality
   snapshot predate Phase 0's skip→hard-failure work and were actively
   misleading.
+  **2026-12-31:** the committed copy had not moved since July, so it was deleted; each CI run still uploads the file as its
+  `test-status` artifact.
 - ~~**Note on differential testing** (TCAD-VAL-2).~~ **Shipped 2026-07-18:**
   the original framing above was reconsidered rather than executed literally.
   Routing more code through `GeometryBackend` would not have delivered real
@@ -983,11 +986,11 @@ an `expect:` block:
   check against regardless of pattern support). Verified real agreement
   before trusting it: `circular_pattern.yaml`'s cross-kernel volume
   disagreement is 0.0007%, bbox disagreement 0.0mm. Full suite: 1957 passed.
-  **Language models, 2026-12-31 (TCAD-50):** `testing/differential_language.py` rebuilds every named piece of
-  a `.tiacad` file with manifold3d, from separate code for each word, and compares volume, the position of all six
-  sides and the centre of mass. `test_language/test_differential_language.py` runs it on every language model in
-  the repo, lists the words with no second version (fillets, and everything drawn as a profile: TCAD-82), and
-  checks that a word made to build the wrong thing is caught.
+  **Replaced 2026-12-31 (TCAD-50):** the trust models are in the language, so the YAML half above and
+  `test_differential.py` are gone. `testing/differential_language.py` rebuilds every named piece of every
+  `.tiacad` model with manifold3d, from separate code for each word, and compares volume, the position of all six
+  sides and the centre of mass (`test_language/test_differential_language.py`). Words with no second version are
+  listed there by name.
 - **Dependency posture modernized + CAD kernel unified (shipped 2026-07-10).**
   The old `>=` floors (numpy>=1.21 from 2021, cadquery>=2.6, scipy>=1.9,
   pyvista>=0.43) predated both the numpy-2 API split and the current OCCT

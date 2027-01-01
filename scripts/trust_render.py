@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-trust_render.py — render one or more TiaCAD YAML files for visual trust verification.
+trust_render.py — draw models for a visual check.
 
 Usage:
-    python scripts/trust_render.py examples/trust/box_basic.yaml
-    python scripts/trust_render.py examples/trust/          # all YAMLs in a dir
+    python scripts/trust_render.py examples/trust/box_basic.tiacad
+    python scripts/trust_render.py examples/trust/          # every model in a folder
     python scripts/trust_render.py --gallery                # all trust scenarios + HTML gallery
-    python scripts/trust_render.py examples/pcb_standoff_assembly.yaml --out /tmp/pcb.png
+    python scripts/trust_render.py examples/language/pcb_assembly.tiacad --out /tmp/pcb.png
 """
 
 import sys
@@ -25,11 +25,11 @@ TRUST_EXAMPLES_DIR = Path(__file__).parent.parent / "examples" / "trust"
 TRUST_OUTPUT_DIR = Path(__file__).parent.parent / "trust_output"
 
 
-def render_file(yaml_path: Path, output_path: Path) -> bool:
-    print(f"\n→ {yaml_path.name}")
+def render_file(path: Path, output_path: Path) -> bool:
+    print(f"\n→ {path.name}")
     try:
-        doc = load_model(yaml_path)
-        title = yaml_path.stem.replace("_", " ")
+        doc = load_model(path)
+        title = path.stem.replace("_", " ")
         out = render_trust(doc, str(output_path), title=title)
         print(f"  ✓ {out}")
         return True
@@ -79,8 +79,8 @@ def make_gallery(results: list, gallery_path: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Render TiaCAD YAML for visual trust verification")
-    parser.add_argument("paths", nargs="*", help="YAML file(s) or directory")
+    parser = argparse.ArgumentParser(description="Draw models for a visual check")
+    parser.add_argument("paths", nargs="*", help="model file(s) or folder")
     parser.add_argument("--out", help="Output PNG path (single file only)")
     parser.add_argument("--gallery", action="store_true", help="Render all trust scenarios + generate HTML gallery")
     args = parser.parse_args()
@@ -89,12 +89,12 @@ def main():
 
     if args.gallery or (not args.paths):
         # Render all trust scenarios
-        yaml_files = sorted(TRUST_EXAMPLES_DIR.glob("*.yaml"))
-        if not yaml_files:
-            print(f"No YAML files found in {TRUST_EXAMPLES_DIR}")
+        models = sorted(TRUST_EXAMPLES_DIR.glob("*.tiacad"))
+        if not models:
+            print(f"No models found in {TRUST_EXAMPLES_DIR}")
             sys.exit(1)
         results = []
-        for yf in yaml_files:
+        for yf in models:
             out_path = TRUST_OUTPUT_DIR / (yf.stem + ".png")
             ok = render_file(yf, out_path)
             results.append((yf.stem, out_path, ok))
@@ -102,28 +102,28 @@ def main():
         return
 
     # Collect input files
-    yaml_files = []
+    models = []
     for p in args.paths:
         path = Path(p)
         if path.is_dir():
-            yaml_files.extend(sorted(path.glob("*.yaml")))
+            models.extend(sorted([*path.glob("*.tiacad"), *path.glob("*.yaml")]))
         elif path.exists():
-            yaml_files.append(path)
+            models.append(path)
         else:
             print(f"Not found: {p}")
             sys.exit(1)
 
-    if not yaml_files:
-        print("No YAML files found")
+    if not models:
+        print("No models found")
         sys.exit(1)
 
-    if args.out and len(yaml_files) == 1:
+    if args.out and len(models) == 1:
         out_path = Path(args.out)
     else:
         out_path = None
 
     results = []
-    for yf in yaml_files:
+    for yf in models:
         dest = out_path or (TRUST_OUTPUT_DIR / (yf.stem + ".png"))
         ok = render_file(yf, dest)
         results.append((yf.stem, dest, ok))

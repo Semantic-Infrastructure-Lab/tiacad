@@ -1,0 +1,8 @@
+"""A block with all twelve edges bevelled at 45 degrees.
+In the render: flat bevels, and an eight-sided outline from every side."""
+block = box(width=40, depth=20, height=40)
+bevelled = chamfer(block, d=3)
+
+# No simple formula where three bevels meet; the same number as examples/validation/T1_chamfer.tiacad, which has this shape.
+expect(bevelled, volume=30344, volume_tol=0.01, bbox=[40, 20, 40])
+export(bevelled)

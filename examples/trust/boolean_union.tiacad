@@ -1,0 +1,9 @@
+"""Two slabs joined where they cross.
+In the render: a plus sign from the top, one solid with no seam or notch."""
+across = box(width=80, depth=20, height=20)         # runs left to right
+along = box(width=20, depth=60, height=20)          # runs front to back
+cross = across + along
+
+# 80*20*20 + 20*60*20, less the 20*20*20 they share
+expect(cross, volume=48000, volume_tol=0.01, bbox=[80, 60, 20], solids=1)
+export(cross)

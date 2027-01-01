@@ -1,0 +1,15 @@
+"""A base plate with a post near each end.
+In the render: from the front, two equal posts the same distance from the middle; from the top, two circles on a rectangle."""
+base = box(width=100, depth=40, height=8)
+post = place(cylinder(d=16, length=35), on=base)
+left_post = move(post, toward=left, by=35)
+right_post = move(post, toward=right, by=35)
+
+expect(base, volume=32000, bbox=[100, 40, 8], top=4)
+expect(left_post, volume=7037.168, bbox=[16, 16, 35], cx=-35, cy=0, bottom=4)
+expect(right_post, volume=7037.168, bbox=[16, 16, 35], cx=35, cy=0, bottom=4)
+expect(touching(left_post, base))
+expect(touching(right_post, base))
+export(base, color="#FF9800")
+export(left_post, color="#2196F3")
+export(right_post, color="#4CAF50")

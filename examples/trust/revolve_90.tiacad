@@ -1,0 +1,9 @@
+"""The same rectangle as revolve_x_axis, spun a quarter of the way: a wedge with two flat faces, one at the back and one below.
+It starts at the top and turns toward the front.
+In the render: a quarter circle from the side, a 40 x 15 rectangle from the front."""
+outline = polygon(XZ, [0, 0], [40, 0], [40, 15], [0, 15])
+quarter_roller = revolve(outline, axis=X, angle=90)
+
+# a quarter of pi * 15^2 * 40
+expect(quarter_roller, volume=7068.583471, volume_tol=0.01, bbox=[40, 15, 15], front=-15, back=0, bottom=0, top=15)
+export(quarter_roller)

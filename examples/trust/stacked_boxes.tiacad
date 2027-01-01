@@ -1,0 +1,10 @@
+"""A small block standing on a larger one.
+In the render: a step from the front, with no gap; from the top, blue centred in a red border."""
+lower = box(width=60, depth=40, height=20)
+upper = place(box(width=40, depth=30, height=15), on=lower)
+
+expect(lower, volume=48000, bbox=[60, 40, 20], top=10)
+expect(upper, volume=18000, bbox=[40, 30, 15], bottom=10, cx=0, cy=0)
+expect(touching(upper, lower))
+export(lower, color="#E63946")
+export(upper, color="#2196F3")

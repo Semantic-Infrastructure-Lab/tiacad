@@ -1,0 +1,10 @@
+"""A round post standing in the middle of a plate.
+In the render: from the top, a circle centred on a rectangle; from the front, a narrow post rising from a wide flat plate."""
+plate = box(width=80, depth=60, height=5)
+post = place(cylinder(d=20, length=25), on=plate)
+
+expect(plate, volume=24000, bbox=[80, 60, 5], top=2.5)
+expect(post, volume=7853.982, bbox=[20, 20, 25], bottom=2.5, cx=0, cy=0)
+expect(touching(post, plate))
+export(plate, color="#FF9800")
+export(post, color="#2196F3")

@@ -1,0 +1,9 @@
+"""The same rectangle as revolve_x_axis, spun half way: half a cylinder, with its flat face at the back.
+It starts at the top and turns toward the front.
+In the render: a half circle from the side, a 40 x 30 rectangle from the front."""
+outline = polygon(XZ, [0, 0], [40, 0], [40, 15], [0, 15])
+half_roller = revolve(outline, axis=X, angle=180)
+
+# half of pi * 15^2 * 40
+expect(half_roller, volume=14137.166941, volume_tol=0.01, bbox=[40, 15, 30], front=-15, back=0, bottom=-15, top=15)
+export(half_roller)

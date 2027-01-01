@@ -4,11 +4,10 @@ Trust Gallery Sign-off Ledger
 
 Formalizes scripts/trust_render.py --gallery into a committed, dated
 artifact (VALIDATION_STRENGTHENING.md section 4.7): a table pairing each
-trust scenario's *numeric* contract status (its embedded expect: block, if
-any) with its *visual* sign-off (a human or AI reviewer who actually looked
+trust scenario's *numeric* contract status (its expect() checks) with its *visual* sign-off (a human or AI reviewer who actually looked
 at the render and approved it, or flagged an issue).
 
-Neither half alone is enough — a passing expect: contract only proves the
+Neither half alone is enough — passing checks only prove the
 volume/bbox/topology are right, not that the model looks like what it's
 supposed to (orientation, which color is which, whether "centered" reads as
 centered); a visual glance alone can't catch a wrong dimension. Together
@@ -63,14 +62,14 @@ def _git_sha() -> str:
         return "unknown"
 
 
-def _contract_status(yaml_path: Path) -> str:
+def _contract_status(path: Path) -> str:
     try:
-        doc = load_model(str(yaml_path))
+        doc = load_model(str(path))
     except Exception as e:
         return f"parse error: {e}"
     expect = getattr(doc, "expect", {}) or {}
     if not expect:
-        return "no expect: block"
+        return "no checks"
     try:
         result = check_contract(doc)
     except ContractError as e:
@@ -96,7 +95,7 @@ def main() -> int:
     existing = _parse_existing_reviews()
     sha = _git_sha()
 
-    scenarios = sorted(TRUST_DIR.glob("*.yaml"))
+    scenarios = sorted(TRUST_DIR.glob("*.tiacad"))
     if not scenarios:
         print(f"No trust scenarios found in {TRUST_DIR}")
         return 1

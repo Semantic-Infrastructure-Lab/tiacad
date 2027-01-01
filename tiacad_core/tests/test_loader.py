@@ -81,7 +81,7 @@ def test_format_comes_from_content_not_extension():
 
 def test_load_model_builds_yaml_like_the_parser():
     from tiacad_core.parser.tiacad_parser import TiaCADParser
-    path = REPO / "examples/trust/box_basic.yaml"
+    path = REPO / "examples/simple_box.yaml"
     doc = load_model(path)
     assert isinstance(doc, TiaCADDocument)
     assert doc.parts.list_parts() == TiaCADParser.parse_file(str(path)).parts.list_parts()
@@ -121,4 +121,4 @@ def test_validate_model_reports_instead_of_raising(tmp_path):
     bad.write_text("parts:\n  a:\n    primitive: nosuchthing\n")
     ok, errors = validate_model(bad)
     assert not ok and errors
-    assert validate_model(REPO / "examples/trust/box_basic.yaml") == (True, [])
+    assert validate_model(REPO / "examples/simple_box.yaml") == (True, [])

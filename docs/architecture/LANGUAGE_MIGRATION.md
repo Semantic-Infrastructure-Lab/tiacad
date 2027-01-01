@@ -137,6 +137,11 @@ writes a checked formula as the number it gives. `T3_lego_2x1` (sealed voids) is
 the YAML sticker bin, divider, clip and fit checks were older copies of the models in `examples/language/` and are deleted.
 `validation/negative*/` stays YAML: it tests the YAML engine and goes with it.
 
+**2026-12-31: `examples/trust/` is in the language**, all 24 written by hand: the same solids (zero symmetric difference), except
+`pcb_standoff_assembly`, whose screws went through solid plate and the very edge of the board. `examples/language/pcb_assembly`
+had the same wrong corner positions; both are fixed. What the assembly tests used to check in Python is now `expect()` in the models.
+Left: the 46 models at the top of `examples/` (20 convert as they are) and the 5 in `thingiverse_rebuilds/` (all convert).
+
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 
 14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. `expect(p, volume=, volume_tol=)`
@@ -159,17 +164,14 @@ in [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
 ## Code that reads YAML directly
 
 These glob `*.yaml` or call the parser instead of `load_model` and move as files convert:
-`scripts/trust_render.py`, `scripts/trust_signoff.py`, `scripts/generate_golden_steps.py`,
+`scripts/generate_golden_steps.py`,
 `scripts/validate_examples.py`, `tiacad_core/visual/trust_renderer.py`,
-and the test gates `test_example_contracts`, `test_trust_contracts`, `test_assembly_contracts`,
+and the test gates `test_example_contracts`, `test_assembly_contracts`,
 `test_geometry_validation`, `test_golden_step`, `test_negative_contracts`,
 `test_negative_trust_scenarios`, `test_visual_regression`, `test_parser/test_known_keys`,
 `test_parser/test_schema_validation` (the last two retire with the parser). Golden hashes and STEP
 goldens are rekeyed to the new paths, not regenerated, unless TCAD-37 changes the geometry.
 
-`testing/differential.py` reads both formats since 2026-12-31 (TCAD-50), so converting `examples/trust/` keeps its check on a
-second kernel. Of the 13 models it covers, 12 agree in their converted form and `pcb_standoff_assembly` has no converted form yet.
-Rename the files in `test_differential.py`'s expected sets as they convert; `linear_pattern` moves to the covered set.
 
 ## Order
 

@@ -30,11 +30,11 @@ color, which would defeat the decomposition.
 Usage:
     from tiacad_core.visual.trust_renderer import render_trust
 
-    doc = load_model("examples/trust/stacked_boxes.yaml")
+    doc = load_model("examples/trust/stacked_boxes.tiacad")
     render_trust(doc, "trust_output/stacked_boxes.png")
 
 Or from the CLI:
-    python scripts/trust_render.py examples/trust/stacked_boxes.yaml
+    python scripts/trust_render.py examples/trust/stacked_boxes.tiacad
 """
 
 import logging

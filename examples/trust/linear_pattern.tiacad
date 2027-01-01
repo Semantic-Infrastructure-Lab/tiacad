@@ -1,0 +1,7 @@
+"""A row of five blocks, 30 mm from one to the next.
+In the render: five equal squares with a 10 mm gap between them from the top, a single square from the side."""
+block = box(width=20, depth=20, height=20)
+blocks = row(block, count=5, spacing=30)
+
+expect(blocks, volume=40000, volume_tol=0.01, bbox=[140, 20, 20], solids=5, left=-10, right=130)
+export(blocks)

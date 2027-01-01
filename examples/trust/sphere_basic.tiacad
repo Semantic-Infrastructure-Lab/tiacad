@@ -1,0 +1,6 @@
+"""One ball, 40 across. In the render: a circle from every side."""
+ball = sphere(d=40)
+
+# 4/3 * pi * 20^3
+expect(ball, volume=33510.321638, volume_tol=0.01, bbox=[40, 40, 40])
+export(ball, color="#3B82F6")

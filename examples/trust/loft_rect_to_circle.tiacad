@@ -1,0 +1,10 @@
+"""A 40 mm square at the bottom blending into a 30 mm circle at the top.
+In the render: narrowing upward from the front; square corners at the bottom that round off as they rise."""
+foot = rect(XY, width=40, depth=40)
+rim = circle(XY, d=30, at=30)
+transition = loft(foot, rim)
+
+# No simple formula: the kernel decides how the corners round off. Measured once and looked at; it lies between
+# the circle's column (21,206) and the square's (48,000), close to their average.
+expect(transition, volume=33872.379, volume_tol=0.5, bbox=[40, 40, 30], bottom=0, top=30)
+export(transition)

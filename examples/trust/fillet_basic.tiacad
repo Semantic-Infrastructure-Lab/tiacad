@@ -1,0 +1,8 @@
+"""A block with all twelve edges rounded.
+In the render: no sharp corner anywhere, and all eight corners soft."""
+block = box(width=40, depth=20, height=40)
+rounded = fillet(block, r=3)
+
+# A box grown by a ball: worked out in examples/validation/T1_fillet.tiacad, which has the same shape.
+expect(rounded, volume=31263.592714, volume_tol=0.01, bbox=[40, 20, 40])
+export(rounded)
