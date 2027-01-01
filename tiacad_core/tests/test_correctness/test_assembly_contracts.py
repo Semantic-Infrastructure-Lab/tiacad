@@ -3,8 +3,7 @@ Tier 4 — Assembly relational contracts (VALIDATION_STRENGTHENING.md section 3)
 
 Proves parts are in the right place *relative to each other* -- the thing
 single-part volume/bbox and visual regression both miss. The Tier 4 corpus
-(`examples/validation/T4_*.tiacad`, plus `examples/pcb_standoff_assembly.yaml`
-and `examples/hardware_assembly_demo.yaml`) is already discovered and checked
+(`examples/validation/T4_*.tiacad`) is already discovered and checked
 by the generic `test_embedded_contracts.py::test_embedded_contract` -- every
 model with an `expect:` block, `relations:` included, is validated there with
 no per-example test code required (the whole point of section 4.1). This file
@@ -33,7 +32,6 @@ import pytest
 
 from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.loader import load_model
-from tiacad_core.parser import TiaCADParser
 from tiacad_core.part import Part
 from tiacad_core.testing.contracts import check_contract
 
@@ -243,16 +241,6 @@ class TestT4CorpusHandVerified:
         # collision) -- shaft's X/Y half-extent must be <= the hole's (3.0).
         shaft_radius = (shaft["max"][0] - shaft["min"][0]) / 2
         assert shaft_radius < 3.0
-
-    def test_hardware_assembly_demo_heads_track_their_shafts(self):
-        doc = TiaCADParser.parse_file(str(EXAMPLES_DIR / "hardware_assembly_demo.yaml"))
-        for prefix in ("m3", "m4", "m5", "m6"):
-            shaft = doc.parts.get(f"{prefix}_pos").get_bounds()
-            head = doc.parts.get(f"{prefix}_head_pos").get_bounds()
-            assert shaft["max"][2] == pytest.approx(head["min"][2], abs=1e-6), (
-                f"{prefix}: shaft top {shaft['max'][2]} != head bottom {head['min'][2]} "
-                "-- head has drifted away from its shaft again (KNOWN_LIMITATIONS.md #11)"
-            )
 
 
 def test_at_least_one_t4_model_present():

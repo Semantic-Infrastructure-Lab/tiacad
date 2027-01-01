@@ -231,7 +231,7 @@ class TestValidatorIntegration:
 
     def test_validate_guitar_hanger_broken(self):
         """
-        TCAD-VAL-8: guitar_hanger_with_holes.yaml has no genuinely orphaned
+        TCAD-VAL-8: the old guitar_hanger_with_holes.yaml had no genuinely orphaned
         part — 'beam' is listed in export.parts, so it's correctly *not*
         flagged. (Prior to the TCAD-VAL-8 fix, _get_used_parts/_get_exported_parts
         always returned empty sets due to a dict-vs-attribute mismatch, so
@@ -271,17 +271,6 @@ export:
         ]
 
         assert len(positioning_warnings) > 0, "Should detect orphan_box not positioned"
-
-    def test_validate_guitar_hanger_fixed(self):
-        """Test validation on fixed guitar hanger"""
-        validator = AssemblyValidator()
-
-        doc = TiaCADParser.parse_file('examples/guitar_hanger_named_points.yaml')
-
-        report = validator.validate_document(doc)
-
-        # Fixed design should pass (no errors, warnings are OK)
-        assert report.error_count == 0
 
 
 class TestBackendAwareValidation:
@@ -657,7 +646,7 @@ class TestBrepGeometryValidation:
         world_position at the orphaned part's own (unpositioned) center,
         so a trust render can point at where it sits by default.
 
-        'beam' in guitar_hanger_with_holes.yaml is exported, not orphaned, so
+        'beam' in the old guitar_hanger_with_holes.yaml was exported, not orphaned, so
         (post TCAD-VAL-8 fix) it's no longer a valid orphan fixture — use a
         synthetic document with a genuinely unreferenced, unexported part.
         """
@@ -749,7 +738,7 @@ export:
         geometry comes from the sketch operation — YAML_REFERENCE.md's
         documented workaround is a placeholder part named with a leading
         underscore (`_placeholder`, `_dummy` — see examples/bottle_revolve.yaml,
-        examples/egg.yaml, examples/text_simple.yaml). That placeholder used to
+        examples/egg.yaml). That placeholder used to
         get flagged by both UnusedPartsRule and MissingPositionRule every
         single time, permanently, for every sketch-only file — 2 spurious
         "dead work" warnings baked into the validation baseline. Both rules

@@ -32,17 +32,6 @@
     "part": "bracket_chamfered",
     "volume": 65928.14825383054
   },
-  "examples/component_import_demo.yaml": {
-    "bbox": [
-      200.0,
-      3.0,
-      150.0
-    ],
-    "canonical_mesh_hash": "f00dc66b433bbbeabd2be411ef4c069ba08d7b6008ec0329f0d854f573f52c38",
-    "mesh_hash": "6eac351cb686bd8f29f6dba020bc071570d97b471c085d430298e3a9a47f260c",
-    "part": "panel",
-    "volume": 90000.0
-  },
   "examples/dag_test_simple.yaml": {
     "bbox": [
       50.0,
@@ -75,28 +64,6 @@
     "mesh_hash": "8b7e873e713cfd992d9e108de36f9c427e5de41549c1919c79e5464fef61b914",
     "part": "demo_box_filleted",
     "volume": 48926.990816987236
-  },
-  "examples/guitar_hanger_named_points.yaml": {
-    "bbox": [
-      100.0,
-      75.0,
-      10.0
-    ],
-    "canonical_mesh_hash": "38b7477816fe5451d109e94ddafe54489cab9d6b292285bddee2185554af1989",
-    "mesh_hash": "c5620c36833fc773579cdf240878858a9b108ec140739e8787d06da4496b3012",
-    "part": "plate_with_holes",
-    "volume": 74681.91374382403
-  },
-  "examples/hardware_assembly_demo.yaml": {
-    "bbox": [
-      100.0,
-      4.0,
-      80.0
-    ],
-    "canonical_mesh_hash": "82816ca89575fb32540816395fc3ad4c879484243f2ae3d5539d6748871c6947",
-    "mesh_hash": "643b508ce7845e9fba13c84bce99d862b7a9096d17da2d77dfd645770fc13925",
-    "part": "plate",
-    "volume": 31999.999999999996
   },
   "examples/language/ball_joint.tiacad": {
     "bbox": [
@@ -450,28 +417,6 @@
     "part": "body",
     "volume": 98687.66820979082
   },
-  "examples/lego_brick_2x1.yaml": {
-    "bbox": [
-      16.0,
-      9.6,
-      9.6
-    ],
-    "canonical_mesh_hash": "5a8040aef1fd8511ab2f70bf654a29eac378b48a0758395c21eefebcdf6d5163",
-    "mesh_hash": "96a8156a1862eb6ccba00a80a1c63847d89ccde0fa882c05c5b76a10c3e090e1",
-    "part": "final_brick",
-    "volume": 891.3061526829996
-  },
-  "examples/lego_brick_3x1.yaml": {
-    "bbox": [
-      24.0,
-      9.6,
-      9.6
-    ],
-    "canonical_mesh_hash": "9eb93a71c7988f114e2ab9640bb103083a27592021c32b44d3310f0fb73169b5",
-    "mesh_hash": "6123cb02df12ce39f3ef74718a4ae78998a2e841c36fe2bc37becee3a3767b2b",
-    "part": "final_brick",
-    "volume": 1283.1085370717774
-  },
   "examples/mounting_plate_with_bolt_circle.yaml": {
     "bbox": [
       150.0,
@@ -482,17 +427,6 @@
     "mesh_hash": "c87364877ec145d939763823471e20954c53f0daace2d451e2e9213dd52a4d82",
     "part": "final_plate",
     "volume": 168354.11603314258
-  },
-  "examples/pcb_standoff_assembly.yaml": {
-    "bbox": [
-      6.0,
-      6.0,
-      10.0
-    ],
-    "canonical_mesh_hash": "38d36d812b62b3cc7122d2a3d6319059f54af1d3942893cb2825d2d01a159125",
-    "mesh_hash": "a4b50922db61dc32a331ba17cc72fa8d2d98ea3cda128191fa4f1930165f4c14",
-    "part": "standoff_fl",
-    "volume": 202.3185668911825
   },
   "examples/pipe_sweep_simple.yaml": {
     "bbox": [
@@ -603,28 +537,6 @@
     "mesh_hash": "3b073e9ba4cd674e97e16379557150f559fe76becf6d122b1c9f58c9c23dca23",
     "part": "body",
     "volume": 72748.88778377509
-  },
-  "examples/text_engraved.yaml": {
-    "bbox": [
-      100.0000002,
-      60.0000002,
-      5.000000099999999
-    ],
-    "canonical_mesh_hash": "f392adb9a012f225f3a1d7a8750ee45d3c7d450c54a4f3c86562cda8a4935cfe",
-    "mesh_hash": "4356f412e0738df3a015713f35ed8508e462e47cabe7876649922daca16263c2",
-    "part": "final_sign",
-    "volume": 29598.33997764686
-  },
-  "examples/text_operation_emboss_simple.yaml": {
-    "bbox": [
-      60.0000001,
-      5.6640627,
-      41.5000001
-    ],
-    "canonical_mesh_hash": "79e85ef1d844300e9a5409e6c70a01e8660bb9070c1d07c6a9fddb3549a3b9d8",
-    "mesh_hash": "6a46a249d8cb3233d276e29609e6618dc15ec2518834a6a96c689fc7b427b5ce",
-    "part": "product_label",
-    "volume": 12192.178187370308
   },
   "examples/transition_loft.yaml": {
     "bbox": [

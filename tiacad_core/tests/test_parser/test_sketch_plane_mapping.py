@@ -100,13 +100,23 @@ export: {default_part: e}
     assert solid.Volume() == pytest.approx(20 * 20 * 5 - math.pi * 3**2 * 5, rel=1e-6)
 
 
-def test_engraved_text_example_cuts_the_top_face():
-    """The text sketches sit at z = 2.5 (the plate top). While the origin's Z was
-    ignored, the text was cut as hidden voids inside the plate; volume and bbox
-    contracts could not tell the difference, so check the top face directly."""
-    from pathlib import Path
-    path = Path(__file__).resolve().parents[3] / "examples/text_engraved.yaml"
-    solid = TiaCADParser.parse_file(str(path)).parts.get("final_sign").geometry
-    top_area = sum(f.Area() for f in solid.faces(">Z").vals())
-    assert top_area < 100 * 60 - 100      # letters removed from the top surface
-    assert len(solid.val().Shells()) == 1  # no enclosed voids
+def test_text_drawn_at_the_top_face_is_cut_into_it():
+    """While a sketch origin's Z was ignored, text meant for the top face was cut as hidden voids inside the plate;
+    volume and bbox could not tell the difference, so check the top face directly."""
+    src = """
+parts:
+  plate: {primitive: box, size: [100, 60, 5], origin: center}
+sketches:
+  letters:
+    plane: XY
+    origin: [0, 0, 2.5]
+    shapes:
+      - {type: text, text: "TIA", size: 20, halign: center, valign: center}
+operations:
+  cutter: {type: extrude, sketch: letters, distance: 1, reverse: true}
+  sign: {type: boolean, operation: difference, base: plate, subtract: [cutter]}
+export: {default_part: sign}
+"""
+    solid = TiaCADParser.parse_string(src).parts.get("sign").geometry
+    assert sum(f.Area() for f in solid.faces(">Z").vals()) < 100 * 60 - 100      # letters removed from the top surface
+    assert len(solid.val().Shells()) == 1                                       # no enclosed voids

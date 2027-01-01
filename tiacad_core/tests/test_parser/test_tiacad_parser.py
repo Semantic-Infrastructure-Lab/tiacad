@@ -225,18 +225,6 @@ operations:
 class TestCompleteExample:
     """Test complete example with all features"""
 
-    def test_parse_text_engraved_example(self):
-        """Text engraving example should parse without backend-compatibility errors."""
-        doc = TiaCADParser.parse_file('examples/text_engraved.yaml')
-
-        assert doc.get_part('final_sign') is not None
-
-    def test_parse_text_label_example(self):
-        """Text label example should parse without backend-compatibility errors."""
-        doc = TiaCADParser.parse_file('examples/text_label.yaml')
-
-        assert doc.get_part('final_label') is not None
-
     def test_parse_simplified_guitar_hanger(self):
         """Test parsing simplified guitar hanger"""
         yaml_content = """

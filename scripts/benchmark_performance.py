@@ -80,7 +80,6 @@ def run_benchmarks(examples_dir: Path = Path("examples")) -> List[Tuple[str, Dic
             "simple_guitar_hanger.yaml",
         ],
         "Boolean Operations": [
-            "guitar_hanger_with_holes.yaml",
             "bracket_with_hole.yaml",
         ],
         "Patterns": [

@@ -145,7 +145,10 @@ Left: the 46 models at the top of `examples/` (20 convert as they are) and the 5
 **Same day: five real parts designed again**, because the YAML ones would not have worked as what they were called:
 `awesome_guitar_hanger` is `guitar_hanger_braced`, `v3_bracket_mount` is `bolted_shelf_mount`, `multi_material_enclosure` is
 `window_box`, `ellipsoid_egg` is `egg_cup`, and `hull_enclosure` is a hollow `hull_fairing`. `compare_models.py` does not apply to them.
-41 are left at the top of `examples/`: 20 convert, 2 are broken on purpose, and 19 are to be deleted or not (TCAD-44).
+
+**2027-01-01: 20 more deleted** (Scott): demos of YAML features, and the models that were built wrong (TCAD-37), with
+`guitar_hanger_with_holes`, whose holes missed the plate. Git history has them. 21 are left at the top of `examples/`: 19 convert
+as they are, and `error_demo` and `dag_test_cycle` are broken on purpose and go with the YAML engine.
 
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 

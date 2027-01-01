@@ -37,7 +37,7 @@ def volume(doc, name):
     ("pcb_assembly.tiacad", "pcb", 9600.0),
     ("sticker_divider.tiacad", "divider", 6688.8),
     ("sticker_clip.tiacad", "clip", 434.0),
-    ("guitar_hanger.tiacad", "plate_drilled", 74681.914),   # guitar_hanger_named_points.yaml's plate
+    ("guitar_hanger.tiacad", "plate_drilled", 74681.914),
     ("bent_pipe.tiacad", "pipe", 3141.593),              # pipe_sweep_simple.yaml
     ("shapes.tiacad", "cone_pt", 3141.593),          # by hand: pi r^2 h / 3
     ("shapes.tiacad", "frustum", 5497.787),

@@ -51,7 +51,7 @@ def get_all_example_files() -> List[Path]:
     # Exclude examples intentionally broken for other tests (mirrors
     # scripts/validate_examples.py EXPECTED_FAILURES) — a real parse/build
     # failure on everything else should now fail loudly, not skip.
-    intentionally_broken = {"error_demo.yaml", "pipe_sweep.yaml", "dag_test_cycle.yaml"}
+    intentionally_broken = {"error_demo.yaml", "dag_test_cycle.yaml"}
     yaml_files = [f for f in yaml_files if f.name not in intentionally_broken]
 
     return sorted(yaml_files)

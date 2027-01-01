@@ -1,6 +1,6 @@
 # TiaCAD Roadmap
 
-**Last updated:** 2026-12-31. This file holds the direction and the order of work. Individual tasks
+**Last updated:** 2027-01-01. This file holds the direction and the order of work. Individual tasks
 live in [TASKS.md](TASKS.md) (`tt list`, `tt list --actionable`); what shipped is in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -32,7 +32,7 @@ acceptance rule and order. In short:
 - **Converter** for the mechanical majority (TCAD-44), each file accepted by
   `scripts/compare_models.py` at zero symmetric-difference volume. The standard library, the sticker drawer,
   `examples/validation/` and `examples/trust/` are done; next the models at the top of `examples/`.
-- **Fix the two examples that are wrong but pass** (TCAD-37) by hand, not by conversion.
+- The examples that were built wrong are gone or designed again (TCAD-37, TCAD-44).
 
 ### 2. Remove YAML (phase 6)
 

@@ -303,25 +303,3 @@ class TestExampleGeometry:
         result = export_and_validate_mesh(part)
         assert result['stats']['components'] == 1, \
             f"Expected 1 component, got {result['stats']['components']} — bracket pieces not joined"
-
-    def test_lego_brick_2x1_is_single_component(self):
-        """lego_brick_2x1 final_brick should be a single watertight merged body.
-
-        Note: trimesh.split() returns >1 for hollow geometries (inner tube surfaces
-        are closed manifolds with inverted normals), so mesh-island counting can't be
-        used as the connectivity gate here. Component count is asserted at the
-        BREP/kernel level instead (count_solids), which correctly distinguishes "one
-        hollow body" from "N disconnected floaters" -- the exact bug class this example
-        shipped with historically (see CHANGELOG.md 2026-03-17: 6 disconnected bodies).
-        The correct brick is examples/language/toy_brick.tiacad (TCAD-37).
-        """
-        examples_dir = Path(__file__).parent.parent.parent.parent / "examples"
-        doc = TiaCADParser.parse_file(str(examples_dir / "lego_brick_2x1.yaml"))
-        part = doc.parts.get("final_brick")
-        result = export_and_validate_mesh(part)
-        assert result['stats']['watertight'], \
-            "Brick mesh is not watertight — parts are disconnected or union failed"
-        assert result['stats']['volume'] > 0, \
-            f"Invalid volume: {result['stats']['volume']:.1f} mm³"
-        assert count_solids(part) == 1, \
-            f"Expected 1 BREP solid, got {count_solids(part)} — studs/posts not merged"

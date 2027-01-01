@@ -1124,7 +1124,7 @@ segments — both hit real geometry defects in development; see
 Sketch-based solids aren't limited to revolve — `type: extrude` (straight or
 tapered extrusion), `type: sweep` (profile along a path), `type: loft`
 (blend between profile sections), and `type: hull` (convex hull of parts) all
-build from the same `sketches:` block. See `examples/pipe_sweep.yaml`,
+build from the same `sketches:` block. See `examples/pipe_sweep_simple.yaml`,
 `examples/bracket_with_hole.yaml`, and the sketch-based `*_builder.py` modules
 under `tiacad_core/parser/` for their specs.
 
@@ -1157,8 +1157,7 @@ operations:
   sketch's own 0,0; the component along the plane's normal moves the plane itself.
   An `XY` sketch with `origin: [0, 0, 5]` sits at z = 5 and extrudes from there, so
   a feature on a face needs no separate `translate`. (Before 2026-12-07 that normal
-  component was silently ignored; `examples/text_engraved.yaml` was cutting hidden
-  voids because of it.)
+  component was silently ignored, and text meant for a top face was cut as hidden voids.)
 - **`distance` must be positive.** To extrude the other way, add `reverse: true`
   (`XY` then goes toward -Z, `XZ` toward +Y, `YZ` toward -X). The solid stays
   anchored on the sketch plane, so `reverse` flips which side it grows on, and
