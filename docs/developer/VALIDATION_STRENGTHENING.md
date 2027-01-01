@@ -983,6 +983,11 @@ an `expect:` block:
   check against regardless of pattern support). Verified real agreement
   before trusting it: `circular_pattern.yaml`'s cross-kernel volume
   disagreement is 0.0007%, bbox disagreement 0.0mm. Full suite: 1957 passed.
+  **Language models, 2026-12-31 (TCAD-50):** `testing/differential_language.py` rebuilds every named piece of
+  a `.tiacad` file with manifold3d, from separate code for each word, and compares volume, the position of all six
+  sides and the centre of mass. `test_language/test_differential_language.py` runs it on every language model in
+  the repo, lists the words with no second version (fillets, and everything drawn as a profile: TCAD-82), and
+  checks that a word made to build the wrong thing is caught.
 - **Dependency posture modernized + CAD kernel unified (shipped 2026-07-10).**
   The old `>=` floors (numpy>=1.21 from 2021, cadquery>=2.6, scipy>=1.9,
   pyvista>=0.43) predated both the numpy-2 API split and the current OCCT

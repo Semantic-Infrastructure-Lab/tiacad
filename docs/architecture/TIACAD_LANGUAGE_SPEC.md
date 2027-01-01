@@ -700,9 +700,9 @@ Each phase ends with the full test suite green and the sticker-tray production p
    statements become a list in `doc.expect`; `testing/contracts.py` checks piece entries with the
    YAML engine's code and measures relations in the evaluator. `build`, `render`, `info`, `check`
    and `verify` work on language files; 31 front-end tests, 2499 in all.
-   **Still open (TCAD-50):** one 3MF holding several `export()`s, the assembly touch/overlap report in `check`,
-   the generated reference from the function table, and the debug bundle and differential tester for
-   language files.
+   *Finished 2026-12-31 (TCAD-50):* one 3MF holds several `export()`s, two exports that share volume fail, the
+   reference is generated from the function table, and the debug bundle and the differential tester
+   (`testing/differential_language.py`) work on language files.
    *Version 2 vocabulary ported 2026-12-07 (TCAD-40):* `evaluator.py` now speaks sections 5 to 10
    and 13; `proto_v2.py` was removed, its 21 models in `language_prototype/v2/` are the goldens
    (volumes against version 1 or by hand, every contract) and its 21 negative models the error

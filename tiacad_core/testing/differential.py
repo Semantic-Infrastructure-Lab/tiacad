@@ -22,6 +22,9 @@ manifold3d implementation below. Anything else in a model's dependency
 graph (grid patterns, sketches, loft/sweep/revolve, fillet/chamfer,
 spatial-reference transforms) makes it ineligible — :func:`differential_check`
 reports that explicitly rather than silently skipping or approximating.
+
+The above is the YAML half, and goes when YAML does. Models in the TiaCAD language are rebuilt by
+:mod:`differential_language`; :func:`check_pieces` compares every named piece of one.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
+from ..loader import LANGUAGE, detect_format
 from ..utils.exceptions import TiaCADError
 from .parameter_resolver_compat import resolve_parts_and_operations
 
@@ -63,6 +67,11 @@ _CARDINAL_AXES = {
 DEFAULT_VOLUME_TOL = 0.01
 DEFAULT_BBOX_TOL = 0.2
 
+# For language pieces, whose sides are compared as positions. The largest differences seen over every
+# model in the repo (2026-12-31) were 0.00035, 0.0006 mm and 0.0012 mm, all from flattened curves.
+PIECE_VOLUME_TOL = 0.002
+PIECE_POSITION_TOL = 0.01
+
 
 class DifferentialError(TiaCADError):
     """Raised when a differential check cannot be built or fails to agree."""
@@ -79,6 +88,13 @@ class DifferentialResult:
     volume_manifold: Optional[float] = None
     bbox_cadquery: Optional[List[float]] = None
     bbox_manifold: Optional[List[float]] = None
+    center_diff: Optional[float] = None     # mm between the centres of mass; language pieces only
+
+    @property
+    def agrees(self) -> bool:
+        """Do both kernels give this language piece the same volume, sides and centre of mass?"""
+        return (self.volume_diff_relative <= PIECE_VOLUME_TOL and self.bbox_diff_max <= PIECE_POSITION_TOL
+                and self.center_diff <= PIECE_POSITION_TOL)
 
     @property
     def volume_diff_relative(self) -> Optional[float]:
@@ -149,14 +165,19 @@ def _final_part_name(yaml_data: Dict[str, Any]) -> Optional[str]:
 
 
 def discover_eligible_trust_models(trust_dir: str) -> List[Tuple[str, bool, Optional[str]]]:
-    """Scan ``examples/trust/*.yaml`` and classify each for differential eligibility.
+    """Scan the models in ``examples/trust`` (either format) and classify each for differential eligibility.
 
     Returns a list of ``(path, eligible, reason)`` -- ``reason`` is set only
     when ``eligible`` is False, explaining what in the graph is unsupported.
     """
     results = []
-    for path in sorted(Path(trust_dir).glob("*.yaml")):
-        yaml_data = yaml.safe_load(path.read_text())
+    for path in sorted([*Path(trust_dir).glob("*.yaml"), *Path(trust_dir).glob("*.tiacad")]):
+        text = path.read_text()
+        if detect_format(text) == LANGUAGE:
+            result = differential_check(str(path))
+            results.append((str(path), result.eligible, result.reason))
+            continue
+        yaml_data = yaml.safe_load(text)
         final = _final_part_name(yaml_data)
         parts_spec = yaml_data.get("parts", {})
         operations_spec = yaml_data.get("operations", {})
@@ -407,6 +428,39 @@ def _build_pattern_instance(
     return shape
 
 
+def check_pieces(path: str, exports_only: bool = False) -> List[DifferentialResult]:
+    """Build a language model with both kernels and compare each named piece (or each export).
+
+    A piece made with a word that has no independent version comes back with ``eligible=False`` and
+    the word in ``reason``, as does every piece made from it.
+    """
+    from ..language.evaluator import run
+    from .differential_language import Rebuild, Unsupported
+
+    env, exports = run(path)
+    rebuild = Rebuild(path, env)
+    names = [name for name, _, _ in exports] if exports_only and exports else rebuild.piece_names()
+    if exports_only and not exports:
+        names = names[-1:]              # no export(): the last piece, as build_document has it
+    results = []
+    for name in names:
+        try:
+            solid = rebuild.piece(name)
+        except Unsupported as e:
+            results.append(DifferentialResult(path=path, final_part=name, eligible=False, reason=str(e)))
+            continue
+        shape, box = env[name].shape, env[name].bb()
+        centre = type(shape).centerOfMass(shape)
+        results.append(DifferentialResult(
+            path=path, final_part=name, eligible=True,
+            volume_cadquery=shape.Volume(), volume_manifold=solid.shape.volume(),
+            bbox_cadquery=[box.xmin, box.ymin, box.zmin, box.xmax, box.ymax, box.zmax],
+            bbox_manifold=[*solid.low, *solid.high],
+            center_diff=max(abs(a - b) for a, b in zip(centre.toTuple(), solid.mass_centre)),
+        ))
+    return results
+
+
 def differential_check(yaml_path: str) -> DifferentialResult:
     """Cross-check a trust model's final part between CadQuery and manifold3d.
 
@@ -417,11 +471,16 @@ def differential_check(yaml_path: str) -> DifferentialResult:
     ``Part.get_bounds()``). Returns a :class:`DifferentialResult` with
     ``eligible=False`` (and a reason) when the model uses constructs this
     module doesn't have an independent implementation for.
+
+    For a language model this is the result for its first export.
     """
     from ..loader import load_model
     from .dimensions import get_volume
 
-    yaml_data = yaml.safe_load(Path(yaml_path).read_text())
+    text = Path(yaml_path).read_text()
+    if detect_format(text) == LANGUAGE:
+        return next(iter(check_pieces(yaml_path, exports_only=True)))
+    yaml_data = yaml.safe_load(text)
     final = _final_part_name(yaml_data)
     if not final:
         return DifferentialResult(path=yaml_path, final_part="", eligible=False,

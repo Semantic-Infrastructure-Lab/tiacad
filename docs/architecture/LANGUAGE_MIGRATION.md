@@ -160,12 +160,16 @@ in [TIACAD_LANGUAGE_GOALS.md](TIACAD_LANGUAGE_GOALS.md).
 
 These glob `*.yaml` or call the parser instead of `load_model` and move as files convert:
 `scripts/trust_render.py`, `scripts/trust_signoff.py`, `scripts/generate_golden_steps.py`,
-`scripts/validate_examples.py`, `tiacad_core/visual/trust_renderer.py`, `tiacad_core/testing/differential.py`,
+`scripts/validate_examples.py`, `tiacad_core/visual/trust_renderer.py`,
 and the test gates `test_example_contracts`, `test_trust_contracts`, `test_assembly_contracts`,
 `test_geometry_validation`, `test_golden_step`, `test_negative_contracts`,
 `test_negative_trust_scenarios`, `test_visual_regression`, `test_parser/test_known_keys`,
 `test_parser/test_schema_validation` (the last two retire with the parser). Golden hashes and STEP
 goldens are rekeyed to the new paths, not regenerated, unless TCAD-37 changes the geometry.
+
+`testing/differential.py` reads both formats since 2026-12-31 (TCAD-50), so converting `examples/trust/` keeps its check on a
+second kernel. Of the 13 models it covers, 12 agree in their converted form and `pcb_standoff_assembly` has no converted form yet.
+Rename the files in `test_differential.py`'s expected sets as they convert; `linear_pattern` moves to the covered set.
 
 ## Order
 

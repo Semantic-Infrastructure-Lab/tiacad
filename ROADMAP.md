@@ -47,8 +47,6 @@ YAML_REFERENCE goes when YAML does.
 
 ### Alongside
 
-- Language tooling still open from phase 2: debug bundles and the differential tester for language
-  files (TCAD-50).
 - Language gaps from the stress test, each added when a real model needs it (TCAD-53).
 - Incremental build on the language's name graph: `watch`, `debug`, a build cache (TCAD-51, future).
 - Printing: the numbered sticker trays (TCAD-17) and the spool holder (TCAD-55).
