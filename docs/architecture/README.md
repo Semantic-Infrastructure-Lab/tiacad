@@ -31,20 +31,14 @@ Canonical near-term architecture plan:
 What the TiaCAD language is for: agents write models and humans review them, the ranked goals,
 non-goals, and the test a proposed feature must pass. Read before changing the language.
 
-**[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md)** (draft, partly implemented)
+**[TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md)** (implemented; the only format TiaCAD reads)
 
-Specification of the planned replacement for the YAML format: a small text language of named
-pieces joined with `+ - &`, placed by bounds (`place(p, z0=base.z1)`) or by marks that travel with
-a component (`place(bolt, bolt.base, to=bracket.hole_top)`), with contracts, relation checks and
-assembly checks in the file. Section 20 is the phased implementation plan. Read before any work on
-the language or the converter.
+The definition of the language: named pieces joined with `+ - &`, placed by their sides or by marks that travel with a component, with
+the checks in the same file. Sections 1 to 15 are the exact rules; section 20 is the plan it was built by. Read before changing a word.
 
-**[LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md)** (phase 5, paused until the build123d evaluation)
+**[LANGUAGE_MIGRATION.md](LANGUAGE_MIGRATION.md)** (finished 2027-01-01)
 
-Moving the 149 YAML models to the language: which can be converted mechanically and which are
-retired or rewritten by hand, the converter's mapping (`tiacad convert`), acceptance by zero
-symmetric-difference volume (`scripts/compare_models.py`), coverage (`scripts/convert_corpus.py`)
-and the decisions still open.
+The record of moving the YAML models to the language: what was converted, designed again or deleted, and how `tiacad convert` maps each thing.
 
 **[LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md](LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md)** (steps A-C done; the evaluation step was dropped 2026-12-12)
 
@@ -63,8 +57,7 @@ read this for the reasoning, the measurements and the decisions (section 10, all
 
 Language review with usage counts from the examples: why models are long and error-prone
 (single-use operation names, placement arithmetic, quoted templates, duplicate forms), and
-ranked proposals (ordered build list, boxes by corners, bare expressions). Read before
-changing the YAML language.
+ranked proposals (ordered build list, boxes by corners, bare expressions). It led to the language.
 
 **[ARCHITECTURE_DECISION_V3.md](ARCHITECTURE_DECISION_V3.md)**
 
@@ -182,7 +175,7 @@ See: [ARCHITECTURE_DECISION_V3.md](ARCHITECTURE_DECISION_V3.md)
 ### Three-Layer Model
 
 ```
-User Layer (YAML)
+User Layer (the TiaCAD language)
     ↓
 IR Layer (Geometry objects, operations)
     ↓
@@ -214,8 +207,8 @@ Available in [diagrams/](diagrams/):
 | Version | Focus | Architecture |
 |---------|-------|--------------|
 | v1-v2 | Basic parametric CAD | Hierarchical transforms |
-| **v3** (current) | Spatial references | Reference-based, unified frames |
-| v4 | Constraints, assemblies | Extended reference system |
+| v3 | Spatial references, in YAML | Reference-based, unified frames |
+| **v4** (current) | The TiaCAD language; YAML removed | Named pieces placed by sides and marks |
 | v5 (planned) | CGA integration | Analytic kernel, advanced CAM |
 
 ---

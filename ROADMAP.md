@@ -42,8 +42,9 @@ version 4.0.0. `tiacad convert` stays for that release and is deleted in the nex
 
 | When | What |
 |---|---|
+| Jan 2027 | 4.0.0: the language is the only format; the YAML engine is removed |
 | Dec 2026 | The TiaCAD language: front end, one loading seam for both formats, production sticker tray, `where()` edge selection, feature checks (`holes_in`, `cylinders_in`), `describe`, `convert` (spec phases 0-3) |
-| Jul 2026 | YAML constraint solver (flush, offset, coaxial, tangent). The language replaces it with `place()`; its demos are slated for retirement |
+| Jul 2026 | YAML constraint solver (flush, offset, coaxial, tangent). Removed in 4.0.0; the language uses `place()` |
 | Q2-Q3 2026 | Validation confidence ladder (Tiers 0-5): contracts, determinism goldens, differential and visual tests ([VALIDATION_STRENGTHENING.md](docs/developer/VALIDATION_STRENGTHENING.md)) |
 | Q1 2026 | Component imports (local, `std/`, GitHub), hardware stdlib, dependency graph with incremental rebuild and `watch`, `polygon` |
 | Nov 2025 | v3: unified spatial references and auto-references in the YAML format |

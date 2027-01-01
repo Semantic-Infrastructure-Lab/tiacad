@@ -3631,13 +3631,14 @@ priority: low
 effort: 2h
 tags: [docs]
 created: '2027-01-01T23:05:23Z'
-updated: '2027-01-01T23:05:23Z'
+updated: '2027-01-01T23:43:37Z'
 session: astral-radiation-0101
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2027-01-01T23:43:37Z session:astral-radiation-0101] 2027-01-01: the index and the current-state parts of docs/architecture/README.md are corrected; the rest of the list stands.
 
 
 ## TASK-TCAD-85 · GeometryBackend (base, mock_backend, about 850 lines) has one real backend and the language does not go through it; decide whether to drop the layer

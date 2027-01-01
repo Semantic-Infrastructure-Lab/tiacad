@@ -90,6 +90,14 @@ This directory contains **historical planning and tracking documents** from TiaC
 
 - [`YAML_ENGINE_ISSUES.md`](YAML_ENGINE_ISSUES.md) - the old KNOWN_LIMITATIONS.md: 24 numbered entries, mostly fixed YAML bugs. Code comments cite them by number.
 
+### Archived 2027-01-01 (the YAML format was removed, 4.0.0)
+
+- [`YAML_REFERENCE.md`](YAML_REFERENCE.md) - the whole YAML syntax; of use when rewriting an old model with `tiacad convert`
+- [`AUTO_REFERENCES_GUIDE.md`](AUTO_REFERENCES_GUIDE.md) - YAML anchors and auto-references
+- [`MIGRATION_GUIDE_V3.md`](MIGRATION_GUIDE_V3.md) - upgrading YAML from before v3
+- [`SCHEMA_VALIDATION.md`](SCHEMA_VALIDATION.md) - the YAML JSON schema
+- [`API_DEPRECATION_STRATEGY.md`](API_DEPRECATION_STRATEGY.md) - deprecation warnings on old YAML syntax
+
 ---
 
 ## Why Archive These?
@@ -134,4 +142,4 @@ They're archived because:
 
 ---
 
-**Last Updated:** 2026-07-11
+**Last Updated:** 2027-01-01
