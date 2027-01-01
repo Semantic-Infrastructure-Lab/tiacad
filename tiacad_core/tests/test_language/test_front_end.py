@@ -158,7 +158,7 @@ def test_exports_set_default_part_and_colour(tmp_path):
 
 
 @pytest.mark.parametrize("text, message", [
-    (f"a = {CUBE}\nexport(a, colour='blue')\n", r"has no option \['colour'\]"),
+    (f"a = {CUBE}\nexport(a, colour='blue')\n", r"has no 'colour'; it takes color"),
     (f"export({CUBE})\n", r"export\(\) takes piece names"),
 ])
 def test_export_errors(tmp_path, text, message):
@@ -201,11 +201,11 @@ def test_side_words_check_positions(tmp_path):
 
 
 @pytest.mark.parametrize("text, message", [
-    (f"a = {CUBE}\nexpect(a, components=1)\n", r"has no \['components'\]; did you mean 'solids'"),
-    (f"a = {CUBE}\nexpect(a, z1=10)\n", r"has no \['z1'\]; did you mean 'top'"),
+    (f"a = {CUBE}\nexpect(a, components=1)\n", r"has no 'components'; write solids="),
+    (f"a = {CUBE}\nexpect(a, z1=10)\n", r"has no 'z1'; write top="),
     (f"a = {CUBE}\nb = box(width=5, depth=5, height=5)\nexpect(clearance(a, b))\n", r"needs min= and/or max="),
-    (f"a = {CUBE}\nexpect(coaxial(a, a), min=1)\n", r"has no \['min'\]"),
-    (f"a = {CUBE}\nb = {CUBE}\nexpect(touching(a, b), max=1)\n", r"has no \['max'\]"),
+    (f"a = {CUBE}\nexpect(coaxial(a, a), min=1)\n", r"has no 'min'"),
+    (f"a = {CUBE}\nb = {CUBE}\nexpect(touching(a, b), max=1)\n", r"has no 'max'"),
     (f"a = {CUBE}\nexpect(move(a, toward=right, by=1), volume=1)\n", r"checks a named piece or a relation"),
 ])
 def test_expect_errors(tmp_path, text, message):

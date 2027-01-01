@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (BREAKING for language files) - 2026-12-31 (checks that could not fail, and sizes read wrongly)
+
+`holes_in` passed when the part had no such hole, and ignored `depth=` and `open=` on a hole that went right through; both now
+fail. `1/2in` was 1 divided by 2 inches and is now half an inch. A unit inside quoted text, such as a label `"5in"`, was rewritten
+and is now left alone. `sphere(5)`, `cylinder(10, 5)` and `circle(XY, 5)` are errors: a round size says `d=` or `r=`. About 30 error
+messages now say what to write. Every piece of every language model is also built on a second geometry kernel and compared;
+`examples/trust/` is in the language; `verify` takes several files.
+
 ### Added - 2026-12-26 (the standard library in the language; nuts with a hole through them)
 
 `use("std/hardware/m3_screw.tiacad", length=12).screw` reads the bundled screws, nuts, washer, standoff and bracket

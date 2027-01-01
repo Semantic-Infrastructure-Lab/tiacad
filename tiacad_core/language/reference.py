@@ -222,7 +222,8 @@ ENTRIES: Dict[str, Entry] = {
     "sin cos tan atan": Entry(NUMBERS, "Trigonometry, in degrees.", "rise = 40 * tan(35)", form="sin(a)  cos(a)  tan(a)  atan(v)"),
     "sqrt min max abs round": Entry(NUMBERS, "Arithmetic.", "side = max(plate.width, plate.depth)", form="sqrt(v)  min(a, b)  max(a, b)  abs(v)  round(v)"),
     "pi": Entry(NUMBERS, "3.14159...", "around = pi * 20", form="pi"),
-    "mm cm in ft": Entry(NUMBERS, "Units, written onto a number with no space. A plain number is millimetres.", "w = 2.5in\nh = 1.2cm", form="2.5in  12cm  1ft  3mm"),
+    "mm cm in ft": Entry(NUMBERS, "Units, written onto a number with no space. A plain number is millimetres.", "w = 2.5in\nh = 1.2cm\nbolt = 3/8in", {},
+        ["`3/8in` is three eighths of an inch. For one and a half, write `1.5in`."], form="2.5in  3/8in  12cm  1ft  3mm"),
     "True False": Entry(NUMBERS, "Yes and no.", "expect(plate, watertight=True)", form="True  False"),
 }
 
@@ -288,7 +289,7 @@ def _calls_by_model() -> Dict[str, set]:
     """model -> the words it calls, shortest model first; empty when the examples are not installed."""
     calls = {}
     for path in sorted(_EXAMPLES.glob("*.tiacad"), key=lambda p: (p.stat().st_size, p.name)):
-        calls[path.stem] = {n.func.id for n in ast.walk(ast.parse(ev.UNIT_RE.sub(r"\1", path.read_text())))
+        calls[path.stem] = {n.func.id for n in ast.walk(ast.parse(ev.with_units(path.read_text())))
                             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
     return calls
 

@@ -6,7 +6,7 @@ import traceback
 from pathlib import Path
 
 from ._common import _echo_overrides, _parse_set_args
-from .output import print_error, print_success, print_warning
+from .output import print_error, print_info, print_success, print_warning
 
 
 def _verify(path, overrides, args, prefix):
@@ -16,6 +16,9 @@ def _verify(path, overrides, args, prefix):
 
     try:
         doc = load_model(str(path), param_overrides=dict(overrides))
+        if doc.metadata.get('format') == 'tiacad' and not doc.parts.list_parts():
+            print_info(f"{prefix}only numbers, for other models to use(); there is no piece to check")
+            return True, {'file': str(path), 'ok': True, 'part_name': None, 'warnings': [], 'violations': []}
         result = check_contract(doc)
     except ContractError as e:
         print_error(f"{prefix or path.name + ': '}{e}")

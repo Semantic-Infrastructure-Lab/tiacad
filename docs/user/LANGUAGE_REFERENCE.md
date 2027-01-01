@@ -894,14 +894,17 @@ side = max(plate.width, plate.depth)
 around = pi * 20
 ```
 
-### `2.5in  12cm  1ft  3mm`
+### `2.5in  3/8in  12cm  1ft  3mm`
 
 Units, written onto a number with no space. A plain number is millimetres.
 
 ```python
 w = 2.5in
 h = 1.2cm
+bolt = 3/8in
 ```
+
+- `3/8in` is three eighths of an inch. For one and a half, write `1.5in`.
 
 ### `True  False`
 

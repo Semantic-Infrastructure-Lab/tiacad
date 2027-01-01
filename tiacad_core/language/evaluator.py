@@ -108,10 +108,11 @@ def _what(v):
 
 
 def _dir(d, kw, allowed=None):
+    if isinstance(d, str) and d in DIRS: raise ModelError(f"{kw}= takes the word itself, without quotes: {kw}={d}")
     if not isinstance(d, Dir):
         raise ModelError(f"{kw}= needs a side word (top, bottom, left, right, front, back), got {_what(d)}")
     if allowed and d.word not in allowed:
-        raise ModelError(f"{kw}= takes one of {allowed}, not {d.word}")
+        raise ModelError(f"{kw}= takes {' or '.join([', '.join(allowed[:-1]), allowed[-1]])} here, not {d.word}")
     return d
 
 
@@ -213,6 +214,7 @@ def _face_frame(piece, d):
 def _real_side(s, fn):
     """A side used as a surface must be a real flat face of the piece, not just its bounding box:
     on a tilted piece `top` is the box's top, and a feature there would be silently misplaced."""
+    if isinstance(s, Piece): raise ModelError(f"{fn}() needs to know which side of the piece: write its name and the side, such as plate.top")
     if not isinstance(s, Side):
         raise ModelError(f"{fn}() needs a side of a piece, such as plate.top; got {_what(s)}")
     n = s.dir.vec(); axis = 'XYZ'.index(s.dir.name)
@@ -382,7 +384,7 @@ def _ends(s, e):
     return {'start': cq.Vertex.makeVertex(*s.toTuple()), 'end': cq.Vertex.makeVertex(*e.toTuple())}
 
 
-def cylinder(length, d=None, r=None, along=top, start=None, center=None):
+def cylinder(length, *, d=None, r=None, along=top, start=None, center=None):
     """Grows from `start` toward `along` (a side word). Marked `start` and `end`, the axis ends."""
     _dir(along, 'along')
     r = _radius('cylinder', d, r)
@@ -390,7 +392,7 @@ def cylinder(length, d=None, r=None, along=top, start=None, center=None):
     return Piece(cq.Solid.makeCylinder(r, length, s, v), _ends(s, s + v * length))
 
 
-def cone(length, d1=None, d2=None, r1=None, r2=None, along=top, start=None, center=None):
+def cone(length, *, d1=None, d2=None, r1=None, r2=None, along=top, start=None, center=None):
     """d2=0 (or r2=0) gives a point. Marked start and end like a cylinder."""
     _dir(along, 'along')
     r1, r2 = _radius('cone', d1, r1, ('d1', 'r1')), _radius('cone', d2, r2, ('d2', 'r2'))
@@ -405,7 +407,7 @@ def torus(major, minor, center=(0, 0, 0)):
     return Piece(cq.Solid.makeTorus(major, minor, Point(center).vec(), cq.Vector(0, 0, 1)))
 
 
-def sphere(d=None, r=None, center=(0, 0, 0)):
+def sphere(*, d=None, r=None, center=(0, 0, 0)):
     """A ball around `center`."""
     r = _radius('sphere', d, r)
     return Piece(cq.Solid.makeSphere(r, Point(center).vec(), angleDegrees1=-90))
@@ -432,6 +434,8 @@ def place(piece, on=None, **where):
     bad = [k for k in where if k not in BB and k not in ('cx', 'cy', 'cz') and k not in piece.marks]
     if bad and bad[0] in V1_BOUNDS:
         raise ModelError(f"place() has no '{bad[0]}'; write {V1_BOUNDS[bad[0]]}=")
+    if bad and bad[0] in ('at', 'center', 'position', 'pos', 'to', 'x', 'y', 'z'):
+        raise ModelError(f"place() has no '{bad[0]}'; write where its sides or middle go: cx=, cy=, cz=, left=, bottom=, ...")
     if bad:
         options = list(DIRS) + ['cx', 'cy', 'cz'] + sorted(piece.marks)
         near = difflib.get_close_matches(bad[0], options, 1)
@@ -445,6 +449,7 @@ def place(piece, on=None, **where):
             raise ModelError(f"place(): a mark ({marks[0]}) fixes all three axes; give it alone")
         return piece.moved(Point(where[marks[0]]) - piece.mark(marks[0]))
     if on is not None:
+        if isinstance(on, Side): raise ModelError(f"on= takes the piece itself and means its top: place(p, on=plate), not on=plate.{on.dir.word}")
         if not isinstance(on, Piece): raise ModelError(f"on= needs a piece, got {_what(on)}")
         if 'bottom' in where or 'top' in where or 'cz' in where:
             raise ModelError("on= already sets the bottom; leave out bottom/top/cz")
@@ -481,6 +486,8 @@ def tilt(piece, toward, by, about=None):
 
 def turn(piece, toward, by, about=None):
     """Spin the piece about the vertical so its front turns toward left or right by `by` degrees."""
+    if isinstance(toward, Dir) and toward.name != 'X':
+        raise ModelError(f"turn() spins a piece about the vertical, so toward= is left or right, not {toward.word}; to lean it, write tilt(p, toward={toward.word if toward.name == 'Y' else 'back'}, by=)")
     d = _dir(toward, 'toward', ['left', 'right'])
     return _turn(piece, front.vec().cross(d.vec()), by, about)
 
@@ -524,6 +531,8 @@ def ring(piece, count, center=(0, 0, 0), along=top):
 def copies(piece, offsets):
     """One copy of the piece moved by each offset point."""
     if not offsets: raise ModelError("copies(): offsets is empty, so there is nothing to make")
+    if not all(isinstance(o, (list, tuple)) and len(o) == 3 for o in offsets):
+        raise ModelError(f"copies(): offsets is a list of points, one for each copy: [[0, 0, 0], [10, 0, 0]]; got {_what(offsets)}")
     return _join_all([piece.moved(v) for v in offsets])
 
 
@@ -810,7 +819,7 @@ def rect(plane, *, width=None, depth=None, height=None, left=None, right=None, f
     return Profile(frame, lambda: cq.Face.makeFromWires(cq.Wire.makePolygon(corners, close=True)))
 
 
-def circle(plane, d=None, r=None, center=None, at=0):
+def circle(plane, *, d=None, r=None, center=None, at=0):
     """On a side: center is a world point on that side (default the face centre). On XY/YZ/XZ: 2D."""
     r = _radius('circle', d, r)
     if isinstance(plane, Side):
@@ -945,7 +954,8 @@ def extrude(profile, length, taper=0):
 
 def revolve(profile, axis=Z, angle=360, about=(0, 0, 0)):
     """Spin a profile around a world axis through `about`. The profile must stay on one side of the axis."""
-    if not isinstance(axis, Axis) or isinstance(axis, Dir): raise ModelError(f"revolve() axis= is a world axis X, Y or Z, got {_what(axis)}")
+    if isinstance(axis, Dir): raise ModelError(f"revolve() axis= is a world axis; for {axis.word}, write axis={axis.name}")
+    if not isinstance(axis, Axis): raise ModelError(f"revolve() axis= is a world axis X, Y or Z, got {_what(axis)}")
     if not 0 < abs(angle) <= 360: raise ModelError(f"revolve(): angle={angle:g} must be between 0 and 360 degrees")
     o = Point(about).vec()
     return _solid(cq.Solid.revolve(profile.face(), angle, o, o + axis.vec()),
@@ -1034,6 +1044,8 @@ def _kind_problem(kind, v):
            if isinstance(v, Namespace) else _what(v))
     fix = (f"; write [{v!r}]" if kind == LIST and isinstance(v, Dir)
            else f"; {v!r} is a direction, and this is a position such as 0" if kind == NUMBER and isinstance(v, Axis)
+           else f"; for the middle of that side write name.{v.dir.word}.center" if kind == POINT and isinstance(v, Side)
+           else f"; name the piece, and choose its edges with edges={v.dir.word}" if kind == PIECE and isinstance(v, Side)
            else "; list them one after another, without [ ]" if kind in (PIECE, PROFILE) and isinstance(v, list) else '')
     return f"needs {KIND_TEXT[kind]}, got {got}{fix}"
 
@@ -1047,10 +1059,15 @@ def _check_args(name, fn, args, kw):
     except TypeError:
         missing = [p.name for p in list(sig.parameters.values())[len(args):]
                    if p.default is p.empty and p.kind is p.POSITIONAL_OR_KEYWORD and p.name not in kw]
+        first = list(sig.parameters)[0]
+        if first == 'plane' and not (args and (isinstance(args[0], Side) or args[0] in ('XY', 'YZ', 'XZ'))):
+            raise ModelError(f"{name}() starts with what to draw on: XY, XZ, YZ or a side of a piece, such as {name}(plate.top, ...) (tiacad help {name})")
         if missing: raise ModelError(f"{name}() needs {' and '.join(k + '=' for k in missing)}; it takes {takes} (tiacad help {name})")
         twice = [k for k in list(sig.parameters)[:len(args)] if k in kw]
         if twice: raise ModelError(f"{name}() is given {twice[0]} twice")
         plain = [p.name for p in sig.parameters.values() if p.kind is p.POSITIONAL_OR_KEYWORD]
+        if 'r' in sig.parameters and len(args) == len(plain) + 1:
+            raise ModelError(f"{name}(): write d={args[-1]} or r={args[-1]}; a round size always says whether it is the diameter or the radius")
         raise ModelError(f"{name}() has {len(args)} values without a label, but takes "
                          + (f"at most {len(plain)} ({', '.join(plain)})" if plain else "none") + f"; label them: {takes} (tiacad help {name})")
     for p in sig.parameters.values():
@@ -1059,6 +1076,10 @@ def _check_args(name, fn, args, kw):
         value = given.arguments[p.name]
         for v in value if p.kind is p.VAR_POSITIONAL else [value]:
             why = None if v is None and p.default is None else _kind_problem(kind, v)
+            if why and p.name == 'at' and isinstance(v, (list, tuple)):
+                why = ("is how far XY, XZ or YZ is from 0, one number; " + ("the position is center=" if 'center' in sig.parameters else
+                       "the position is part of the shape's own points or sides"))
+            if why and p.name == 'spacing' and isinstance(v, (list, tuple)): why += "; the distance is one number, and toward= says which way"
             if why: raise ModelError(f"{name}(): {p.name} {why}")
 
 
@@ -1069,7 +1090,7 @@ NOT_IN_LANGUAGE = {
     **dict.fromkeys(('FunctionDef', 'Lambda', 'ClassDef'), 'put the reusable part in its own file and read it with use("./part.tiacad", size=5)'),
     **dict.fromkeys(('Import', 'ImportFrom'), 'read another model with use("./part.tiacad")'),
     'AugAssign': 'a name is given once; use a new name for the changed value',
-    'AnnAssign': 'write name = value', 'Dict': 'give each number its own name',
+    'Assert': 'write expect(plate, top=6) or expect(clearance(a, b), min=1)', 'AnnAssign': 'write name = value', 'Dict': 'give each number its own name',
     'JoinedStr': 'text() takes a number as it is: text(plate.top, number, size=6)',
 }
 
@@ -1079,13 +1100,20 @@ def not_in_language(node):
     if isinstance(node, ast.Assign): return "write one name per line: name = value"
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
         word = node.func.attr
+        if word in PIECE_ATTRS: return f"write it without the ( ): {ast.unparse(node.func)}"
         return (f"there are no methods; write {word}({ast.unparse(node.func.value)}, ...)" if word in FUNCS
                 else f"there are no methods, so '.{word}(...)' has no meaning") + (hint(word) if word not in FUNCS else "")
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        word = node.func.id
+        near = difflib.get_close_matches(word, STATEMENTS, 1)
+        return (f"{word}() makes something, so give it a name: part = {word}(...)" if word in FUNCS or word == 'use' else
+                "nothing is printed from a model; `tiacad describe` tells you about its pieces" if word == 'print' else
+                f"unknown statement {word}()" + (f"; did you mean {near[0]}()?" if near else "; a line is name = value, expect(...) or export(...)"))
     advice = NOT_IN_LANGUAGE.get(kind)
     word = {'For': "'for'", 'While': "'while'", 'If': "'if'", 'IfExp': "'if'", 'Compare': 'a comparison', 'BoolOp': "'and'/'or'",
             'ListComp': 'a list comprehension', 'GeneratorExp': 'a generator', 'FunctionDef': "'def'", 'Lambda': "'lambda'",
             'ClassDef': "'class'", 'Import': "'import'", 'ImportFrom': "'import'", 'AugAssign': "changing a name ('+=')",
-            'AnnAssign': 'name: value', 'Dict': 'a dictionary', 'JoinedStr': 'an f-string'}.get(kind, kind)
+            'AnnAssign': 'name: value', 'Dict': 'a dictionary', 'JoinedStr': 'an f-string', 'Assert': "'assert'"}.get(kind, kind)
     return f"{word} is not part of the language" + (f"; {advice}" if advice else "")
 
 
@@ -1100,7 +1128,19 @@ FIXED = {'True': True, 'False': False, 'XY': 'XY', 'YZ': 'YZ', 'XZ': 'XZ', 'X': 
 # Words a model may reuse as its own names (a piece called `top` or `ring`); see run().
 SHADOWABLE = {**DIRS, 'all': ALL, 'circles': Selector('%CIRCLE', label='circles'), 'vertical': Selector('|Z', label='vertical'),
               'through': THROUGH}
-UNIT_RE = re.compile(r'(?<![\w.])(\d+(?:\.\d+)?)(mm|cm|in|ft)\b')
+# 3/8in is three eighths of an inch, as it is written on a drawing, and not 3 divided by 8 inches.
+UNIT_RE = re.compile(r'(?<![\w./])(\d+\s*/\s*\d+|\d+(?:\.\d+)?)(mm|cm|in|ft)\b|(?<=/)(\d+(?:\.\d+)?)(mm|cm|in|ft)\b')
+
+
+_TEXT_RE = re.compile(r'("""(?:[^\\]|\\.)*?"""|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|#[^\n]*)', re.S)
+
+
+def with_units(src):
+    """The model's text with each length in millimetres, 2.91in -> (2.91*_unit_in). Quoted text and comments stay as written."""
+    return "".join(part if i % 2 else UNIT_RE.sub(lambda m: f"({m[1] or m[3]}*_unit_{m[2] or m[4]})", part)
+                   for i, part in enumerate(_TEXT_RE.split(src)))
+
+
 STATEMENTS = ('export', 'expect')
 
 # Words an agent brings from version 1, OpenSCAD or CadQuery, and what to write instead. Checked
@@ -1118,6 +1158,7 @@ HINTS = {
     **dict.fromkeys(('grid', 'array'), 'row(row(p, count=4, spacing=10), count=3, spacing=10, toward=back)'),
     **dict.fromkeys(('fuse', 'join', 'combine', 'add'), 'a + b'), **dict.fromkeys(('cut', 'subtract'), 'a - b'),
     'intersect': 'a & b', 'scale': 'the size you want into its own dimensions; a finished piece is not stretched',
+    'up': 'top', 'down': 'bottom', 'forward': 'front', 'backward': 'back',
     'minkowski': 'offset(p, d=) to grow it, or fillet(p, r=) to round it',
     'countersink': 'cone(d1=9, d2=4.5, length=2.25, along=bottom, start=[x, y, plate.top]) and subtract it with the drill()',
     'counterbore': 'drill(plate.top, d=4.5) + drill(plate.top, d=9, depth=3), and subtract both',
@@ -1135,6 +1176,21 @@ HINTS = {
     **{f'ngon.{k}': 'd=, across the corners; for a hexagon that is 1.1547 times its size across the flats' for k in ('flats', 'width', 'size')},
     'ring.spacing': 'count= alone; the copies are spaced evenly around the full circle',
     **{f'extrude.{k}': 'the length by position: extrude(profile, 5)' for k in ('height', 'depth', 'distance', 'by')},
+    **{f'mirror.{k}': 'x=, y= or z=, where the mirror stands: mirror(p, x=0) swaps left and right, y= front and back, z= top and bottom'
+       for k in ('across', 'plane', 'axis', 'about', 'toward', *DIRS)},
+    **{f'{f}.{k}': f'start=[x, y, z] (the middle of its first end) or center=; to put it against something, place({f}(...), on=plate)'
+       for f in ('cylinder', 'cone') for k in ('at', 'position', 'on', 'bottom', 'top', 'left', 'right', 'front', 'back', 'cx', 'cy', 'cz')},
+    **{f'sphere.{k}': 'center=[x, y, z]' for k in ('at', 'position', 'cx', 'cy', 'cz')},
+    'box.on': 'place(box(...), on=plate)', 'box.at': 'left=, front=, bottom= (or cx=, cy=, cz= for its middle)',
+    'box.center': 'cx=, cy=, cz=, one for each direction', 'box.position': 'left=, front=, bottom= (or cx=, cy=, cz= for its middle)',
+    **{f'cone.{k}': 'd1= and d2=, the sizes of its two ends (d2=0 for a point)' for k in ('d', 'r')},
+    'drill.r': 'd=, the diameter', 'drill.through': 'nothing for that: a drill goes right through unless depth= is given',
+    'drill.count': 'at=[[10, 10, plate.top], [20, 10, plate.top]], one point for each hole',
+    'holes_in.r': 'd=, the diameter', 'cylinders_in.r': 'd=, the diameter', 'chamfer.r': 'd= (fillet() takes r=)', 'fillet.d': 'r= (chamfer() takes d=)',
+    'ring.r': 'the distance into the piece itself, by placing it first: ring(place(p, cx=20), count=6)',
+    **{f'ring.{k}': 'count= alone; a ring always goes the whole way round' for k in ('angle', 'start', 'end')},
+    'slot.length': 'start= and end=, the centres of its two round ends',
+    'color': 'the color where the piece is exported: export(p, color="red")',
     'size': 'width=, depth=, height= (left to right, front to back, bottom to top)',
     'min': 'the side words: left=, front=, bottom= (two per axis)', 'max': 'right=, back=, top=',
     'axis': 'along= with a side word (along=right)', 'base': 'start=', 'step': 'row(p, count=, spacing=, toward=)',
@@ -1148,7 +1204,7 @@ HINTS = {
 V1_BOUNDS = {'x0': 'left', 'x1': 'right', 'y0': 'front', 'y1': 'back', 'z0': 'bottom', 'z1': 'top'}
 ATTR_HINTS = {
     **{k: f'.{v}' for k, v in V1_BOUNDS.items()},
-    'w': '.width', 'l': '.depth', 'h': '.height', 'length': '.width, .depth or .height',
+    'size': '.width, .depth or .height', 'position': '.center, or a side such as .left', 'w': '.width', 'l': '.depth', 'h': '.height', 'length': '.width, .depth or .height',
     'min': '.left/.front/.bottom', 'max': '.right/.back/.top', 'base': '.start',
 }
 
@@ -1245,9 +1301,21 @@ def _library():
                   for d, _, files in os.walk(STD) for f in files if f.endswith('.tiacad'))
 
 
+def _parameters(path):
+    """The names a model file gives a plain value: what use() and --set can change."""
+    try:
+        tree = ast.parse(with_units(open(path).read()))
+    except SyntaxError:
+        return []           # run() reports it, with its line
+    makes_piece = lambda v: any(isinstance(n, ast.Call) and getattr(n.func, 'id', '') not in MATH for n in ast.walk(v)) \
+        or isinstance(v, ast.List)
+    return [st.targets[0].id for st in tree.body if isinstance(st, ast.Assign) and isinstance(st.targets[0], ast.Name)
+            and not makes_piece(st.value)]
+
+
 def run(path, overrides=None):
     overrides = dict(overrides or {})
-    src = UNIT_RE.sub(r'(\1*_unit_\2)', open(path).read())   # 2.91in -> (2.91*_unit_in)
+    src = with_units(open(path).read())
     try:
         tree = ast.parse(src, path)
     except SyntaxError as e:
@@ -1310,7 +1378,8 @@ def run(path, overrides=None):
                          + (f"; marks: {', '.join(sorted(obj.marks))})" if obj.marks else ")"))
             if isinstance(obj, Side):
                 if n.attr == 'center': return side_center(obj)
-                fail(n, f"a side has only '.center' (the centre of that face); '.{n.attr}' is not one")
+                fail(n, f"a side has only '.center' (the centre of that face); '.{n.attr}' is not one"
+                     + (f". The side by itself is its {n.attr}" if n.attr == obj.dir.name.lower() else ""))
             if isinstance(obj, (Point, list)) and n.attr in ('x', 'y', 'z'): return getattr(Point(obj), n.attr)
             fail(n, f"'.{n.attr}' needs a piece, a point or a use() namespace")
         if isinstance(n, ast.Subscript):
@@ -1337,6 +1406,8 @@ def run(path, overrides=None):
             except Exception as e:
                 if isinstance(a, str) != isinstance(b, str):
                     fail(n, f"text and a number do not join, in {ast.unparse(n)}; make it one text, or draw two text()s")
+                if isinstance(a, (Point, list)) != isinstance(b, (Point, list)):
+                    fail(n, f"a point and a number do not join, in {ast.unparse(n)}; read one number of the point with .x, .y or .z")
                 if not isinstance(a, solid): fail(n, f"cannot work out {ast.unparse(n)}: {e}")
                 join = {ast.Add: 'a join (+)', ast.Sub: 'a subtract (-)', ast.BitAnd: 'an intersect (&)'}
                 fail(n, kernel_message(join.get(type(n.op), 'this join'), e))
@@ -1356,7 +1427,14 @@ def run(path, overrides=None):
                     near = difflib.get_close_matches(args[0], _library(), 1)
                     fail(n, f"use(): the library has no {args[0]!r}" + (f"; did you mean {near[0]!r}?" if near else f"; it has {', '.join(_library())}"))
                 if not os.path.isfile(target):
-                    fail(n, f"use(): no file {args[0]!r} next to this model (looked for {target})")
+                    stem = os.path.splitext(os.path.basename(args[0]))[0]
+                    known = [f for f in _library() if os.path.splitext(os.path.basename(f))[0] == stem]
+                    fail(n, f"use(): no file {args[0]!r} next to this model (looked for {target})"
+                            + (f"; the one that comes with TiaCAD is {known[0]!r}" if known else ""))
+                unknown = [k for k in kw if k not in _parameters(target)]
+                if unknown:
+                    has = _parameters(target)
+                    fail(n, f"use(): {args[0]} has no parameter {unknown[0]!r}; it has {', '.join(has) or 'none'}")
                 sub_env, _ = run(target, kw)
                 return Namespace(args[0], sub_env)
             fn = FUNCS.get(name) or MATH.get(name) or lookup(n, name, {**FUNCS, **MATH}, 'function')
@@ -1407,13 +1485,19 @@ def run(path, overrides=None):
                 if not isinstance(piece, Piece):
                     fail(st, f"export() takes pieces; {ast.unparse(a)} is not one"
                              + (" (write the name without quotes)" if isinstance(piece, str)
-                                else " (it is a profile: extrude it first)" if isinstance(piece, Profile) else ""))
+                                else " (it is a profile: extrude it first)" if isinstance(piece, Profile)
+                         else f" (it is a model; name the piece in it: {ast.unparse(a)}.part)" if isinstance(piece, Namespace)
+                         else f" (it is the number {piece:g})" if isinstance(piece, (int, float))
+                         else " (write them without the [ ]: export(a, b))" if isinstance(piece, list) else ""))
                 if not isinstance(a, ast.Name):
                     fail(st, f"export() takes piece names, so each exported piece has a name; write part = {ast.unparse(a)}, then export(part)")
                 if any(a.id == name for name, _, _ in exports): fail(st, f"'{a.id}' is exported twice")
                 exports.append((a.id, piece, opts))
                 export_lines[a.id] = st.lineno
         elif call is not None and getattr(call.func, 'id', '') == 'expect':
+            compared = next((a for a in call.args if isinstance(a, ast.Compare)), None)
+            if compared is not None:
+                fail(st, f"expect() takes labelled numbers, not {ast.unparse(compared)}; write expect(plate, top=6), or expect(clearance(a, b), min=1)")
             if len(call.args) != 1:
                 fail(st, "expect() takes one piece or relation, then labelled checks: expect(plate, bbox=[80, 60, 6])")
             target = call.args[0]

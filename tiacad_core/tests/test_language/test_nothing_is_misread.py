@@ -74,7 +74,41 @@ def load(tmp_path):
     (B + "p = inset(b, wall=-1)\n", r":2: inset\(\): wall=-1 is a thickness"),
     (B + "p = ring(b, count=4)\n", r":2: ring\(\): all 4 copies land in the same place"),
     (B + "p = place(b)\n", r":2: place\(\) is not told where"),
+    # built half or double the size meant, or nothing like it, before 2026-12-31
+    ("p = sphere(5)\n", r":1: sphere\(\): write d=5 or r=5"),
+    ("p = cylinder(10, 5)\n", r":1: cylinder\(\): write d=5 or r=5"),
+    ("p = circle(XY, 5)\n", r":1: circle\(\): write d=5 or r=5"),
     # said what was wrong, but not what to write
+    (B + 'p = text(b.top, "A", size=5, at=[1, 1, 10])\n', r":2: text\(\): at is how far .* the position is center="),
+    (B + "p = mirror(b, across=YZ)\n", r":2: mirror\(\) has no 'across'; write x=, y= or z="),
+    (B + "p = cylinder(d=5, length=9, start=b.top)\n", r":2: cylinder\(\): start needs a point .* write name.top.center"),
+    (B + "p = cylinder(d=5, length=9, bottom=b.top)\n", r":2: cylinder\(\) has no 'bottom'; write start=.*place\(cylinder\("),
+    (B + "p = box(width=1, depth=1, height=1, on=b)\n", r":2: box\(\) has no 'on'; write place\(box\(\.\.\.\), on=plate\)"),
+    (B + "p = drill(b, d=3)\n", r":2: drill\(\) needs to know which side of the piece"),
+    (B + "p = drill(b.top, r=3)\n", r":2: drill\(\) has no 'r'; write d=, the diameter"),
+    (B + "p = fillet(b.top, r=1)\n", r":2: fillet\(\): piece needs a piece, .*edges=top"),
+    (B + "p = chamfer(b, r=1)\n", r":2: chamfer\(\) has no 'r'; write d="),
+    (B + 'p = move(b, toward="right", by=1)\n', r":2: toward= takes the word itself, without quotes: toward=right"),
+    (B + "p = move(b, toward=up, by=1)\n", r":2: unknown name 'up'.*write top"),
+    (B + "p = place(b, center=[0, 0, 0])\n", r":2: place\(\) has no 'center'; write where its sides or middle go"),
+    (B + "p = place(b, on=b.top)\n", r":2: on= takes the piece itself"),
+    (B + "p = turn(b, toward=back, by=5)\n", r":2: turn\(\) spins .* write tilt\(p, toward=back, by=\)"),
+    (B + "p = ring(b, count=3, angle=90)\n", r":2: ring\(\) has no 'angle'; write count= alone"),
+    (B + "p = ring(b, count=3, r=90)\n", r":2: ring\(\) has no 'r'; write the distance into the piece itself"),
+    (B + "p = copies(b, [10, 0, 0])\n", r":2: copies\(\): offsets is a list of points"),
+    (B + "p = row(b, count=3, spacing=[30, 0, 0])\n", r":2: row\(\): spacing .* toward= says which way"),
+    ("p = circle(d=5)\n", r":1: circle\(\) starts with what to draw on"),
+    ("p = cone(d=5, length=9)\n", r":1: cone\(\) has no 'd'; write d1= and d2="),
+    (B + "p = b.width()\n", r":2: write it without the \( \): b.width"),
+    (B + "p = b.top + b.center\n", r":2: a point and a number do not join"),
+    ('p = use("std/hardware/m3_screw.tiacad", len=5)\n', r":1: use\(\): .* has no parameter 'len'; it has length, head_height"),
+    ('p = use("m3_screw")\n', r":1: use\(\): no file .* is 'std/hardware/m3_screw.tiacad'"),
+    (B + "exprt(b)\n", r":2: unknown statement exprt\(\); did you mean export\(\)\?"),
+    (B + "box(width=1, depth=1, height=1)\n", r":2: box\(\) makes something, so give it a name"),
+    (B + "expect(b.width == 20)\n", r":2: expect\(\) takes labelled numbers, not b.width == 20"),
+    (B + 'expect("b", top=5)\n', r":2: expect\(\) takes the piece itself; write b without quotes"),
+    (B + "expect(holes_in(b, d=4, count=0), tol=1)\nexport(b)\n", r":2: .*write it inside: holes_in\(\.\.\., tol=\)"),
+    (B + "expect(b, manifold=True)\n", r":2: expect\(\) has no 'manifold'; write watertight="),
     (B + "p = fillet(b, r=1, edges=b.top)\n", r":2: edges= takes the side word alone: edges=top"),
     (B + "p = fillet(b, r=1, edges=[top, bottom])\n", r":2: edges= takes one selector"),
     (B + "p = fillet(b, radius=1)\n", r":2: fillet\(\) has no 'radius'; write r="),
@@ -82,7 +116,7 @@ def load(tmp_path):
     ("p = loft([circle(XY, d=9), circle(XY, d=5, at=9)])\n", r":1: loft\(\): profiles needs .* got \[a profile, a profile\]; list them one after another"),
     (B + "p = text(b.top, M4, size=5)\n", r""":2: unknown name 'M4'; text is written in quotes: "M4\""""),
     ("w = 5 mm\n", r":1: not valid TiaCAD syntax: .*a unit joins its number with no space: 5mm"),
-    (B + "expect(b, width=20)\n", r":2: expect\(\) has no \['width'\]; write bbox=\[width, depth, height\]"),
+    (B + "expect(b, width=20)\n", r":2: expect\(\) has no 'width'; write bbox=\[width, depth, height\]"),
     (B + "p = b - pocket\n", r":2: unknown name 'pocket' \(no line above defines it\)"),
 ])
 def test_message(load, text, message):
@@ -204,3 +238,17 @@ def test_expect_numbers_copied_from_parameters_are_a_warning(load):
     assert check_contract(doc).ok
     [message] = doc.model_warnings()
     assert "line 3: this expect() takes its numbers from w" in message
+
+
+@pytest.mark.parametrize("written, mm", [("3/8in", 9.525), ("1/2in", 12.7), ("1 / 4in", 6.35), ("2 + 1/2in", 14.7), ("2.5in", 63.5), ("50.8 / 2in * 1in", 25.4),
+                                         ("60mm/2in", 60 / 50.8), ("10mm", 10)])
+def test_a_fraction_of_an_inch_is_read_as_it_is_written(load, written, mm):
+    """3/8in was 3 divided by 8 inches, 0.015 mm, with no error, before 2026-12-31."""
+    assert load(f"size = {written}\nb = box(width=1, depth=1, height=1)\n").parameters["size"] == pytest.approx(mm)
+
+
+def test_a_unit_in_quoted_text_or_a_comment_is_left_alone(load):
+    """A label "5in" was engraved as (5*_unit_in) before 2026-12-31."""
+    doc = load('"""A 5in plate."""\nlabel = "5in"\nother = \'3/8in\'   # 2in, and it\'s "fine"\nw = 2in\nb = box(width=w, depth=1, height=1)\n')
+    assert (doc.parameters["label"], doc.parameters["other"], doc.metadata["description"]) == ("5in", "3/8in", "A 5in plate.")
+    assert doc.parameters["w"] == 50.8

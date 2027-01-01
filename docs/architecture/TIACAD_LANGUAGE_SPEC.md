@@ -97,8 +97,10 @@ export(inlay, color="white")
   string on the first line, which becomes the model's description.
 - **Booleans** are `True` and `False`.
 - **Comments** start with `#`. A long expression continues inside parentheses or brackets.
-- **Units:** a number may carry `mm`, `cm`, `in` or `ft` with no space (`9.5in`, `0.016in`). It is
-  converted to millimetres before parsing. A bare number is millimetres. *(implemented)*
+- **Units:** a number may carry `mm`, `cm`, `in` or `ft` with no space (`9.5in`, `0.016in`, and a
+  fraction: `3/8in`). It is converted to millimetres before parsing, except in quoted text and comments. A bare number is
+  millimetres. *(implemented)*
+- **Round sizes are labelled**: `d=` or `r=` in `cylinder`, `cone`, `sphere` and `circle`. Other tools read `sphere(5)` as a radius.
 - **Angles** are degrees everywhere, including `sin`/`cos`/`tan` and their inverses.
 - **Reserved:** Python keywords (`from`, `in`, `for`, `lambda`, ...) cannot be names or keyword
   arguments.

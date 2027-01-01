@@ -99,22 +99,24 @@ def _contract_entries(path, checks, registry):
             allowed = RELATION_CHECKS[value.kind]
             bad = set(kw) - allowed
             if bad:
-                raise ModelError(f"{where}: expect({value.kind}(...)) has no {sorted(bad)}; it takes {sorted(allowed)}")
+                raise ModelError(f"{where}: expect({value.kind}(...)) has no '{sorted(bad)[0]}'" + (f"; it takes {', '.join(sorted(allowed))}"
+                                 if allowed else f"; write it inside: {value.kind}(..., {sorted(bad)[0]}=)"))
             if value.kind == "clearance" and not ({"min", "max"} & set(kw)):
                 raise ModelError(f"{where}: expect(clearance(...)) needs min= and/or max=")
             entries.append({"relation": value.kind, "measure": value.measure, "where": value.where, "line": line, "label": label, **kw})
             continue
+        if isinstance(value, str): raise ModelError(f"{where}: expect() takes the piece itself; write {value} without quotes")
         if not isinstance(value, Piece) or label not in registry:
             raise ModelError(f"{where}: expect() checks a named piece or a relation such as clearance(a, b)")
         if not kw:
             raise ModelError(f"{where}: expect({label}) checks nothing; add bbox=, solids=, volume=, a side such as top=, ...")
         bad = set(kw) - PIECE_CHECKS
         if bad:
-            near = {"components": "solids", "thickness": "thickness_min", "size": "bbox", **V1_BOUNDS}
-            hint = "".join(f"; did you mean '{near[b]}'?" for b in bad if b in near)
+            near = {"manifold": "watertight", "tolerance": "tol", "minimum_thickness": "thickness_min", "wall": "thickness_min", "components": "solids", "thickness": "thickness_min", "size": "bbox", **V1_BOUNDS}
+            hint = "".join(f"; write {near[b]}=" for b in bad if b in near)
             if bad & {"width", "depth", "height"}: hint += "; write bbox=[width, depth, height]"
             if "holes" in bad: hint += f"; write expect(holes_in({label}, d=, count=))"
-            raise ModelError(f"{where}: expect() has no {sorted(bad)}{hint}; it takes {sorted(PIECE_CHECKS)}")
+            raise ModelError(f"{where}: expect() has no '{sorted(bad)[0]}'{hint or '; it takes ' + ', '.join(sorted(PIECE_CHECKS))}")
         size = kw.get("bbox", [0, 0, 0])
         if not isinstance(size, (list, tuple)) or len(size) != 3 or not all(isinstance(v, (int, float)) for v in size):
             raise ModelError(f"{where}: bbox= takes three numbers [width, depth, height]; got {size!r}")
@@ -178,7 +180,7 @@ def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> Ti
         where = f"{path}:{env['__export_lines__'][name]}: export({name})"
         unknown = set(opts) - EXPORT_OPTIONS
         if unknown:
-            raise ModelError(f"{where} has no option {sorted(unknown)}; options are {sorted(EXPORT_OPTIONS)}")
+            raise ModelError(f"{where} has no '{sorted(unknown)[0]}'; it takes {', '.join(sorted(EXPORT_OPTIONS))}")
         registry.get(name).metadata.update(_appearance(opts, where))
         exported.append(name)
     if not exported and registry.list_parts():

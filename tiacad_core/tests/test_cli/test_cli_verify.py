@@ -98,3 +98,11 @@ def test_a_missing_file_fails_the_run_but_the_others_are_checked(tmp_path, capsy
     assert cmd_verify(_args(tmp_path / "c.tiacad", tmp_path / "typo.tiacad")) == 1
     out, err = capsys.readouterr()
     assert "contract OK" in out and "File not found" in err
+
+
+def test_a_file_of_shared_numbers_has_nothing_to_fail(tmp_path, capsys):
+    (tmp_path / "dims.tiacad").write_text("wall = 2\n")
+    (tmp_path / "part.tiacad").write_text(GOOD)
+    assert cmd_verify(_args(tmp_path / "*.tiacad")) == 0
+    out = capsys.readouterr().out
+    assert "only numbers" in out and "2 of 2 models pass" in out

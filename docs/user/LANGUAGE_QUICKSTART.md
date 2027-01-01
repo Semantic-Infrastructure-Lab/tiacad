@@ -101,7 +101,7 @@ written flush, never 1 mm oversize.
 `chamfer(p, d=, edges=)`, `shell(p, t=, open=[top])`. `edges=where(boss, plate)` picks the seam where
 two pieces meet, so a fillet says what it rounds.
 
-**Units.** Numbers are millimetres; `9.5in`, `2cm` are converted (no space before the unit). Angles
+**Units.** Numbers are millimetres; `9.5in`, `3/8in` and `2cm` are converted (no space before the unit). Angles
 are degrees.
 
 **Checks live in the file.** `expect(piece, ...)` with **fixed numbers** (`bbox=[80, 60, 16]`), never
