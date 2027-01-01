@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, FrozenSet, List, Optional
 
 from ..spatial_resolver import SpatialResolver
 from ..utils.exceptions import TiaCADError
-from .color_parser import ColorParser
+from ..color_parser import ColorParser
 from .constraint_builder import ConstraintBuilder
 from .errors import TiaCADParserError
 from .operations_builder import OperationsBuilder

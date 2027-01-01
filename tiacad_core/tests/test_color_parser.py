@@ -3,7 +3,7 @@ Tests for ColorParser - all supported color formats
 """
 
 import pytest
-from tiacad_core.parser.color_parser import ColorParser, Color, ColorParseError
+from tiacad_core.color_parser import ColorParser, Color, ColorParseError
 
 
 class TestColorBasics:

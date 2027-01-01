@@ -45,7 +45,7 @@ from .hull_builder import HullBuilder
 from .text_builder import TextBuilder
 from .gusset_builder import GussetBuilder
 from .appearance_builder import AppearanceBuilder
-from .color_parser import ColorParser
+from ..color_parser import ColorParser
 
 if TYPE_CHECKING:
     from ..geometry import GeometryBackend

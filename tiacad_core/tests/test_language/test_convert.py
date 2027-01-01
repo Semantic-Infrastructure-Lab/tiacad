@@ -1,30 +1,43 @@
-"""The YAML-to-language converter (TCAD-44). Each mapping is checked by building both files and
-comparing solids (scripts/compare_models.py), never by comparing text: a rotation sign or an origin
-mode that is wrong still produces tidy source."""
+"""The YAML-to-language converter (TCAD-44). Each mapping is checked on the solid it builds, never by comparing text: a rotation
+sign or an origin mode that is wrong still produces tidy source.
 
-import importlib.util
+fixtures/converter_expected.json holds what the YAML engine built from the same models, recorded just before it was removed
+(2027-01-01), when every converted solid also matched it with no volume of difference. It cannot be recorded again: a test that
+disagrees with it has found a converter bug."""
+
+import json
+import os
 from pathlib import Path
 
+import cadquery as cq
 import pytest
 
 from tiacad_core.language.convert import Unsupported, convert_text
+from tiacad_core.loader import load_model
+from tiacad_core.utils.geometry import exact_bounding_box
 
-REPO = Path(__file__).resolve().parents[3]
-spec = importlib.util.spec_from_file_location("compare_models", REPO / "scripts/compare_models.py")
-compare_models = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(compare_models)
-
+EXPECTED = json.loads((Path(__file__).resolve().parents[1] / "fixtures/converter_expected.json").read_text())
 HEAD = 'schema_version: "3.0"\nparameters:\n  w: 20\n  t: 4\n'
 
 
-def roundtrip(tmp_path, body, default):
-    old = tmp_path / "old.yaml"
-    old.write_text(HEAD + body + f"export:\n  default_part: {default}\n")
-    src, renamed = convert_text(old.read_text())
+def built(tmp_path, body, default):
+    """The converted source, and the solid it builds."""
+    src, renamed = convert_text(HEAD + body + f"export:\n  default_part: {default}\n")
     new = tmp_path / "new.tiacad"
     new.write_text(src)
-    results = compare_models.compare(old, new, renamed=renamed)
-    assert results and all(ok for _, ok, _ in results), (src, results)
+    shapes = load_model(new).parts.get(renamed.get(default, default)).geometry.vals()
+    return src, shapes[0] if len(shapes) == 1 else cq.Compound.makeCompound(shapes)
+
+
+def roundtrip(tmp_path, body, default):
+    src, shape = built(tmp_path, body, default)
+    want = EXPECTED[os.environ["PYTEST_CURRENT_TEST"].split("::")[-1].rsplit(" (", 1)[0]]
+    box, turn = exact_bounding_box(shape), cq.Shape.matrixOfInertia(shape)
+    size = max(want["box"][i + 3] - want["box"][i] for i in range(3))
+    assert shape.Volume() == pytest.approx(want["volume"], rel=1e-6), src
+    assert cq.Shape.centerOfMass(shape).toTuple() == pytest.approx(want["centre"], abs=1e-5), src
+    assert (box.xmin, box.ymin, box.zmin, box.xmax, box.ymax, box.zmax) == pytest.approx(want["box"], abs=1e-3), src
+    assert [turn[i][j] for i in range(3) for j in range(i, 3)] == pytest.approx(want["inertia"], abs=1e-6 * want["volume"] * size**2), src
     return src
 
 
@@ -112,12 +125,18 @@ def test_extrude_goes_the_same_way_from_every_plane(tmp_path, plane, extra):
     "{type: rectangle, width: 9, height: '${t}', center: [2, 3]}",
     "{type: ellipse, x_radius: 8, y_radius: 3, rotation: 20}",
     "{type: path, start: [0, 0], segments: [{line: [10, 0]}, {arc: {through: [13, 4], to: [10, 8]}}, {line: [0, 5]}]}",
-    "{type: text, text: Hi, size: 9, halign: center, valign: center, position: [1, 2]}",
 ])
 @pytest.mark.parametrize("plane", ["XY", "XZ"])
 def test_sketch_shapes(tmp_path, shape, plane):
     roundtrip(tmp_path, PLACEHOLDER + f"sketches:\n  s: {{plane: {plane}, shapes: [{shape}]}}\n"
                                       "operations:\n  e: {type: extrude, sketch: s, distance: 3}\n", "e")
+
+
+def test_centred_text(tmp_path):
+    """Its solid depends on the fonts installed, so here the source is what is checked."""
+    src, shape = built(tmp_path, PLACEHOLDER + "sketches:\n  s: {plane: XY, shapes: [{type: text, text: Hi, size: 9, halign: center, "
+                       "valign: center, position: [1, 2]}]}\noperations:\n  e: {type: extrude, sketch: s, distance: 3}\n", "e")
+    assert 's = text(XY, "Hi", size=9, center=[1, 2])' in src.replace("'", '"') and shape.Volume() > 0
 
 
 @pytest.mark.parametrize("operation", [

@@ -26,7 +26,7 @@ from ..part import Part, PartRegistry
 from ..utils.exceptions import TiaCADError
 from ..geometry import GeometryBackend, CadQueryBackend, get_default_backend
 from .parameter_resolver import ParameterResolver, parse_length
-from .color_parser import ColorParser
+from ..color_parser import ColorParser
 from .appearance_builder import AppearanceBuilder
 
 logger = logging.getLogger(__name__)

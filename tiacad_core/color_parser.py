@@ -18,7 +18,7 @@ Design: Progressive disclosure
 
 import re
 from typing import Any, Dict, List, Optional, Tuple
-from ..materials_library import get_material_library
+from .materials_library import get_material_library
 from .color_utils import hsl_to_rgb, rgb_to_hex, clamp
 
 

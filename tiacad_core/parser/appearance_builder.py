@@ -8,7 +8,7 @@ separation of concerns.
 import logging
 from typing import Dict, Any
 
-from .color_parser import ColorParser, ColorParseError
+from ..color_parser import ColorParser, ColorParseError
 
 logger = logging.getLogger(__name__)
 

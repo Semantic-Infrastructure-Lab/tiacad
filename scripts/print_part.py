@@ -62,7 +62,7 @@ def print_file(model):
 
 def slot_for(name, rgba, chosen):
     """The slot an export prints from: the one named for it, else the slot loaded with its color."""
-    from tiacad_core.parser.color_parser import ColorParser
+    from tiacad_core.color_parser import ColorParser
     if name in chosen:
         if chosen[name] not in SLOTS:
             sys.exit(f"{name}: no slot {chosen[name]}; slots are {list(SLOTS)}")

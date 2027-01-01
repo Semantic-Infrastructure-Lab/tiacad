@@ -25,7 +25,7 @@ __all__ = ["build_document", "ModelError"]
 
 def _appearance(opts: Dict[str, Any], where: str) -> Dict[str, Any]:
     """export(..., color=, material=) -> the Part metadata keys the 3MF exporter reads."""
-    from ..parser.color_parser import ColorParser, ColorParseError   # moves out of parser/ in phase 6
+    from ..color_parser import ColorParser, ColorParseError
     meta: Dict[str, Any] = {}
     parser = ColorParser()
     if "material" in opts:
