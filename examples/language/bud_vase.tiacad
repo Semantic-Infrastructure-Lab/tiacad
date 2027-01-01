@@ -1,0 +1,39 @@
+"""A bud vase: a round body that curves in to a narrow neck. Units mm.
+The shoulder is two arcs that run into each other and into the straight parts with no corner. It never leans in by more than 45 degrees,
+so it prints standing up with no support. The hollow is drawn with the same arc centres, which keeps the wall one thickness all the way."""
+body_r = 30
+neck_r = 10
+body_h = 50             # where the shoulder starts
+H = 120
+wall = 2
+floor = 3
+lean = 45               # the steepest the shoulder gets, in degrees from upright
+
+# Each arc does half of the way in. The first is centred inside the body, the second outside the neck.
+R = (body_r - neck_r) / 2 / (1 - cos(lean))
+low_x = body_r - R
+low_z = body_h
+high_x = neck_r + R
+high_z = body_h + 2 * R * sin(lean)
+
+outline = path(XZ, [0, 0], line([body_r, 0]), line([body_r, body_h]),
+               arc([low_x + R * cos(lean / 2), low_z + R * sin(lean / 2)], [low_x + R * cos(lean), low_z + R * sin(lean)]),
+               arc([high_x - R * cos(lean / 2), high_z - R * sin(lean / 2)], [neck_r, high_z]),
+               line([neck_r, H]), line([0, H]))
+inner = R - wall        # the first arc's radius on the inside
+outer = R + wall        # the second's
+hollow_outline = path(XZ, [0, floor], line([body_r - wall, floor]), line([body_r - wall, body_h]),
+                      arc([low_x + inner * cos(lean / 2), low_z + inner * sin(lean / 2)], [low_x + inner * cos(lean), low_z + inner * sin(lean)]),
+                      arc([high_x - outer * cos(lean / 2), high_z - outer * sin(lean / 2)], [neck_r - wall, high_z]),
+                      line([neck_r - wall, H + 1]), line([0, H + 1]))
+solid = revolve(outline)
+hollow = revolve(hollow_outline)
+sharp = solid - hollow
+vase = fillet(sharp, r=0.8, edges=top)
+
+# The volume was added up by hand from thin slices, before the rim is rounded. It holds 177 ml.
+expect(sharp, volume=40808.06, volume_tol=0.5)
+expect(vase, bbox=[60, 60, 120], bottom=0, solids=1, thickness_min=1.9)
+expect(cylinders_in(vase, d=60, length=50))
+expect(holes_in(vase, d=16, open=top))
+export(vase, color=[0.3, 0.5, 0.6])

@@ -586,7 +586,7 @@ An outline of `line` and `arc` pieces. It closes itself with a straight line.
 dee = extrude(path(XY, [0, 0], line([20, 0]), arc([30, 10], [20, 20]), line([0, 20])), 5)
 ```
 
-In use: [cable_clip](../../examples/language/cable_clip.tiacad)
+In use: [cable_clip](../../examples/language/cable_clip.tiacad), [bud_vase](../../examples/language/bud_vase.tiacad)
 
 ### `line(to)`
 
@@ -598,7 +598,7 @@ A straight piece of a `path`.
 tri = extrude(path(XY, [0, 0], line([20, 0]), line([0, 20])), 5)
 ```
 
-In use: [cable_clip](../../examples/language/cable_clip.tiacad)
+In use: [cable_clip](../../examples/language/cable_clip.tiacad), [bud_vase](../../examples/language/bud_vase.tiacad)
 
 ### `arc(through, to)`
 
@@ -611,7 +611,7 @@ A round piece of a `path`, through one point and on to the next.
 half = extrude(path(XY, [-10, 0], line([10, 0]), arc([0, 10], [-10, 0])), 5)
 ```
 
-In use: [cable_clip](../../examples/language/cable_clip.tiacad)
+In use: [cable_clip](../../examples/language/cable_clip.tiacad), [bud_vase](../../examples/language/bud_vase.tiacad)
 
 ### `text(plane, s, size=, center=, at=0, font="Liberation Sans", style="regular")`
 
@@ -666,7 +666,7 @@ knob = revolve(polygon(XZ, [0, 0], [15, 0], [12, 20], [0, 20]))
 
 - Draw half the section, on one side of the axis.
 
-In use: [egg_cup](../../examples/language/egg_cup.tiacad), [duck_call](../../examples/language/duck_call.tiacad)
+In use: [egg_cup](../../examples/language/egg_cup.tiacad), [duck_call](../../examples/language/duck_call.tiacad), [bud_vase](../../examples/language/bud_vase.tiacad)
 
 ### `sweep(profile, path=)`
 
@@ -819,7 +819,7 @@ part = plate + boss
 expect(cylinders_in(part, d=20, length=10))
 ```
 
-In use: [mounting_plate](../../examples/language/mounting_plate.tiacad), [sealed_cap](../../examples/language/sealed_cap.tiacad)
+In use: [mounting_plate](../../examples/language/mounting_plate.tiacad), [sealed_cap](../../examples/language/sealed_cap.tiacad), [bud_vase](../../examples/language/bud_vase.tiacad)
 
 ## Direction words, planes and axes
 

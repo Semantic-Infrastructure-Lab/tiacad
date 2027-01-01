@@ -213,8 +213,7 @@ class PartsBuilder:
           [x,y,z] -- `point_reference` (box: min corner; cylinder/cone: bottom-center;
                      sphere/torus: center) at that world point. This generalizes the
                      primitive's own named mode instead of translating the centered shape
-                     (confirmed against `examples/thingiverse_rebuilds/thing38359_wedge.yaml`,
-                     KNOWN_LIMITATIONS.md #17).
+                     (KNOWN_LIMITATIONS.md #17).
 
         Anything else raises: an unknown or misspelled `origin` used to fall through
         to "centered" with no message.

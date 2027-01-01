@@ -142,6 +142,17 @@
     "part": "bracket",
     "volume": 6973.805328941534
   },
+  "examples/language/bud_vase.tiacad": {
+    "bbox": [
+      60.000000199999995,
+      60.000000199999995,
+      120.0
+    ],
+    "canonical_mesh_hash": "b0e3879a80167b14445a48eb884cc4285358bde9f3251142de68bb8208f8cfbc",
+    "mesh_hash": "b2b826ad238de83efd8eacc264a50e35aefe2c43efccb7febc336481fa8d2148",
+    "part": "sharp",
+    "volume": 40808.05981496174
+  },
   "examples/language/cable_clip.tiacad": {
     "bbox": [
       28.6,
@@ -537,6 +548,17 @@
     "mesh_hash": "3b073e9ba4cd674e97e16379557150f559fe76becf6d122b1c9f58c9c23dca23",
     "part": "body",
     "volume": 72748.88778377509
+  },
+  "examples/thingiverse_rebuilds/duck_call_38359.tiacad": {
+    "bbox": [
+      37.76,
+      37.76,
+      63.49
+    ],
+    "canonical_mesh_hash": "a6beb35fe91dbd8279c33eff18898b9d526f9bd072ebba8c15df1d7763d22c3b",
+    "mesh_hash": "6464140a5cf1b89b43c244ed6b9c135b6d73372b7b339d06487ea923401b223e",
+    "part": "barrel",
+    "volume": 34336.52418099659
   },
   "examples/transition_loft.yaml": {
     "bbox": [

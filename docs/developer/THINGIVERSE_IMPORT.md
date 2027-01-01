@@ -15,7 +15,7 @@ OAuth token) is effectively dead — app registration is closed/broken as of 202
 (confirmed via the developer forums and a broken `login.makerbot.com` registration
 flow). This doc records a working alternative, reverse-engineered from the live
 site, for pulling STL/source files to use as real-world rebuild targets against
-TiaCAD's YAML language (see [BACKLOG](../../BACKLOG.md) / validation ladder in
+TiaCAD (the one built so far: [duck_call_38359](../../examples/thingiverse_rebuilds/duck_call_38359.tiacad); see [BACKLOG](../../BACKLOG.md) / validation ladder in
 [MODEL_VALIDATION](MODEL_VALIDATION.md) for why: TiaCAD's Tier 0-5 corpus is all
 hand-authored, so external models are a useful "does this hold up on a real part"
 check).

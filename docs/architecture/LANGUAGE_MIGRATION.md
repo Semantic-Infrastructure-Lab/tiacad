@@ -150,6 +150,12 @@ Left: the 46 models at the top of `examples/` (20 convert as they are) and the 5
 `guitar_hanger_with_holes`, whose holes missed the plate. Git history has them. 21 are left at the top of `examples/`: 19 convert
 as they are, and `error_demo` and `dag_test_cycle` are broken on purpose and go with the YAML engine.
 
+**2027-01-01, later: `thingiverse_rebuilds/` is in the language.** Its five files are one, `duck_call_38359.tiacad`, the same solids, now with
+checks worked out by hand. `curved_vase` was a solid block and is designed again as `examples/language/bud_vase.tiacad`. The 19 YAML models
+left at the top of `examples/` add nothing to keep: each is a copy or near-copy of a language model, a demo with no part in it, or wrong
+(`chamfered_bracket`: two holes stop inside the plate and two miss it; `simple_guitar_hanger`: the plate lies flat). They wait for
+Scott's word to delete: `tt show TCAD-44`.
+
 ### Decided: `volume_tol=` (Scott, 2026-12-22)
 
 14 models set `tol: {volume: 0.01}`-style tolerances, tighter than the default 1%. `expect(p, volume=, volume_tol=)`

@@ -243,9 +243,8 @@ class TestCylinder:
     def test_cylinder_list_origin_places_base_not_center(self):
         """`origin: [x, y, z]` generalizes 'base' mode (bottom-center at the
         given point), not a plain translate of the centered cylinder --
-        confirmed against `examples/thingiverse_rebuilds/thing38359_outside.yaml`'s
-        `bore`, whose `origin: [0, 0, -margin]` is meant to extend the bore's
-        bottom past the solid for a clean cut. Before this fix, list-form
+        found on a rebuilt duck call's barrel, where a bore's
+        `origin: [0, 0, -margin]` is meant to extend its bottom past the solid for a clean cut. Before this fix, list-form
         origin was silently ignored entirely: `bore` built centered on Z
         (spanning roughly [-h/2, h/2]) instead of starting at -margin, so it
         fell short of the model's top and left a chunk of the boolean

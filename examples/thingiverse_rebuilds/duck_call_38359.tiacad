@@ -1,0 +1,56 @@
+"""The five parts of a real duck call, rebuilt from measurements of someone else's STL files: thing:38359 on Thingiverse, "Duck Call" by
+jamesarm97, https://www.thingiverse.com/thing:38359. Units mm.
+Each profile was read off the original mesh in slices, so its points are measurements, not design sizes.
+docs/developer/THINGIVERSE_IMPORT.md says how the files were fetched."""
+
+# The barrel (outside.stl). Its bore measured 7.90 to 7.94 in radius along the whole length, so it is drawn straight.
+barrel_bore_r = 7.92
+barrel_outline = polygon(XZ, [0, 0], [13.36, 0], [14.85, 2.65], [14.25, 5.29], [13.9, 7.94], [13.82, 10.58], [13.93, 13.23],
+                         [14.04, 15.88], [14.16, 18.52], [14.27, 21.17], [14.39, 23.81], [14.5, 26.46], [14.65, 29.1], [15, 31.75],
+                         [15.62, 34.4], [16.53, 37.04], [17.77, 39.69], [18.88, 42.33], [18.85, 44.98], [17.6, 47.62],
+                         [14.99, 50.27], [14.99, 63.49], [0, 63.49])
+barrel_solid = revolve(barrel_outline)
+barrel = barrel_solid - drill(barrel_solid.top, d=2 * barrel_bore_r)
+
+# The insert (Inside.stl): a flared collar on a long shaft, with an air channel that steps out to a seat.
+# Above z = 60 the real bore is not round; the radii there give the same open area. A small notch near the top is left out.
+insert_outline = polygon(XZ, [0, 0], [9.3, 0], [11.3, 1.68], [13.33, 2.52], [14.32, 3.35], [13.59, 5.01], [12.68, 7.09], [11.62, 9.99],
+                         [10.16, 15.03], [8.93, 22.59], [8.46, 30.14], [7.92, 37.69], [7.6, 50.28], [7.67, 60.34], [7.67, 98.04],
+                         [0, 98.04])
+channel_outline = polygon(XZ, [0, -5], [5.58, -5], [5.58, 0], [5.24, 1.68], [4.73, 8.34], [4.06, 15.03], [3.36, 22.59], [3.1, 27.62],
+                          [3.09, 42.72], [3.1, 50.28], [6.1, 52.79], [6.15, 57.83], [5.8, 60.34], [5.77, 80], [5.92, 82], [6.32, 90],
+                          [6.85, 94], [7.37, 97.9], [0, 97.9])
+insert = revolve(insert_outline) - revolve(channel_outline)
+
+# The band (Ring_fixed.stl), a plain tube.
+band = cylinder(r=15.88, length=12.7) - cylinder(r=14.9, length=20)
+
+# The reed (reed.stl), a thin strip. The real one narrows to 10.6 over the last 1.3 at one end; that is left out.
+reed = box(width=13.145, depth=38.1, height=0.2794)
+
+# The wedge (Wedge.stl) that holds the reed: a slice off the side of a rod, with the round side cut flat on top.
+# The flat comes out 11.8 wide here; 10.8 was measured, so the real side is not quite this arc.
+rod = cylinder(r=7.595, length=9.525, along=back)
+wedge = rod & box(width=20, depth=12, bottom=0, height=4.7625)
+
+# Volumes worked out from the numbers above: a cone for each step of a profile, a slice of a circle for the wedge.
+expect(barrel, volume=34336.524, volume_tol=0.05, bbox=[37.76, 37.76, 63.49], solids=1)
+expect(holes_in(barrel, d=15.84, through=True, at=[0, 0, 0]))
+expect(insert, volume=15882.489, volume_tol=0.05, bbox=[28.64, 28.64, 98.04], solids=1)
+expect(band, volume=1203.506, volume_tol=0.05, bbox=[31.76, 31.76, 12.7], solids=1)
+expect(reed, volume=139.930, volume_tol=0.01, bbox=[13.145, 38.1, 0.279], solids=1)
+expect(wedge, volume=640.774, volume_tol=0.05, bbox=[15.19, 9.525, 4.7625], bottom=0, solids=1)
+
+# The insert's shaft goes into the barrel as far as the flare.
+expect(no_overlap(insert, move(barrel, toward=top, by=38)))
+
+# Side by side, all standing on the plate.
+insert_out = place(insert, left=barrel.right + 5, bottom=0)
+band_out = place(band, left=insert_out.right + 5, bottom=0)
+reed_out = place(reed, left=band_out.right + 5, bottom=0)
+wedge_out = place(wedge, left=reed_out.right + 5, bottom=0)
+export(barrel)
+export(insert_out)
+export(band_out)
+export(reed_out)
+export(wedge_out)

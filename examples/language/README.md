@@ -41,6 +41,7 @@ tests. Open the one closest to what you need, then change it.
 | [bolted_shelf_mount](bolted_shelf_mount.tiacad) | Equipment bracket with two ribs | Bolts from the standard library seated by a mark, and room for the socket that turns them |
 | [toy_brick](toy_brick.tiacad) | Hollow studded brick | `inset` from below, `row`, `&` to trim |
 | [duck_call](duck_call.tiacad) | Turned insert with a stepped bore | `revolve`, order of rounding and boring |
+| [bud_vase](bud_vase.tiacad) | Vase with a curved shoulder | `path` with `arc` spun by `revolve`; two arcs that meet with no corner, and a wall of one thickness |
 | [bent_pipe](bent_pipe.tiacad) | Bent rod | `sweep` |
 | [square_to_round](square_to_round.tiacad) | Duct adapter shape | `loft` |
 | [hull_fairing](hull_fairing.tiacad) | Hollow cover for a circuit board | `hull`, and the same hull again, smaller, for the inside |
