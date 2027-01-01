@@ -324,9 +324,6 @@ class TestM6NutContracts:
         assert dims["y"] == pytest.approx(10.0, abs=0.02)
 
 
-# Tier 2: pcb_standoff_assembly — correctly positioned multi-component assembly
-# ---------------------------------------------------------------------------
-
 # ---------------------------------------------------------------------------
 # Tier 2: rounded_mounting_plate — edge fillets reduce volume vs bolt-circle variant
 # ---------------------------------------------------------------------------
