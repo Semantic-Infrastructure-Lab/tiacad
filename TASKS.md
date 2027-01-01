@@ -3647,10 +3647,11 @@ priority: low
 effort: 3h
 tags: [cleanup]
 created: '2027-01-01T23:05:24Z'
-updated: '2027-01-01T23:05:24Z'
+updated: '2027-01-01T23:05:36Z'
 session: astral-radiation-0101
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2027-01-01T23:05:36Z session:astral-radiation-0101] To be exact: the language builds shapes itself, but its parts still carry a backend, used for bounds, tessellation and distances. So the layer is thin, not unused.
