@@ -3605,7 +3605,7 @@ notes_next: 2
 - [#1 2027-01-01T04:56:43Z session:brave-unicorn-1231] 300 of 350 named pieces are compared, the production tray's body included. Still one kernel only: fillet, chamfer, where, parallel, shell, offset, sweep, loft, text, and taper of an outline that is not convex.
 
 
-## TASK-TCAD-83 · Release the version without YAML (4.0.0?): version number, tag, release notes; then delete tiacad convert, its tests and simpleeval one release later
+## TASK-TCAD-83 · Delete tiacad convert, its tests and fixtures, and the simpleeval dependency in the release after 4.0.0
 
 ```yaml
 status: backlog
@@ -3613,13 +3613,14 @@ priority: medium
 effort: 2h
 tags: [language, release]
 created: '2027-01-01T23:05:21Z'
-updated: '2027-01-01T23:05:21Z'
+updated: '2027-01-01T23:20:36Z'
 session: astral-radiation-0101
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2027-01-01T23:20:36Z session:astral-radiation-0101] 4.0.0 is set (version, changelog with upgrade notes, packaging fixed). What is left is the deletion, one release later.
 
 
 ## TASK-TCAD-84 · Older docs still describe the YAML engine as current: TERMINOLOGY_GUIDE (and scripts/audit_terminology.py), VALIDATION_STRENGTHENING, architecture/diagrams, ARCHITECTURE_DECISION_V3, CLEAN_ARCHITECTURE_PROPOSAL, architecture/README; archive or rewrite
