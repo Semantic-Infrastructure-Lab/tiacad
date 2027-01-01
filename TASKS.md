@@ -2680,13 +2680,13 @@ priority: medium
 effort: 2d
 tags: [language, migration, converter]
 created: '2026-12-08T20:34:27Z'
-updated: '2027-01-01T21:40:24Z'
+updated: '2027-01-01T22:20:25Z'
 session: spectral-fate-1207
 depends_on: [TCAD-48]
 links:
   references:
   - docs/architecture/LANGUAGE_MIGRATION.md
-notes_next: 13
+notes_next: 14
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2703,6 +2703,7 @@ notes_next: 13
 - [#10 2027-01-01T04:56:43Z session:brave-unicorn-1231] 2026-12-31: examples/trust is done (5ec73dd). Left: 46 YAML models at the top of examples/, 5 in thingiverse_rebuilds/. 20 + 5 convert as they are. Do not convert (24, decision for Scott: delete or rewrite): real parts awesome_guitar_hanger, v3_bracket_mount, hull_enclosure, multi_material_enclosure, ellipsoid_egg; built wrong (TCAD-37) pcb_standoff_assembly, guitar_hanger_named_points, lego_brick_2x1, lego_brick_3x1, text_operation_multi_face, pipe_sweep; demos of a YAML feature component_import_demo, hardware_assembly_demo, enhanced_metadata_demo, hull_simple, text_engraved, text_label, text_simple, text_operation_emboss_simple, text_operation_product_label, text_primitive_sign, text_primitive_simple, text_primitive_styles, text_primitive_vs_sketch. Two more (error_demo, dag_test_cycle) are broken on purpose.
 - [#11 2027-01-01T05:50:18Z session:brave-unicorn-1231] 2026-12-31: the five real parts are designed again in examples/language (see LANGUAGE_MIGRATION.md). Left at the top of examples/: 41. 19 demos or wrong models wait for Scott's word to delete. Of the 20 that convert, guitar_hanger_with_holes is wrong too (TCAD-37): do not convert it, guitar_hanger replaces it.
 - [#12 2027-01-01T21:40:24Z session:brave-unicorn-1231] 2027-01-01: 20 demos deleted (Scott). 26 of the 26 buildable YAML models left convert exactly: 19 at the top of examples/, 5 thingiverse_rebuilds, 2 negative_trust (YAML-engine tests, leave). Next: convert or fold the 24 into examples/language, then phase 6.
+- [#13 2027-01-01T22:20:25Z session:astral-radiation-0101] 2027-01-01 (astral-radiation-0101): thingiverse_rebuilds/ converted (5 YAML files -> duck_call_38359.tiacad, symdiff 0 on all five, checks added); curved_vase designed again as examples/language/bud_vase. The 19 YAML left at the top of examples/ are measured, and wait for Scott's word to delete. Exact copies (symdiff 0): duck_call_insert=duck_call, mounting_plate_with_bolt_circle=bolt_circle_plate, pipe_sweep_simple=bent_pipe, transition_loft=square_to_round. Same design: egg (egg_cup), curved_vase (bud_vase), rounded_mounting_plate (bolt_circle_plate plus a fillet), bracket_with_hole, simple_box, simple_extrude. Wrong: chamfered_bracket (2 holes blind at 4 of 6 mm, 2 miss by 28 mm; the golden volume had locked it in), simple_guitar_hanger (plate lies flat, no screw holes), v3_simple_box (exports only the top box), dag_test_simple (top adds nothing), bottle_revolve (solid). Demos, pieces piled at the origin: color_demo, color_showcase, multi_material_demo; formats_demo. Deleting them touches test_example_contracts, test_geometry_validation, test_assembly_validator, test_boolean_effect_rule, test_threemf_integration, test_cli_verify, test_describe, test_loader, golden_hashes, visual refs, benchmark_performance, render_demos, render_grid_demos, YAML_REFERENCE.
 
 
 ## TASK-TCAD-45 · Retire the YAML feature demos (constraints, auto-references, anchors, align_to_face; 20 files incl. T4_constraint_*, N1, N7) instead of converting them
