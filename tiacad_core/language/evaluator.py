@@ -738,7 +738,8 @@ def holes_in(piece, d, count=None, at=None, through=None, depth=None, along=None
     it was built): how many (`count`), where their axes pass (`at`, points; the coordinate along the
     axis is ignored, as for drill), `through=True`/`False`, `depth` of a blind hole, and the axis as
     a side word (`along=top` for holes running bottom to top), and `open=top` for a blind hole cut
-    from the top (a counterbore from the wrong face fails). Only valid inside expect()."""
+    from the top (a counterbore from the wrong face fails). With no count or at, at least one is expected.
+    Only valid inside expect()."""
     from .features import check_holes
     if not isinstance(piece, Piece):
         raise ModelError(f"holes_in() checks a piece; got {_what(piece)}")

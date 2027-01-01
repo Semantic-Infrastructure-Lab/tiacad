@@ -190,6 +190,8 @@ def check_holes(shape, d: float, count: Optional[int] = None, at=None, through: 
                 depth: Optional[float] = None, axis: Optional[str] = None, opens: Optional[str] = None,
                 tol: float = 0.1) -> List[str]:
     """Problems with the holes of diameter d in `shape`; an empty list when they are as stated.
+    With neither `count` nor `at` there must be at least one: a check that finds nothing has checked nothing.
+    `depth` and `opens` describe a blind hole, so a hole that goes through fails them.
     `at` is a list of points the holes' axes pass through (the coordinate along the axis is
     ignored, as for drill(at=)); `axis` is 'X', 'Y' or 'Z'."""
     found = find_holes(shape)
@@ -198,6 +200,8 @@ def check_holes(shape, d: float, count: Optional[int] = None, at=None, through: 
     want = len(at) if at is not None and count is None else count
     if want is not None and len(match) != want:
         problems.append(f"{len(match)} holes of d {d:g}{' along ' + axis if axis else ''}, expected {want}")
+    if want is None and not match:
+        problems.append(f"no hole of d {d:g}{' along ' + axis if axis else ''} (count=0 says there must be none)")
     if at is not None:
         free = list(match)
         for p in at:
@@ -210,6 +214,8 @@ def check_holes(shape, d: float, count: Optional[int] = None, at=None, through: 
     for h in match:
         if through is not None and h.through != through:
             problems.append(f"hole {h.describe()}: expected {'through' if through else 'blind'}")
+        if h.through and through is not False and (depth is not None or opens is not None):
+            problems.append(f"hole {h.describe()}: expected blind, because {'depth=' if depth is not None else 'open='} is given")
         if depth is not None and not h.through and abs(h.depth - depth) > tol:
             problems.append(f"hole {h.describe()}: depth {h.depth:.4g}, expected {depth:g}")
         if opens is not None and not h.through and h.opens != opens:

@@ -202,7 +202,7 @@ ENTRIES: Dict[str, Entry] = {
         "shaft = cylinder(d=8, length=30, start=[40, 30, 0])\nexpect(coaxial(boss, shaft))"),
     "holes_in": Entry(CHECKS, "The holes of one diameter in the finished piece, however they were made.",
         "drilled = plate - drill(plate.top, d=4.5, at=[[8, 8, 6], [72, 8, 6]])\nexpect(holes_in(drilled, d=4.5, through=True, at=[[8, 8, 0], [72, 8, 0]]))",
-        {"at": "points the axes pass through", "count": "how many (default: as many as `at`; 0 for none)", "through": "True or False",
+        {"at": "points the axes pass through", "count": "how many (default: as many as `at`, or at least one; 0 for none)", "through": "True or False",
          "depth": "of a blind hole", "along": "which way the axes run", "open": "the side a blind hole opens on"}),
     "cylinders_in": Entry(CHECKS, "The round outsides of one diameter in the finished piece: pins, shafts, hubs.",
         "part = plate + boss\nexpect(cylinders_in(part, d=20, length=10))",

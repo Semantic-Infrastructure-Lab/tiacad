@@ -395,6 +395,7 @@ def _contract(tmp_path, checks):
     "expect(holes_in(part, d=4.5, at=[[10, 10, 0], [50, 10, 99]]))\n",      # along the axis is ignored
     "expect(holes_in(part, d=8, count=1, through=False, depth=2))\n",        # the counterbore
     "expect(holes_in(part, d=8, open=top))\n",                              # cut from the top
+    "expect(holes_in(part, d=3, count=0))\n",                               # there must be none
 ])
 def test_holes_as_built_pass(tmp_path, checks):
     result = _contract(tmp_path, checks)
@@ -409,6 +410,12 @@ def test_holes_as_built_pass(tmp_path, checks):
     ("expect(holes_in(part, d=2.25, count=2))\n", r"0 holes of d 2.25.*holes found: d 8 blind"),   # radius for diameter
     ("expect(holes_in(part, d=4.5, count=2, along=right))\n", r"0 holes of d 4.5 along X, expected 2"),
     ("expect(holes_in(part, d=8, open=bottom))\n", r"open at the top.*expected open at the bottom"),
+    ("expect(holes_in(part, d=3))\n", r"no hole of d 3 \(count=0"),                    # nothing found is not a pass
+    ("expect(holes_in(part, d=3, through=True))\n", r"no hole of d 3"),
+    ("expect(holes_in(part, d=4.5, along=right))\n", r"no hole of d 4.5 along X"),
+    ("expect(holes_in(part, d=4.5, depth=3))\n", r"through.*expected blind, because depth="),   # meant to stop, goes through
+    ("expect(holes_in(part, d=4.5, open=top))\n", r"through.*expected blind, because open="),
+    ("expect(holes_in(part, d=4.5, through=True, depth=3))\n", r"expected blind, because depth="),    # contradicts itself
 ])
 def test_holes_that_differ_fail_and_list_what_was_found(tmp_path, checks, message):
     result = _contract(tmp_path, checks)

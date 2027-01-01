@@ -475,7 +475,8 @@ expect(holes_in(base, d=8, count=2, through=False, depth=2.5, open=top))      # 
 `d`: cylindrical faces whose surface faces their own axis and wraps the full 360°, so a rounded
 inside corner is not a hole and a hole made by `drill`, by subtracting a cylinder or by a revolve is
 found alike. `at` lists points the axes pass through (the coordinate along the axis is ignored, as
-for `drill`); `count` defaults to the number of points. *Through* means a rod just under `d` along
+for `drill`); `count` defaults to the number of points, and with neither there must be at least one. `depth` and `open`
+describe a blind hole, so a hole that goes through fails them. *Through* means a rod just under `d` along
 the whole axis meets no material, so a counterbore is blind and its pilot hole through. `open=top`
 says which face a blind hole is cut from: a counterbore on the wrong face has the same size, volume
 and axis, and only this catches it. A failure

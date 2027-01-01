@@ -787,7 +787,7 @@ The holes of one diameter in the finished piece, however they were made.
 
 - `piece`: a piece
 - `d`: a number above 0
-- `count`: a whole number (0: there must be none); how many (default: as many as `at`; 0 for none)
+- `count`: a whole number (0: there must be none); how many (default: as many as `at`, or at least one; 0 for none)
 - `at`: points the axes pass through
 - `through`: True or False
 - `depth`: a number above 0; of a blind hole
