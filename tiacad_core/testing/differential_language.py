@@ -102,13 +102,21 @@ class Side(float):
         return point
 
 
+def _section(loops):
+    """A manifold3d CrossSection of these outlines. It fills what runs anticlockwise, and a mirrored plane turns every loop round."""
+    import manifold3d as m
+    loops = [np.asarray(p, float) for p in loops]
+    area = sum((p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]).sum() for p in loops)
+    return m.CrossSection([p if area > 0 else p[::-1] for p in loops])
+
+
 class Outline:
     """A flat shape: outlines in the two directions u and v of a plane, `level` along `out` from 0."""
 
     def __init__(self, loops, u, v, out, level):
         import manifold3d as m
         self.u, self.v, self.out, self.level = u, v, out, level
-        self.section = loops if isinstance(loops, m.CrossSection) else m.CrossSection(loops, m.FillRule.EvenOdd)
+        self.section = loops if isinstance(loops, m.CrossSection) else _section(loops)
 
     def loops(self) -> List[np.ndarray]:
         """The outlines as points of the model."""
@@ -182,7 +190,7 @@ def _ngon(plane, sides, d, center=None, at=0) -> Outline:
 def _slot(plane, start, end, d, at=0) -> Outline:
     import manifold3d as m
     frame = _plane(plane, at)
-    ends = [m.CrossSection([_round_loop(d / 2, d / 2) + _flat(plane, p, frame)], m.FillRule.EvenOdd) for p in (start, end)]
+    ends = [_section([_round_loop(d / 2, d / 2) + _flat(plane, p, frame)]) for p in (start, end)]
     return Outline(m.CrossSection.batch_hull(ends), *frame)
 
 
@@ -234,7 +242,7 @@ def _revolve(outline, axis="Z", angle=360, about=(0, 0, 0)) -> Solid:
     loops = [p - about for p in outline.loops()]
     if sum((p @ away).sum() for p in loops) < 0:
         away = -away
-    section = m.CrossSection([np.column_stack([p @ away, p @ along]) for p in loops], m.FillRule.EvenOdd)
+    section = _section([np.column_stack([p @ away, p @ along]) for p in loops])
     shape = m.Manifold.revolve(section, SEGMENTS, abs(angle))
     return Solid(shape).transformed(np.column_stack([away, np.cross(along, away) * (1 if angle > 0 else -1), along]), shift=about)
 
@@ -454,6 +462,8 @@ class Rebuild:
         if isinstance(node, ast.BinOp):
             return self._joined(self._value(node.left), node.op, self._value(node.right))
         name = node.func.id
+        if name not in WORDS and name not in MATH and name != "use":
+            raise Unsupported(f"{name}() has no independent version")
         args = [self._value(a) for a in node.args]
         named = {k.arg: self._value(k.value) for k in node.keywords}
         if name == "use":
@@ -463,8 +473,6 @@ class Rebuild:
             return np.array(args, float)
         if name in MATH:
             return MATH[name](*args)
-        if name not in WORDS:
-            raise Unsupported(f"{name}() has no independent version")
         return WORDS[name](*args, **named)
 
     @staticmethod
