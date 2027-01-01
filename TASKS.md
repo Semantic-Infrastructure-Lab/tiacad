@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 83
+next_id: 86
 archival: inline
 areas:
   VAL: 19
@@ -2051,21 +2051,25 @@ notes_next: 2
 ## TASK-TCAD-19 · Text from a parameter fails when --set gives a plain number ('int' object has no attribute 'strip'); needs --set 'number="7"'
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 30m
 tags: [cli, text]
 created: '2026-12-07T20:29:03Z'
-updated: '2026-12-22T01:43:11Z'
+updated: '2027-01-01T23:05:19Z'
 session: gelisisu-1204
 depends_on: [TCAD-38]
-notes_next: 3
+links:
+  commits:
+  - 6bea7ea5826fd464bf2f55d53285bdf6fffb61ca
+notes_next: 4
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-08T04:02:54Z session:wecurosa-1207] The TiaCAD language front end (tiacad_core/language/) takes --set number=50 as text without quoting; fixing the YAML path is moot if TCAD-38 migration completes. tray_batch.py still quotes for YAML.
 - [#2 2026-12-08T22:27:14Z session:spectral-fate-1207] 2026-12-08: fixed in the TiaCAD language (text() takes str(n); test_number_override_used_as_text, and the production tray takes --set number=53). Not fixed in YAML; this closes when YAML is removed (TCAD-38 phase 6).
+- [#3 2027-01-01T23:05:19Z session:astral-radiation-0101] Moot: the YAML format is removed; the language takes --set number=50 as text.
 
 
 ## TASK-TCAD-20 · Unknown or misspelled YAML keys are silently ignored, even with --validate-schema
@@ -2512,13 +2516,16 @@ notes_next: 12
 ## TASK-TCAD-38 · Replace the YAML format with the text language in docs/architecture/TIACAD_LANGUAGE_SPEC.md (front end, converter, migrate 151 models, delete YAML parser)
 
 ```yaml
-status: in_progress
+status: done
 priority: medium
 tags: [dsl, language, breaking]
 created: '2026-12-08T00:02:56Z'
-updated: '2026-12-12T21:19:28Z'
+updated: '2027-01-01T23:05:19Z'
 session: immortal-gargoyle-1207
-notes_next: 15
+links:
+  commits:
+  - 6bea7ea5826fd464bf2f55d53285bdf6fffb61ca
+notes_next: 16
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
@@ -2537,6 +2544,7 @@ notes_next: 15
 - [#12 2026-12-11T05:06:18Z session:rainy-isobar-1208] 2026-12-10 plan review (rainy-isobar-1208): order adopted by Scott, evaluation before more migration. Gate written into spec 20.2 and LANGUAGE_MIGRATION.md; TCAD-44 held. TCAD-48 found not runnable/fair as set up (TiaCAD-only grader, self-shared hole measurement, no build123d, build123d-starting edit tasks, no claim capture, no placement tasks): prep is TCAD-49. Filed the untracked phases: TCAD-50 phase-2 tail, TCAD-51 phase 4, TCAD-52 phase 7, TCAD-53 stress-test gaps, TCAD-54 volume_tol decision.
 - [#13 2026-12-11T07:30:22Z session:rainy-isobar-1208] Status 2026-12-10 (end of rainy-isobar-1208): phases 0-3 done; phase 5 (migration, TCAD-44) held behind the build123d evaluation. Evaluation prepared (TCAD-49 done); the run (TCAD-48) waits on Scott's model choice and spend approval. Open after it: TCAD-50 phase-2 tail, TCAD-51 phase 4, TCAD-52 phase 7 docs, TCAD-53 gaps, TCAD-54 volume_tol, TCAD-45 retire demos.
 - [#14 2026-12-12T21:19:28Z session:platinum-glow-1211] 2026-12-12: Scott dropped the evaluation gate (TCAD-48 rejected: 'we like TiaCAD'). Phase 5 migration resumes (TCAD-44, TCAD-45), then phases 6-7.
+- [#15 2027-01-01T23:05:19Z session:astral-radiation-0101] 2027-01-01 (astral-radiation-0101): phase 6 done. Engine, graph, schema and the helpers only it used are removed (about 16,500 lines of code and 25,800 of tests). tiacad convert stays one release; its tests hold 57 results recorded from the engine (fixtures/converter_expected.json). networkx stays: trimesh needs it. Last commit that reads both formats: 15bf54e. Phase 4 (TCAD-51) is the only phase left and has its own task.
 
 
 ## TASK-TCAD-39 · Old-vs-new side-by-side page of the v1 and v2 language models, for Scott to judge readability
@@ -3595,3 +3603,54 @@ notes_next: 2
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2027-01-01T04:56:43Z session:brave-unicorn-1231] 300 of 350 named pieces are compared, the production tray's body included. Still one kernel only: fillet, chamfer, where, parallel, shell, offset, sweep, loft, text, and taper of an outline that is not convex.
+
+
+## TASK-TCAD-83 · Release the version without YAML (4.0.0?): version number, tag, release notes; then delete tiacad convert, its tests and simpleeval one release later
+
+```yaml
+status: backlog
+priority: medium
+effort: 2h
+tags: [language, release]
+created: '2027-01-01T23:05:21Z'
+updated: '2027-01-01T23:05:21Z'
+session: astral-radiation-0101
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-84 · Older docs still describe the YAML engine as current: TERMINOLOGY_GUIDE (and scripts/audit_terminology.py), VALIDATION_STRENGTHENING, architecture/diagrams, ARCHITECTURE_DECISION_V3, CLEAN_ARCHITECTURE_PROPOSAL, architecture/README; archive or rewrite
+
+```yaml
+status: backlog
+priority: low
+effort: 2h
+tags: [docs]
+created: '2027-01-01T23:05:23Z'
+updated: '2027-01-01T23:05:23Z'
+session: astral-radiation-0101
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-85 · GeometryBackend (base, mock_backend, about 850 lines) has one real backend and the language does not go through it; decide whether to drop the layer
+
+```yaml
+status: backlog
+priority: low
+effort: 3h
+tags: [cleanup]
+created: '2027-01-01T23:05:24Z'
+updated: '2027-01-01T23:05:24Z'
+session: astral-radiation-0101
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
