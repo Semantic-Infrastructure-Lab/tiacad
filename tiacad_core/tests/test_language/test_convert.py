@@ -5,8 +5,8 @@ fixtures/converter_expected.json holds what the YAML engine built from the same 
 (2027-01-01), when every converted solid also matched it with no volume of difference. It cannot be recorded again: a test that
 disagrees with it has found a converter bug."""
 
+import hashlib
 import json
-import os
 from pathlib import Path
 
 import cadquery as cq
@@ -31,7 +31,7 @@ def built(tmp_path, body, default):
 
 def roundtrip(tmp_path, body, default):
     src, shape = built(tmp_path, body, default)
-    want = EXPECTED[os.environ["PYTEST_CURRENT_TEST"].split("::")[-1].rsplit(" (", 1)[0]]
+    want = EXPECTED[hashlib.sha256(f"{body}\n{default}".encode()).hexdigest()[:16]]      # by the model: pytest versions name tests differently
     box, turn = exact_bounding_box(shape), cq.Shape.matrixOfInertia(shape)
     size = max(want["box"][i + 3] - want["box"][i] for i in range(3))
     assert shape.Volume() == pytest.approx(want["volume"], rel=1e-6), src
