@@ -3525,23 +3525,24 @@ Results live in a tray-focused table or task notes, with nothing linking them to
 ## TASK-TCAD-79 · Calibration print for clearance and hole size, per material and nozzle, with the measured numbers kept in the docs
 
 ```yaml
-status: backlog
+status: held
 priority: medium
 effort: 3h
 tags: [printing]
 created: '2026-12-22T01:19:16Z'
-updated: '2026-12-22T01:19:16Z'
+updated: '2027-01-02T04:26:39Z'
 session: azure-spectrum-1221
 links:
   relates_to:
   - TCAD-70
+notes_next: 2
 ```
 
 No measured fit figures exist for the Creator 5 Pro, so each project guesses clearance and designs its own fit plate.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2027-01-02T04:26:39Z session:saturated-watercolor-0101] Scott, 2027-01-01: not worried about a calibration print. Do not propose it again unless he asks.
 
 
 ## TASK-TCAD-80 · Two-colour plates on mixed nozzles bridge with 0.4 mm lines from the 0.8 nozzle: half the plastic
