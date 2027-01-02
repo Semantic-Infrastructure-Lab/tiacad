@@ -20,6 +20,8 @@ from typing import Dict, List, Tuple, Optional
 
 logger = logging.getLogger(__name__)
 
+MESH_TOLERANCE = 0.001      # mm; what an STL export uses, so both files hold the same surface
+
 
 class ThreeMFExportError(Exception):
     """Error during 3MF export"""
@@ -173,7 +175,7 @@ class ThreeMFExporter:
         mesh_object.SetName(part_name)
 
         try:
-            vertices_xyz, triangle_indices = part.tessellate()
+            vertices_xyz, triangle_indices = part.tessellate(MESH_TOLERANCE)
 
             # Convert vertices to lib3mf Position objects
             vertices = []

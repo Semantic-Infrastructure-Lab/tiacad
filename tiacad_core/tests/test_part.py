@@ -86,8 +86,15 @@ class TestWhereAPartIs:
 
     def test_tessellate(self):
         points, triangles = Part("box", cq.Workplane("XY").box(10, 20, 30)).tessellate()
-        assert sorted(set(points)) == sorted((x, y, z) for x in (-5, 5) for y in (-10, 10) for z in (-15, 15))
+        assert sorted(points) == sorted((x, y, z) for x in (-5, 5) for y in (-10, 10) for z in (-15, 15))
         assert len(triangles) == 12 and all(isinstance(t, tuple) and len(t) == 3 for t in triangles)
+
+
+    def test_two_solids_that_share_an_edge_stay_two(self):
+        """Joined, four triangles would meet at that edge, and no slicer could tell inside from outside."""
+        boxes = [cq.Workplane("XY").box(10, 10, 10).translate((x, x, 0)).val() for x in (0, 10)]
+        points, triangles = Part("pair", cq.Workplane().add(cq.Compound.makeCompound(boxes))).tessellate()
+        assert (len(points), len(triangles)) == (16, 24)
 
 
 class TestPartCloning:

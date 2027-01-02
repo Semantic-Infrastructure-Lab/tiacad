@@ -408,7 +408,7 @@ class TestMeshGeneration:
         assert mesh_obj is mock_mesh
         mock_mesh.SetName.assert_called_once_with("a_box")
         [(vertices, triangles)] = [call.args for call in mock_mesh.SetGeometry.call_args_list]
-        assert len(triangles) == 12
+        assert (len(vertices), len(triangles)) == (8, 12)
         assert all(abs(c) == 5 for v in vertices for c in v.Coordinates)
 
 

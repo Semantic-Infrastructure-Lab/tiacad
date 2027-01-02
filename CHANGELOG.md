@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Fixed:** every `.3mf` file, the default output of `tiacad build`, had gaps along all its edges: each face had its own corners, so the
+mesh was not a solid and a slicer had to repair it. The corners are shared now, and curves are as fine as in an STL. `tiacad debug` called every part
+not watertight for the same reason.
+
+**Removed:** `tiacad_core.geometry` (`GeometryBackend`, `CadQueryBackend`, `MockBackend`), and the position and transform history of a `Part`.
+A `Part` is a name, a CadQuery solid and its metadata.
+
 ## [4.0.0] - 2027-01-01
 
 TiaCAD has its own language, and it is the only format it reads. Everything below is since 3.1.3.

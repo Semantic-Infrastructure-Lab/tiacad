@@ -26,8 +26,8 @@ class TestSummarizePartGeometry:
         assert summary['metrics']['volume'] == pytest.approx(6000.0, rel=0.01)
         assert summary['metrics']['surface_area'] is not None
         assert summary['mesh']['available'] is True
-        assert summary['mesh']['vertex_count'] > 0
-        assert summary['mesh']['triangle_count'] == 12
+        assert (summary['mesh']['vertex_count'], summary['mesh']['triangle_count']) == (8, 12)
+        assert summary['mesh']['watertight'] is True and summary['mesh']['component_count'] == 1
 
     def test_summary_can_skip_mesh(self):
         part = Part("box", cq.Workplane("XY").box(5, 5, 5))

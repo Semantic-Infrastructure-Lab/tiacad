@@ -27,9 +27,30 @@ class Part:
         return self.get_bounds()['center']
 
     def tessellate(self, tolerance: float = 0.1) -> Tuple[List[Tuple[float, float, float]], List[Tuple[int, int, int]]]:
-        """The part as triangles: (points, triangles as indices into them)."""
-        vertices, triangles = self.geometry.val().tessellate(tolerance)
-        return [v.toTuple() for v in vertices], [tuple(t) for t in triangles]
+        """The part as triangles: (points, triangles as indices into them), closed wherever the solid is.
+
+        The kernel meshes one face at a time and gives each its own corners, so as it comes no edge between two faces
+        is shared: a 3MF file says that is not a solid, and a mesh check finds six loose squares in a box. Points in the
+        same place become one here. Each solid keeps its own, so two that touch stay two.
+        """
+        shape = self.geometry.val()
+        points: List[Tuple[float, float, float]] = []
+        triangles: List[Tuple[int, int, int]] = []
+        for solid in shape.Solids() or [shape]:
+            vertices, faces = solid.tessellate(tolerance)
+            index: Dict[Tuple[float, float, float], int] = {}
+            joined = []
+            for vertex in vertices:
+                place = tuple(round(c, 6) for c in vertex.toTuple())        # the same corner can differ by 1e-16 mm
+                if place not in index:
+                    index[place] = len(points)
+                    points.append(place)
+                joined.append(index[place])
+            for a, b, c in faces:
+                triangle = (joined[a], joined[b], joined[c])
+                if len(set(triangle)) == 3:             # at the tip of a cone the kernel makes one with no area
+                    triangles.append(triangle)
+        return points, triangles
 
     def clone(self, new_name: str) -> 'Part':
         """The same solid under another name, with its own metadata."""
