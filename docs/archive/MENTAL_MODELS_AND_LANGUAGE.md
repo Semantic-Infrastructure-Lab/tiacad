@@ -1,5 +1,7 @@
 # Mental Models and Language Design for TiaCAD
 
+> **Archived 2027-01-01.** A design discussion of November 2025. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [the language's goals](../architecture/TIACAD_LANGUAGE_GOALS.md) and [why its words are as they are](../architecture/TIACAD_LANGUAGE_V2.md).
+
 **Date**: November 2025
 **Status**: Design Discussion
 **Purpose**: Explore how users conceptualize modeling and composition, and how TiaCAD's language can better align with mental models

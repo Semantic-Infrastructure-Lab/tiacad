@@ -1,5 +1,7 @@
 # Auto-Reference Visualization
 
+> **Archived 2027-01-01.** A picture of how YAML models were put together. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [the language quickstart](../../user/LANGUAGE_QUICKSTART.md).
+
 This diagram shows the auto-generated anchors (spatial references) that TiaCAD creates for every part.
 
 ## Box with Auto-Generated Anchors

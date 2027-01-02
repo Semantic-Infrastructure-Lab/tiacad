@@ -1,5 +1,7 @@
 # Architecture Decision Record: TiaCAD v3.0 Clean Architecture
 
+> **Archived 2027-01-01.** The decision record for version 3. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [how TiaCAD is built](../architecture/README.md).
+
 **Date:** 2025-11-02
 **Status:** ✅ **APPROVED — Implemented** (v3.0 to v3.1.3; version 4.0.0 removed the YAML engine it describes)
 **Decision:** Adopt clean unified spatial reference architecture, breaking backward compatibility

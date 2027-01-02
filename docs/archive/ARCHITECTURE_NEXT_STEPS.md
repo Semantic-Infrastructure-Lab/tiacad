@@ -1,5 +1,7 @@
 # TiaCAD Architecture Next Steps
 
+> **Archived 2027-01-01.** The architecture plan of April 2026. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [how TiaCAD is built](../architecture/README.md) and the [roadmap](../../ROADMAP.md).
+
 This is the canonical near-term architecture plan for TiaCAD.
 
 It answers five questions:
@@ -245,7 +247,7 @@ Only after the earlier phases are in place should the project revisit larger que
   issues and coupling hubs, re-verified against code 2026-07-11 (supersedes
   the archived `OPEN_ISSUES_AND_ARCHITECTURE_DEBT_2026-04-18.md` and
   `ARCHITECTURE_REVIEW_2026-04-18.md`, both now in `docs/archive/`)
-- [CGA_V5_FUTURE_VISION.md](CGA_V5_FUTURE_VISION.md): long-term research vision, not the current execution plan
+- [CGA_V5_FUTURE_VISION.md](../architecture/CGA_V5_FUTURE_VISION.md): long-term research vision, not the current execution plan
 
 ---
 

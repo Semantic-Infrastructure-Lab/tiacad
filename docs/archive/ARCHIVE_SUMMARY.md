@@ -5,7 +5,7 @@ This directory contains **historical planning and tracking documents** from TiaC
 > 📚 **For Current Information:**
 > - **Project Status / Roadmap:** See [ROADMAP.md](../../ROADMAP.md)
 > - **Known Limitations:** See [KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md)
-> - **Open backlog items:** See [BACKLOG.md](../../BACKLOG.md)
+> - **Open work:** See [TASKS.md](../../TASKS.md) (`tt list`)
 > - **Testing Guide:** See [TESTING_GUIDE](../developer/TESTING_GUIDE.md)
 
 ---
@@ -97,6 +97,12 @@ This directory contains **historical planning and tracking documents** from TiaC
 - [`MIGRATION_GUIDE_V3.md`](MIGRATION_GUIDE_V3.md) - upgrading YAML from before v3
 - [`SCHEMA_VALIDATION.md`](SCHEMA_VALIDATION.md) - the YAML JSON schema
 - [`API_DEPRECATION_STRATEGY.md`](API_DEPRECATION_STRATEGY.md) - deprecation warnings on old YAML syntax
+- [`ARCHITECTURE_DECISION_V3.md`](ARCHITECTURE_DECISION_V3.md), [`CLEAN_ARCHITECTURE_PROPOSAL.md`](CLEAN_ARCHITECTURE_PROPOSAL.md) - the YAML engine's version 3 design: one kind of spatial reference, one resolver
+- [`ARCHITECTURE_NEXT_STEPS.md`](ARCHITECTURE_NEXT_STEPS.md) - the architecture plan of April 2026, built on that engine
+- [`MENTAL_MODELS_AND_LANGUAGE.md`](MENTAL_MODELS_AND_LANGUAGE.md) - how people picture a model; the first thinking about better words (November 2025)
+- [`TERMINOLOGY_GUIDE.md`](TERMINOLOGY_GUIDE.md) - which term to use for what in the YAML format. Its `scripts/audit_terminology.py` is deleted
+- [`diagrams/`](diagrams/) - YAML anchors, offsets, operations and reference chains, drawn
+- [`VALIDATION_STRENGTHENING_2026-07.md`](VALIDATION_STRENGTHENING_2026-07.md) - the validation plan and the log of building it. The [current page](../developer/VALIDATION_STRENGTHENING.md) keeps its section numbers
 
 ---
 
@@ -125,8 +131,7 @@ They're archived because:
 | Current project status | [ROADMAP.md](../../ROADMAP.md) |
 | Testing information | [TESTING_GUIDE](../developer/TESTING_GUIDE.md) |
 | Known limitations | [KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md) |
-| Open backlog items | [BACKLOG.md](../../BACKLOG.md) |
-| How to test | [TESTING_QUICK_REFERENCE](../developer/TESTING_QUICK_REFERENCE.md) |
+| Open work | [TASKS.md](../../TASKS.md) (`tt list`) |
 | Historical context | Browse this archive |
 | How decisions were made | See individual archived docs |
 

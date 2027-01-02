@@ -1,4 +1,6 @@
 # TiaCAD Clean Architecture v3.0
+
+> **Archived 2027-01-01.** The design version 3 was built from. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [how TiaCAD is built](../architecture/README.md).
 ## Zero Legacy Constraints - Pure Design
 
 **Status (2026-07-11):** ✅ Implemented — this proposal shipped as v3.0

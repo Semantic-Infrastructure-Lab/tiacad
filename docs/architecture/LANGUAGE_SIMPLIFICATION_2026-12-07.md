@@ -17,7 +17,7 @@ Evidence comes from three sources: [YAML_REFERENCE.md](../archive/YAML_REFERENCE
 key tables in `tiacad_core/parser/known_keys.py` (what the builders actually accept), and a scan of
 all 104 parseable `examples/**/*.yaml` files. The worked case is
 `examples/sticker_drawer/sticker_tray_rim.yaml` (207 lines). This builds on
-[MENTAL_MODELS_AND_LANGUAGE.md](MENTAL_MODELS_AND_LANGUAGE.md), which covers naming. This note covers
+[MENTAL_MODELS_AND_LANGUAGE.md](../archive/MENTAL_MODELS_AND_LANGUAGE.md), which covers naming. This note covers
 structure and placement, where the measured cost is.
 
 > **Update, same day: back-compatibility is not required** (Scott). That changes the
@@ -270,7 +270,7 @@ Things the draft exposed that need a decision before building:
 - Tasks: TCAD-DSL-3 (build list), TCAD-11 (placement), TCAD-30 (order trap), TCAD-31 (container),
   TCAD-32 (fuse overlap), TCAD-33 (unquoted templates), TCAD-34 (dimension layout), TCAD-35 (XZ
   direction), TCAD-12 (surface contracts). `tt show <ID>` in the repo.
-- [MENTAL_MODELS_AND_LANGUAGE.md](MENTAL_MODELS_AND_LANGUAGE.md): naming and metaphor (part vs shape,
+- [MENTAL_MODELS_AND_LANGUAGE.md](../archive/MENTAL_MODELS_AND_LANGUAGE.md): naming and metaphor (part vs shape,
   anchors).
 - [KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md) #23: the silent-ignore fixes that prompted this
   review.

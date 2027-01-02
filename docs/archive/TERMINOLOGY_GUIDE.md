@@ -1,5 +1,7 @@
 # TiaCAD Terminology Guide
 
+> **Archived 2027-01-01.** The terms of the YAML format. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: the [glossary](../user/GLOSSARY.md).
+
 **Purpose**: Canonical terminology decisions for TiaCAD documentation, code, and user communication.
 **Status**: Official terminology standard for v3.2+
 **Last Updated**: 2025-11-14

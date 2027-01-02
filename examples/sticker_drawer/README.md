@@ -163,4 +163,4 @@ A pair is about 135 g of filament (a few dollars) plus about 9 hours of printer 
 - [PRINTERS.md](../../docs/developer/PRINTERS.md) for printer setup, including the Creator 5 Pro
 - [LANGUAGE_REFERENCE.md](../../docs/user/LANGUAGE_REFERENCE.md) for the model syntax
 - [MODEL_VALIDATION.md](../../docs/developer/MODEL_VALIDATION.md) for measure-plus-contract validation
-- [VALIDATION_STRENGTHENING.md](../../docs/developer/VALIDATION_STRENGTHENING.md) for the `section` probe and contract relations
+- [CLI.md](../../docs/developer/CLI.md) for `tiacad section`, which measures heights and wall thickness at a point

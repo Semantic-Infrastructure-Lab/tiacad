@@ -1,5 +1,7 @@
 # Reference Chain Dependencies
 
+> **Archived 2027-01-01.** A picture of how YAML models were put together. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [the language quickstart](../../user/LANGUAGE_QUICKSTART.md).
+
 This diagram shows how parts reference each other's anchors, creating dependency chains.
 
 ## Simple Reference Chain

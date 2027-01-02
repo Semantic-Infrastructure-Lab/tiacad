@@ -54,7 +54,6 @@ Models to read: [examples/README](../examples/README.md) says what is in each fo
 | [LANGUAGE_MIGRATION](architecture/LANGUAGE_MIGRATION.md) | How the YAML models were moved over: census, converter mapping, what was designed again |
 | [LANGUAGE_STRENGTH_RESEARCH](architecture/LANGUAGE_STRENGTH_RESEARCH_2026-12-10.md) | Outside evidence on agent-written CAD, the stress test, `where()` and feature checks |
 | [LANGUAGE_SIMPLIFICATION_2026-12-07](architecture/LANGUAGE_SIMPLIFICATION_2026-12-07.md) | The review that led to version 2: measured problems and prototype results |
-| [MENTAL_MODELS_AND_LANGUAGE](architecture/MENTAL_MODELS_AND_LANGUAGE.md) | Earlier language-design thinking |
 | [eval/silent_failure_bench](../eval/silent_failure_bench/README.md) | A prepared evaluation against build123d; decided not to run (2026-12-12) |
 
 ---
@@ -64,15 +63,14 @@ Models to read: [examples/README](../examples/README.md) says what is in each fo
 | Document | Use it when |
 |---|---|
 | [developer/README](developer/README.md) | Setting up, and the steps for adding a word to the language |
+| [architecture/README](architecture/README.md) | Finding your way in the code: what happens between a model file and a finished part |
 | [TESTING_GUIDE](developer/TESTING_GUIDE.md) | Running or writing tests |
-| [VALIDATION_STRENGTHENING](developer/VALIDATION_STRENGTHENING.md) | Understanding the confidence ladder of correctness tests |
+| [VALIDATION_STRENGTHENING](developer/VALIDATION_STRENGTHENING.md) | Asking why a check can be believed: the confidence ladder, and the section numbers code comments cite |
 | [VALIDATION_CASE_STUDY_MOUNTING_HOLES](developer/VALIDATION_CASE_STUDY_MOUNTING_HOLES.md) | A worked example: a boolean that did nothing, and why tests missed it |
 | [CASE_STUDY_MODELING_AN_EGG](developer/CASE_STUDY_MODELING_AN_EGG.md) | A worked example that surfaced five silent-failure gaps |
 | [AI_DEBUG_WORKFLOW](developer/AI_DEBUG_WORKFLOW.md) | Debugging a model with `tiacad debug` bundles |
-| [TERMINOLOGY_GUIDE](developer/TERMINOLOGY_GUIDE.md) | Writing docs or code (canonical terms) |
 | [THINGIVERSE_IMPORT](developer/THINGIVERSE_IMPORT.md) | Sourcing real models to rebuild |
 | [tests/VISUAL_REGRESSION_README](../tiacad_core/tests/VISUAL_REGRESSION_README.md) | Working on the image-comparison tests |
-| [ARCHITECTURE_DECISION_V3](architecture/ARCHITECTURE_DECISION_V3.md), [CLEAN_ARCHITECTURE_PROPOSAL](architecture/CLEAN_ARCHITECTURE_PROPOSAL.md), [ARCHITECTURE_NEXT_STEPS](architecture/ARCHITECTURE_NEXT_STEPS.md) | The YAML engine's v3 design (spatial references, resolver); that code is gone |
 | [CGA_V5_FUTURE_VISION](architecture/CGA_V5_FUTURE_VISION.md) | Long-term research idea (aspirational) |
 
 ---

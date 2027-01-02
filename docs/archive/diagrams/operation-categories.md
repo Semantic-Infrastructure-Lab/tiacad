@@ -1,5 +1,7 @@
 # Operation Categories
 
+> **Archived 2027-01-01.** A picture of how YAML models were put together. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [the language quickstart](../../user/LANGUAGE_QUICKSTART.md).
+
 This diagram illustrates the four types of operations in TiaCAD and when to use each.
 
 ## The Four Operation Types

@@ -1,5 +1,7 @@
 # Reference-Based vs Hierarchical Assembly
 
+> **Archived 2027-01-01.** A picture of how YAML models were put together. It describes the YAML engine that version 4.0.0 removed; nothing here is current. Now: [the language quickstart](../../user/LANGUAGE_QUICKSTART.md).
+
 This diagram illustrates the key difference between TiaCAD's reference-based composition model and traditional CAD's hierarchical assembly model.
 
 ## Traditional CAD (Hierarchical)

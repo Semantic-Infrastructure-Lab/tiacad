@@ -349,9 +349,9 @@ parts:
 **Key concept**: Instead of calculating coordinates manually, you position parts using anchors: `translate: to: base.face_top` instead of `translate: [50, 25, 10]`.
 
 **Visual Guides:**
-- [Auto-Reference Visualization](../architecture/diagrams/auto-reference-visualization.md) - See all auto-generated anchors
-- [Local Frame Offsets](../architecture/diagrams/local-frame-offsets.md) - Understand how offsets work
-- [Reference Chain Dependencies](../architecture/diagrams/reference-chain-dependencies.md) - Learn how parts reference each other
+- [Auto-Reference Visualization](diagrams/auto-reference-visualization.md) - See all auto-generated anchors
+- [Local Frame Offsets](diagrams/local-frame-offsets.md) - Understand how offsets work
+- [Reference Chain Dependencies](diagrams/reference-chain-dependencies.md) - Learn how parts reference each other
 
 ### Auto-Generated References
 
@@ -762,7 +762,7 @@ Operations in TiaCAD fall into four categories, each with different purposes:
 
 **Key Insight**: Positioning operations affect WHERE parts are, modification operations affect WHAT they look like, combining operations create NEW geometry, and replication creates COPIES.
 
-**Visual Guide:** See [Operation Categories](../architecture/diagrams/operation-categories.md) for detailed examples and decision tree.
+**Visual Guide:** See [Operation Categories](diagrams/operation-categories.md) for detailed examples and decision tree.
 
 ---
 
