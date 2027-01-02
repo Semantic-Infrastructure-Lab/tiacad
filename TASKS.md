@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 88
+next_id: 90
 archival: inline
 areas:
   VAL: 19
@@ -244,18 +244,19 @@ notes_next: 2
 ## TASK-TCAD-API-1 · Limited export formats — no DXF/IGES/G-code/SVG (community-driven, add on demand)
 
 ```yaml
-status: backlog
+status: future
 priority: low
 tags: [api]
 created: '2026-07-18T02:33:00Z'
-updated: '2026-07-18T23:27:10Z'
+updated: '2027-01-02T04:28:44Z'
 session: electric-glaze-0717
-notes_next: 2
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-07-18T23:27:10Z session:zatuhipi-0718] Reviewed (zatuhipi-0718): no new scoping needed -- 'community-driven, add on demand' is already the resolution, not a placeholder awaiting a decision. Leave as backlog until a specific export format is actually requested.
+- [#2 2027-01-02T04:28:44Z session:saturated-watercolor-0101] Nothing to start until someone asks for a format. KNOWN_LIMITATIONS.md gives the way round: export STEP and convert it in FreeCAD.
 
 
 ## TASK-TCAD-ARCH-1 · Backend global state — Part/backend selection still falls back to process-global state (get_default_backend/set_default_backend) in parts_builder.py, backend_utils.py
@@ -2870,7 +2871,7 @@ priority: medium
 effort: 2d
 tags: [language]
 created: '2026-12-11T05:05:07Z'
-updated: '2026-12-22T05:52:25Z'
+updated: '2027-01-02T04:28:44Z'
 session: rainy-isobar-1208
 parent: TCAD-38
 links:
@@ -2879,12 +2880,11 @@ links:
 notes_next: 3
 ```
 
-Spec section 20.2 phase 4: an edit rebuilds the changed name and the names downstream of it. watcher.py and dag/ still use YAML import tracking. Not started; comes after the evaluation gate (TCAD-48).
+Spec section 20.2 phase 4: an edit rebuilds the changed name and the names downstream of it. Today watch rebuilds the whole model on each save and runs its checks, following use() files, in well under a second on today's models. Worth doing when a real model makes that slow. The dependency graph is already on TiaCADDocument (dependencies, sources).
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-- [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] After the evaluation gate (TCAD-48).
-- [#2 2026-12-22T05:52:25Z session:azure-spectrum-1221] 2026-12-21: watch now rebuilds a language model whole on each save and runs its checks, following use() files. This task is about doing it incrementally; whole rebuilds take well under a second on today's models.
+_(no notes yet)_
 
 
 ## TASK-TCAD-52 · Language phase 7: LANGUAGE_REFERENCE.md (partly generated from the function table) replaces YAML_REFERENCE; rewrite TUTORIAL, EXAMPLES_GUIDE, GLOSSARY; trim the project card's YAML syntax traps
@@ -2920,7 +2920,7 @@ status: future
 priority: medium
 tags: [language]
 created: '2026-12-11T05:05:08Z'
-updated: '2026-12-23T21:19:14Z'
+updated: '2027-01-02T04:28:44Z'
 session: rainy-isobar-1208
 links:
   references:
@@ -2934,7 +2934,7 @@ Per TIACAD_LANGUAGE_GOALS.md a feature goes in when a named real model needs it.
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2026-12-11T05:05:12Z session:rainy-isobar-1208] No forcing model yet.
-- [#2 2026-12-11T05:47:13Z session:rainy-isobar-1208] 2026-12-10 forcing case: eval/silent_failure_bench/models/T3-bracket-fillet.tiacad. No check word states a fillet (an inside round is a concave partial cylinder: not a hole, not an outward cylinder) and describe does not list it; only the volume checks it (1.07% for R5 x 60). Deliberately not built before the TCAD-48 run, so the language is not tuned to a task it is measured on.
+- [#2 2026-12-11T05:47:13Z session:rainy-isobar-1208] 2026-12-10 forcing case: eval/silent_failure_bench/models/T3-bracket-fillet.tiacad. No check word states a fillet (an inside round is a concave partial cylinder: not a hole, not an outward cylinder) and describe does not list it; only the volume checks it (1.07% for R5 x 60). It was held back so the language was not tuned to an evaluation; that evaluation was dropped 2026-12-12 (TCAD-48), so this now waits only for a real model.
 - [#3 2026-12-22T00:19:05Z session:primeval-satyr-1220] 2026-12-21 second forcing case for 'no slot/pocket checks': a private mount model. Workaround that worked: model what passes through as a piece (a connector box) and expect(no_overlap(mount, connector)); it failed at 29.7 for a 30 mm connector against a 28 mm slot and at 96 for slot_h=7. It states intent but is not a feature check, and a pocket's depth had to be probed with a thin column (spec section 13).
 - [#4 2026-12-23T21:19:14Z session:azure-spectrum-1221] 2026-12-23: slots, polygons, paths, ngons and ellipses drawn on a side now use points of the model (they were measured from the face centre, a bug). The gaps listed here are otherwise unchanged; the current list for users is the rewritten KNOWN_LIMITATIONS.md.
 
@@ -3149,11 +3149,11 @@ priority: low
 effort: 1d
 tags: [cli, dx]
 created: '2026-12-22T00:19:02Z'
-updated: '2026-12-22T00:19:02Z'
+updated: '2027-01-02T04:28:44Z'
 session: primeval-satyr-1220
 ```
 
-Forcing case 2026-12-21: a free third-party mount STL was the best dimension source, and reading it took hand-written numpy ray casts. A 'tiacad probe FILE.stl' (bbox, sections at fractions of each axis with loop extents, ray hits along a line) would do it. Also add shapely and rtree to the dev dependencies, or avoid them, since trimesh.section(...).to_2D polygons and ray.intersects_location need them.
+Forcing case 2026-12-21: a free third-party mount STL was the best dimension source, and reading it took hand-written numpy ray casts. 'tiacad probe FILE.stl' would do it: overall size, sections at fractions of each axis with loop extents, solid stretches along a line. tiacad_core/validation/section_probe.py already does planes and lines on a mesh with a VTK locator, so neither shapely nor rtree (both absent from .venv) is needed: start by letting 'tiacad section' take an STL.
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
@@ -3606,7 +3606,7 @@ notes_next: 2
 - [#1 2027-01-01T04:56:43Z session:brave-unicorn-1231] 300 of 350 named pieces are compared, the production tray's body included. Still one kernel only: fillet, chamfer, where, parallel, shell, offset, sweep, loft, text, and taper of an outline that is not convex.
 
 
-## TASK-TCAD-83 · Delete tiacad convert, its tests and fixtures, and the simpleeval dependency in the release after 4.0.0
+## TASK-TCAD-83 · Delete tiacad convert, its tests and fixtures, and the simpleeval dependency in 4.1.0
 
 ```yaml
 status: backlog
@@ -3614,7 +3614,7 @@ priority: medium
 effort: 2h
 tags: [language, release]
 created: '2027-01-01T23:05:21Z'
-updated: '2027-01-02T03:35:16Z'
+updated: '2027-01-02T04:28:44Z'
 session: astral-radiation-0101
 notes_next: 3
 ```
@@ -3709,3 +3709,37 @@ notes_next: 2
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2027-01-02T01:16:56Z session:saturated-watercolor-0101] Found doing TCAD-85. PrusaSlicer on window_box's body: 61 parts and 7270 open edges before, 1 closed part after. Part.tessellate joins points per solid (bfc7cb1); test_3mf_is_a_solid.py reads every example's 3MF back with lib3mf; build warns. print_part.py and slice_orca.py slice from STL, so no recorded print was affected.
+
+
+## TASK-TCAD-88 · STL export: join the mesh points, as 3MF does, so a fully rounded box or a sphere has no hairline cracks
+
+```yaml
+status: backlog
+priority: low
+effort: 2h
+tags: [export, stl]
+created: '2027-01-02T04:28:46Z'
+updated: '2027-01-02T04:28:46Z'
+session: saturated-watercolor-0101
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-89 · find_cylindrical_holes, find_fillets and find_chamfers in testing/dimensions.py only raise 'will be implemented in v3.2': delete them
+
+```yaml
+status: backlog
+priority: low
+effort: 15m
+tags: [cleanup]
+created: '2027-01-02T04:28:47Z'
+updated: '2027-01-02T04:28:47Z'
+session: saturated-watercolor-0101
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
