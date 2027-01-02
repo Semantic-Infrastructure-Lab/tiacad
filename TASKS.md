@@ -3670,18 +3670,22 @@ notes_next: 3
 ## TASK-TCAD-86 · tiacad_core.visualization (ModelRenderer) has no users but two demo scripts: delete it with them, or keep
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 1h
 tags: [cleanup]
 created: '2027-01-02T01:15:55Z'
-updated: '2027-01-02T01:15:55Z'
+updated: '2027-01-02T01:32:59Z'
 session: saturated-watercolor-0101
+links:
+  commits:
+  - bad780412a894dcf55b24f4fe57f8f0cb9dda41f
+notes_next: 2
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
-_(no notes yet)_
+- [#1 2027-01-02T01:32:59Z session:saturated-watercolor-0101] Deleted on Scott's word. It could save one clean picture from a chosen angle and size; if a real use comes up, add that to tiacad render (e.g. --view front --size WxH).
 
 
 ## TASK-TCAD-87 · 3MF export wrote open meshes: every face had its own corners (fixed)
