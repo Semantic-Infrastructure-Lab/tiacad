@@ -62,8 +62,6 @@ def test_golden_step_exists(model_path):
 @pytest.mark.parametrize("model_path", ANCHOR_MODELS, ids=lambda p: Path(p).name)
 def test_topology_matches_golden_step(model_path):
     golden = _golden_path(model_path)
-    if not golden.exists():
-        pytest.skip(f"{golden.name} missing — covered by test_golden_step_exists")
 
     doc = load_model(model_path)
     expect = getattr(doc, "expect", {}) or {}
