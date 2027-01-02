@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from ..backend_support import tessellate_part
 from ..part import Part, PartRegistry
 from .dimensions import get_surface_area, get_volume
 
@@ -35,7 +34,6 @@ def summarize_part_geometry(
 
     summary: Dict[str, Any] = {
         'name': part.name,
-        'backend': _backend_name(part),
         'bounds': {
             'min': min_corner,
             'max': max_corner,
@@ -46,9 +44,6 @@ def summarize_part_geometry(
             'y': max_corner[1] - min_corner[1],
             'z': max_corner[2] - min_corner[2],
         },
-        'current_position': _maybe_tuple(part.current_position),
-        'transform_count': len(part.transform_history),
-        'transform_types': [step.get('type') for step in part.transform_history],
         'metadata_keys': sorted(part.metadata.keys()),
         'metrics': {
             'volume': _safe_metric(get_volume, part),
@@ -84,20 +79,6 @@ def summarize_part_registry(
     }
 
 
-def _backend_name(part: Part) -> Optional[str]:
-    """Return a stable backend label when available."""
-    if part.backend is None:
-        return None
-    return type(part.backend).__name__
-
-
-def _maybe_tuple(value) -> Optional[tuple[float, float, float]]:
-    """Normalize optional xyz-like values to float tuples."""
-    if value is None:
-        return None
-    return tuple(float(v) for v in value)
-
-
 def _safe_metric(metric_fn, part: Part) -> Optional[float]:
     """Return a metric value when available, otherwise None."""
     try:
@@ -109,7 +90,7 @@ def _safe_metric(metric_fn, part: Part) -> Optional[float]:
 def _summarize_mesh(part: Part, tessellation_tolerance: float) -> Dict[str, Any]:
     """Summarize mesh/tessellation facts for a part."""
     try:
-        vertices, triangles = tessellate_part(part, tessellation_tolerance)
+        vertices, triangles = part.tessellate(tessellation_tolerance)
     except Exception as exc:
         return {
             'available': False,

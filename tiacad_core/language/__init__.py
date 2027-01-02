@@ -15,7 +15,6 @@ from typing import Any, Dict, Optional
 import cadquery as cq
 
 from ..document import TiaCADDocument
-from ..geometry import get_default_backend
 from ..part import Part, PartRegistry
 from .describe import idle_steps, lost_additions
 from .evaluator import V1_BOUNDS, ModelError, Piece, Relation, no_overlap, run
@@ -166,13 +165,12 @@ def _self_fulfilling(env) -> list:
 def build_document(path, param_overrides: Optional[Dict[str, Any]] = None) -> TiaCADDocument:
     path = str(path)
     env, exports = run(path, param_overrides)
-    backend = get_default_backend()
     lines = env["__lines__"]
 
     registry = PartRegistry()
     for name, value in env.items():
         if isinstance(value, Piece) and not name.startswith("__"):
-            registry.add(Part(name, cq.Workplane().add(value.shape), backend=backend,
+            registry.add(Part(name, cq.Workplane().add(value.shape),
                               metadata={"source_line": lines.get(name), "operation_type": _made_by(env["__nodes__"][name])}))
 
     exported = []

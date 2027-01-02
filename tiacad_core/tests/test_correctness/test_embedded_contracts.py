@@ -22,7 +22,6 @@ from OCP.TopoDS import TopoDS
 
 from tiacad_core.loader import load_model
 from tiacad_core.part import Part
-from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.testing.contracts import (
     ContractError,
     _check_part,
@@ -78,7 +77,7 @@ class TestSolidCounting:
     """
 
     def _part(self, name, wp):
-        return Part(name=name, geometry=wp, backend=CadQueryBackend())
+        return Part(name=name, geometry=wp)
 
     def test_solid_box_is_one_solid(self):
         part = self._part("box", cq.Workplane("XY").box(20, 20, 20))
@@ -115,7 +114,7 @@ class TestWatertightBrepCheck:
     """
 
     def _part(self, name, wp):
-        return Part(name=name, geometry=wp, backend=CadQueryBackend())
+        return Part(name=name, geometry=wp)
 
     def test_sphere_is_watertight_despite_unwelded_mesh_seam(self):
         # Reproduces KNOWN_LIMITATIONS.md #8: OCCT's sphere tessellation

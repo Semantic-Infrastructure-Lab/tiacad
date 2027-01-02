@@ -15,7 +15,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import tempfile
-from ..backend_support import tessellate_part
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +111,7 @@ class ModelRenderer:
             PyVista PolyData mesh
         """
         try:
-            vertices, triangles = tessellate_part(part, 0.1)
+            vertices, triangles = part.tessellate()
 
             # Convert to numpy arrays
             verts = np.array(vertices)

@@ -666,7 +666,7 @@ commands, `watcher.py`, `debug_bundle.py`, `testing/contracts.py`, `testing/diff
 | `line_tracker`, source text | line numbers from `ast`, for errors and trust-render annotations |
 | `operations` | the YAML-shaped dict some callers read; those callers move to `parts` and `graph` in phase 1 |
 
-**Stays:** `Part`/`PartRegistry`, the geometry backends, exporters and 3MF colour handling, the
+**Stays:** `Part`/`PartRegistry`, the geometry backends (since removed, TCAD-85), exporters and 3MF colour handling, the
 contract measurements, printability and section probes, validation rules, renders, the slicing
 scripts. **Replaced:** `parser/` (about 10,200 lines of builders, resolvers and YAML line tracking)
 and the YAML-only parts of `dag/graph_builder.py`.

@@ -30,7 +30,6 @@ from pathlib import Path
 import cadquery as cq
 import pytest
 
-from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.loader import load_model
 from tiacad_core.part import Part
 from tiacad_core.testing.contracts import _check_part, check_contract
@@ -40,7 +39,7 @@ EXAMPLES_DIR = Path(__file__).parent.parent.parent.parent / "examples"
 
 
 def _cq_part(name: str, wp: cq.Workplane) -> Part:
-    return Part(name=name, geometry=wp, backend=CadQueryBackend())
+    return Part(name=name, geometry=wp)
 
 
 def _model(tmp_path, offset, check):

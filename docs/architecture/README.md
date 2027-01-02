@@ -35,6 +35,8 @@ What holds the design together:
 - **One way in.** Every command and script loads through `load_model()`.
 - **Every named piece is a part.** So `-p NAME` works on any step of a model, not only on what it exports.
 - **Mistakes are errors with a line number.** The evaluator checks names, arguments and their kinds against tables, and says what to write instead.
+- **CadQuery is used directly.** There was a layer for swapping it out. Nothing but a mock for tests ever stood behind it, and the language never built
+  through it, so it is gone (TCAD-85). A new kernel would mean a second version of every word, which is what `differential_language.py` is.
 - **Measured on the exact shape.** Bounds come from `utils/geometry.exact_bounding_box`, never from a mesh.
 - **A second kernel checks the first.** `testing/differential_language.py` builds every word again with manifold3d. It is a test, not a choice of engine.
 

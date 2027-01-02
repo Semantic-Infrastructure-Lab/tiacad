@@ -15,11 +15,10 @@ topology signature that catches face/edge count drift a volume number
 would not.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import List
 
-from ..backend_support import require_cadquery_part
 from ..part import Part
 
 _FIELDS = ("solids", "faces", "edges", "vertices")
@@ -58,7 +57,6 @@ def _signature_from_shapes(shapes) -> TopologySignature:
 
 def topology_signature(part: Part) -> TopologySignature:
     """BREP-level topology signature (solids/faces/edges/vertices) of a built part."""
-    require_cadquery_part(part, "Golden STEP topology check")
     return _signature_from_shapes(part.geometry.vals())
 
 
@@ -85,6 +83,5 @@ def check_against_golden_step(part: Part, step_path: str) -> List[str]:
 
 def export_golden_step(part: Part, step_path: str) -> None:
     """Export a part's geometry to a STEP file (used by the golden-regeneration script)."""
-    require_cadquery_part(part, "Golden STEP export")
     Path(step_path).parent.mkdir(parents=True, exist_ok=True)
     part.geometry.val().exportStep(str(step_path))

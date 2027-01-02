@@ -83,7 +83,7 @@ class ValidationRule(ABC):
         Get bounding box from a Part or geometry object.
 
         Handles:
-        - Part objects with `get_bounds()` (backend-aware)
+        - Part objects with `get_bounds()`
         - CadQuery Workplanes / Shapes
         - Mock geometries that expose BoundingBox()
 

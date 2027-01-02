@@ -7,8 +7,8 @@ hundreds of machine-generated parameter values — the infinity of sizes a
 hand-written test never reaches. Each primitive is built through the real
 user-facing path, a model file, and its
 volume, bounding box, and (where the formula is clean) surface area are checked
-against the closed-form analytic value. Transform-conservation and boolean
-inclusion-exclusion are then asserted over generated inputs too.
+against the closed-form analytic value. Moving, turning, mirroring and the three
+joins are then checked the same way, through the language's own words.
 
 See docs/developer/VALIDATION_STRENGTHENING.md section 4.2 and the Appendix
 "analytic formulas" oracle kit. This is the suite that found the zero-volume
@@ -28,11 +28,10 @@ import math
 import tempfile
 from pathlib import Path
 
+import pytest
 from hypothesis import given, settings, strategies as st
 
 from tiacad_core.loader import load_model
-from tiacad_core.part import Part
-from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.testing.dimensions import get_volume, get_surface_area
 
 # 1% relative tolerance, matching REL_TOL in test_metamorphic.py. The kernel
@@ -40,7 +39,7 @@ from tiacad_core.testing.dimensions import get_volume, get_surface_area
 REL_TOL = 0.01
 
 # OCCT solid construction is slow; keep example counts modest but meaningful.
-# Primitive-formula tests build one solid per example; transform/boolean tests
+# Primitive-formula tests build one solid per example; the others
 # build several, so they get fewer.
 PRIMITIVE_SETTINGS = settings(max_examples=30, deadline=None, derandomize=True)
 COMPOUND_SETTINGS = settings(max_examples=15, deadline=None, derandomize=True)
@@ -49,6 +48,14 @@ COMPOUND_SETTINGS = settings(max_examples=15, deadline=None, derandomize=True)
 # ---------------------------------------------------------------------------
 # Build helpers — the real path a user's .tiacad file takes.
 # ---------------------------------------------------------------------------
+def _model(text):
+    """The pieces of a model, loaded like any other."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "m.tiacad"
+        path.write_text(text)
+        return load_model(path).parts
+
+
 def _build(name, primitive, **params):
     """One primitive, written in the language, loaded and measured like any model."""
     call = {"box": "box(width={width!r}, depth={depth!r}, height={height!r})", "cylinder": "cylinder(r={radius!r}, length={length!r})",
@@ -56,15 +63,7 @@ def _build(name, primitive, **params):
             "torus": "torus(major={major_radius!r}, minor={minor_radius!r})"}[primitive]
     if primitive == "cone":
         params.update(d1=2 * params["radius1"], d2=2 * params["radius2"])
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "m.tiacad"
-        path.write_text(f"{name} = {call.format(**params)}\nexport({name})\n")
-        return load_model(path).parts.get(name)
-
-
-def _part(geometry):
-    """Wrap a raw CadQuery geometry back into a Part for measurement."""
-    return Part(name="tmp", geometry=geometry, backend=CadQueryBackend())
+    return _model(f"{name} = {call.format(**params)}\nexport({name})\n").get(name)
 
 
 def _extents(part):
@@ -99,7 +98,7 @@ class TestBoxProperties:
     @given(w=dim, h=dim, d=dim)
     @PRIMITIVE_SETTINGS
     def test_box_bbox_axis_mapping(self, w, h, d):
-        # create_box maps width->X, depth->Y, height->Z. This is exactly the
+        # width->X, depth->Y, height->Z. This is exactly the
         # mapping that produced a real disconnected-components bug when it was
         # misunderstood (see VALIDATION_STRENGTHENING 4.1); pin it hard.
         x, y, z = _extents(_build("b", "box", width=w, height=h, depth=d))
@@ -217,78 +216,70 @@ class TestTorusProperties:
 
 
 # ---------------------------------------------------------------------------
-# Metamorphic properties over generated inputs (rigid transforms / scale).
+# Moving, turning and mirroring: the volume stays, and the sides land where trigonometry puts them.
 # ---------------------------------------------------------------------------
-class TestTransformConservation:
-    @given(w=dim, h=dim, d=dim, dx=dim, dy=dim, dz=dim)
-    @COMPOUND_SETTINGS
-    def test_translate_preserves_volume(self, w, h, d, dx, dy, dz):
-        backend = CadQueryBackend()
-        base = _build("b", "box", width=w, height=h, depth=d)
-        v0 = get_volume(base)
-        moved = backend.translate(base.geometry, (dx, dy, dz))
-        _assert_close(get_volume(_part(moved)), v0, rel_tol=1e-6, what="translate volume")
+angle = st.floats(min_value=1.0, max_value=179.0)
 
-    @given(
-        w=dim, h=dim, d=dim,
-        angle=st.floats(min_value=1.0, max_value=359.0),
-        ax=st.floats(min_value=-1.0, max_value=1.0),
-        ay=st.floats(min_value=-1.0, max_value=1.0),
-        az=st.floats(min_value=-1.0, max_value=1.0),
-    )
-    @COMPOUND_SETTINGS
-    def test_rotate_preserves_volume(self, w, h, d, angle, ax, ay, az):
-        # Skip near-zero axis vectors (no well-defined rotation axis).
-        if math.sqrt(ax * ax + ay * ay + az * az) < 0.1:
-            return
-        backend = CadQueryBackend()
-        base = _build("b", "box", width=w, height=h, depth=d)
-        v0 = get_volume(base)
-        rotated = backend.rotate(base.geometry, (0, 0, 0), (ax, ay, az), angle)
-        _assert_close(get_volume(_part(rotated)), v0, rel_tol=1e-6, what="rotate volume")
 
-    @given(
-        w=dim, h=dim, d=dim,
-        k=st.floats(min_value=0.2, max_value=3.0),
-    )
+def _turned(a, b, degrees):
+    """The extents of an a-by-b rectangle turned by an angle, along the directions a and b started in."""
+    c, s = abs(math.cos(math.radians(degrees))), abs(math.sin(math.radians(degrees)))
+    return a * c + b * s, a * s + b * c
+
+
+class TestMovingAPiece:
+    @given(w=dim, d=dim, h=dim, by=dim, toward=st.sampled_from(["left", "right", "front", "back", "bottom", "top"]))
     @COMPOUND_SETTINGS
-    def test_uniform_scale_cubes_volume(self, w, h, d, k):
-        backend = CadQueryBackend()
-        base = _build("b", "box", width=w, height=h, depth=d)
-        v0 = get_volume(base)
-        scaled = backend.scale(base.geometry, k)
-        _assert_close(get_volume(_part(scaled)), v0 * k**3, what="scale volume")
+    def test_move(self, w, d, h, by, toward):
+        parts = _model(f"b = box(width={w!r}, depth={d!r}, height={h!r})\nm = move(b, toward={toward}, by={by!r})\n")
+        _assert_close(get_volume(parts.get("m")), w * d * h, rel_tol=1e-6, what="volume")
+        axis = {"left": 0, "right": 0, "front": 1, "back": 1, "bottom": 2, "top": 2}[toward]
+        expected = [0, 0, 0]
+        expected[axis] = by if toward in ("right", "back", "top") else -by
+        assert parts.get("m").get_center() == pytest.approx(expected, abs=1e-6)
+
+    @given(w=dim, d=dim, h=dim, by=angle, toward=st.sampled_from(["left", "right"]))
+    @COMPOUND_SETTINGS
+    def test_turn(self, w, d, h, by, toward):
+        part = _model(f"b = box(width={w!r}, depth={d!r}, height={h!r})\nm = turn(b, toward={toward}, by={by!r})\n").get("m")
+        _assert_close(get_volume(part), w * d * h, rel_tol=1e-6, what="volume")
+        assert _extents(part) == pytest.approx((*_turned(w, d, by), h), abs=1e-4)
+
+    @given(w=dim, d=dim, h=dim, by=angle, toward=st.sampled_from(["left", "right", "front", "back"]))
+    @COMPOUND_SETTINGS
+    def test_tilt(self, w, d, h, by, toward):
+        part = _model(f"b = box(width={w!r}, depth={d!r}, height={h!r})\nm = tilt(b, toward={toward}, by={by!r})\n").get("m")
+        _assert_close(get_volume(part), w * d * h, rel_tol=1e-6, what="volume")
+        if toward in ("left", "right"):
+            x, z = _turned(w, h, by)
+            expected = (x, d, z)
+        else:
+            y, z = _turned(d, h, by)
+            expected = (w, y, z)
+        assert _extents(part) == pytest.approx(expected, abs=1e-4)
+
+    @given(w=dim, d=dim, h=dim, left=dim, at=st.floats(min_value=-50.0, max_value=50.0))
+    @COMPOUND_SETTINGS
+    def test_mirror(self, w, d, h, left, at):
+        parts = _model(f"b = box(left={left!r}, width={w!r}, depth={d!r}, height={h!r})\nm = mirror(b, x={at!r})\n")
+        part = parts.get("m")
+        _assert_close(get_volume(part), w * d * h, rel_tol=1e-6, what="volume")
+        assert part.get_bounds()["max"][0] == pytest.approx(2 * at - left, abs=1e-6)
+        assert part.get_bounds()["min"][0] == pytest.approx(2 * at - left - w, abs=1e-6)
 
 
 # ---------------------------------------------------------------------------
-# Boolean algebra over generated pairs.
+# The three joins, over pairs of boxes that share a corner. What they share is a box too, so each has a formula.
 # ---------------------------------------------------------------------------
-class TestBooleanInclusionExclusion:
-    @given(
-        s1=st.floats(min_value=5.0, max_value=40.0),
-        s2=st.floats(min_value=5.0, max_value=40.0),
-        ox=st.floats(min_value=-30.0, max_value=30.0),
-        oy=st.floats(min_value=-30.0, max_value=30.0),
-    )
+class TestJoins:
+    @given(a=st.tuples(dim, dim, dim), b=st.tuples(dim, dim, dim), share=st.tuples(*[st.floats(0.1, 0.9)] * 3))
     @COMPOUND_SETTINGS
-    def test_inclusion_exclusion(self, s1, s2, ox, oy):
-        # |A u B| + |A n B| = |A| + |B| for ANY two solids, overlapping or not.
-        backend = CadQueryBackend()
-        a = _build("a", "box", width=s1, height=s1, depth=s1)
-        b_geo = backend.translate(
-            _build("b", "box", width=s2, height=s2, depth=s2).geometry, (ox, oy, 0)
-        )
-
-        vol_a = get_volume(a)
-        vol_b = get_volume(_part(b_geo))
-        union = backend.boolean_union(a.geometry, b_geo)
-        inter = backend.boolean_intersection(a.geometry, b_geo)
-
-        vol_union = get_volume(_part(union))
-        # Intersection may be empty (disjoint boxes) -> zero/empty volume.
-        try:
-            vol_inter = get_volume(_part(inter))
-        except Exception:
-            vol_inter = 0.0
-
-        _assert_close(vol_union + vol_inter, vol_a + vol_b, what="inclusion-exclusion")
+    def test_each_join_has_the_volume_it_should(self, a, b, share):
+        both = [s * min(p, q) for s, p, q in zip(share, a, b)]      # how far b reaches into a, on each axis
+        box = "box(left={!r}, front={!r}, bottom={!r}, width={!r}, depth={!r}, height={!r})"
+        parts = _model(f"a = {box.format(0, 0, 0, *a)}\nb = {box.format(*[p - o for p, o in zip(a, both)], *b)}\n"
+                       "together = a + b\ncut = a - b\nshared = a & b\n")
+        va, vb, vs = math.prod(a), math.prod(b), math.prod(both)
+        _assert_close(get_volume(parts.get("shared")), vs, rel_tol=1e-6, what="a & b")
+        _assert_close(get_volume(parts.get("cut")), va - vs, rel_tol=1e-6, what="a - b")
+        _assert_close(get_volume(parts.get("together")), va + vb - vs, rel_tol=1e-6, what="a + b")

@@ -6,8 +6,6 @@ Issues and reports, and the rules: unlikely parameters, unused pieces, pieces wi
 
 import pytest
 import cadquery as cq
-from tiacad_core.geometry import MockBackend
-from tiacad_core.geometry.cadquery_backend import CadQueryBackend
 from tiacad_core.part import Part, PartRegistry
 from tiacad_core.validation.assembly_validator import (
     AssemblyValidator,
@@ -189,13 +187,10 @@ class TestAssemblyValidator:
         assert any('small' in i.message.lower() for i in warnings)
 
 
-class TestBackendAwareValidation:
-    """Validation helpers should work with backend-aware Part objects."""
-
-    def test_bounding_box_rule_supports_mock_backend_part(self):
-        backend = MockBackend()
+class TestBoundingBoxRule:
+    def test_an_ordinary_part_gets_no_warning(self):
         registry = PartRegistry()
-        registry.add(Part("mock_box", backend.create_box(10, 30, 20), backend=backend))
+        registry.add(Part("a_box", cq.Workplane("XY").box(10, 30, 20)))
 
         class MockDoc:
             parts = registry
@@ -239,9 +234,7 @@ class TestWhereAnIssueIs:
         at the flagged part's own center, so a trust render can point
         directly at the degenerate/oversized part.
         """
-        backend = CadQueryBackend()
-        sliver = backend.create_box(10, 0.0001, 10)
-        part = Part("sliver", sliver, backend=backend)
+        part = Part("sliver", cq.Workplane("XY").box(10, 0.0001, 10))
 
         rule = BoundingBoxRule()
         issues = rule._check_part_bbox("sliver", part)

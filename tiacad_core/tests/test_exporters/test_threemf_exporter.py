@@ -18,7 +18,6 @@ from tiacad_core.exporters.threemf_exporter import (
     ThreeMFExportError,
     export_3mf
 )
-from tiacad_core.geometry import MockBackend
 from tiacad_core.part import Part, PartRegistry
 
 
@@ -379,8 +378,8 @@ class TestMeshGeneration:
             else:
                 raise
 
-    def test_create_mesh_uses_part_backend_tessellation(self):
-        """Mesh generation should work through non-CadQuery backend tessellation."""
+    def test_create_mesh_writes_the_parts_triangles(self):
+        """The mesh object gets the part's name and triangles."""
         exporter = ThreeMFExporter.__new__(ThreeMFExporter)
 
         class FakePosition:
@@ -396,8 +395,7 @@ class TestMeshGeneration:
             'Triangle': FakeTriangle,
         })()
 
-        backend = MockBackend()
-        part = Part(name="mock_box", geometry=backend.create_box(10, 10, 10), backend=backend)
+        part = Part(name="a_box", geometry=cq.Workplane("XY").box(10, 10, 10))
 
         model = Mock()
         mock_mesh = Mock()
@@ -405,11 +403,13 @@ class TestMeshGeneration:
         mock_mesh.SetGeometry = Mock()
         model.AddMeshObject.return_value = mock_mesh
 
-        mesh_obj = exporter._create_mesh_object(model, part, "mock_box")
+        mesh_obj = exporter._create_mesh_object(model, part, "a_box")
 
         assert mesh_obj is mock_mesh
-        mock_mesh.SetName.assert_called_once_with("mock_box")
-        mock_mesh.SetGeometry.assert_called_once()
+        mock_mesh.SetName.assert_called_once_with("a_box")
+        [(vertices, triangles)] = [call.args for call in mock_mesh.SetGeometry.call_args_list]
+        assert len(triangles) == 12
+        assert all(abs(c) == 5 for v in vertices for c in v.Coordinates)
 
 
 class TestMetadataHandling:

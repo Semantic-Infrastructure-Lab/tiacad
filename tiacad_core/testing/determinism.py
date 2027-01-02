@@ -16,7 +16,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
-from ..backend_support import require_cadquery_part
 from ..part import Part
 from .contracts import resolve_contract_part
 from .dimensions import get_volume
@@ -67,7 +66,6 @@ def mesh_hash(part: Part) -> str:
     reproduce bit-identical output. Used for self-consistency only — do not
     use this for cross-machine golden comparison (see canonical_mesh_hash).
     """
-    require_cadquery_part(part, "Determinism check (mesh hash)")
     with tempfile.NamedTemporaryFile(suffix='.stl', delete=False) as tmp:
         tmp_path = Path(tmp.name)
     try:
@@ -96,7 +94,6 @@ def canonical_mesh_hash(part: Part, decimals: int = 6) -> str:
     triangulation-order/connectivity noise but still catches any real
     geometry change, which moves points by far more than `decimals` places.
     """
-    require_cadquery_part(part, "Determinism check (canonical mesh hash)")
     verts, _triangles = part.geometry.val().tessellate(0.001, 0.1)
     rounded = sorted((round(v.x, decimals), round(v.y, decimals), round(v.z, decimals)) for v in verts)
     return hashlib.sha256(repr(rounded).encode()).hexdigest()

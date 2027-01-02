@@ -2,17 +2,16 @@
 Tests for Part representation class
 
 Tests cover:
-1. Basic part creation
-2. Position tracking
-3. Transform history
-4. Metadata storage
-5. Part cloning
-6. Registry operations
+1. Basic part creation and metadata
+2. Where a part is
+3. Part cloning
+4. Registry operations
 """
 
 import pytest
 import cadquery as cq
 from tiacad_core.part import Part, PartRegistry
+from tiacad_core.utils.exceptions import InvalidGeometryError
 
 
 class TestPartBasics:
@@ -26,20 +25,6 @@ class TestPartBasics:
         assert part.name == "test_box"
         assert part.geometry is not None
         assert part.metadata == {}
-        assert part.transform_history == []
-
-    def test_part_auto_calculates_center(self):
-        """Part calculates its center automatically"""
-        # Box 10x10x10 centered at origin
-        box = cq.Workplane('XY').box(10, 10, 10)
-        part = Part(name="box", geometry=box)
-
-        # Should be at origin (box is centered)
-        assert part.current_position is not None
-        x, y, z = part.current_position
-        assert abs(x) < 0.01  # Close to 0
-        assert abs(y) < 0.01
-        assert abs(z) < 0.01
 
     def test_part_with_metadata(self):
         """Can store metadata"""
@@ -59,8 +44,7 @@ class TestPartBasics:
         assert part.metadata['infill'] == 0.2
 
 
-class TestPartPositionTracking:
-    """Test position tracking functionality"""
+class TestWhereAPartIs:
 
     def test_get_center(self):
         """Can get center of geometry"""
@@ -71,14 +55,6 @@ class TestPartPositionTracking:
         center = part.get_center()
         assert len(center) == 3
         assert all(abs(c) < 0.01 for c in center)
-
-    def test_update_position(self):
-        """Can update tracked position"""
-        box = cq.Workplane('XY').box(10, 10, 10)
-        part = Part(name="box", geometry=box)
-
-        part.update_position((50, 25, 10))
-        assert part.current_position == (50, 25, 10)
 
     def test_get_bounds(self):
         """Can get bounding box"""
@@ -102,35 +78,16 @@ class TestPartPositionTracking:
         assert abs(max_z - 15) < 0.01
 
 
-class TestTransformHistory:
-    """Test transform tracking"""
+    def test_a_part_with_nothing_in_it_is_an_error(self):
+        """It used to say the centre of nothing was [0, 0, 0]."""
+        part = Part("empty", cq.Workplane("XY").box(1, 1, 1).val())      # a shape, where a Workplane belongs
+        with pytest.raises(InvalidGeometryError):
+            part.get_center()
 
-    def test_add_transform(self):
-        """Can record transforms"""
-        box = cq.Workplane('XY').box(10, 10, 10)
-        part = Part(name="box", geometry=box)
-
-        part.add_transform('translate', {'offset': [10, 0, 0]})
-
-        assert len(part.transform_history) == 1
-        assert part.transform_history[0]['type'] == 'translate'
-        assert part.transform_history[0]['params'] == {'offset': [10, 0, 0]}
-
-    def test_multiple_transforms(self):
-        """Can track multiple transforms"""
-        box = cq.Workplane('XY').box(10, 10, 10)
-        part = Part(name="box", geometry=box)
-
-        part.add_transform('translate', {'to': [10, 0, 0]})
-        part.update_position((10, 0, 0))
-        part.add_transform('rotate', {'angle': 45, 'axis': 'Z'})
-
-        assert len(part.transform_history) == 2
-        assert part.transform_history[0]['type'] == 'translate'
-        assert part.transform_history[1]['type'] == 'rotate'
-
-        # Check position was tracked
-        assert part.transform_history[1]['position_before'] == (10, 0, 0)
+    def test_tessellate(self):
+        points, triangles = Part("box", cq.Workplane("XY").box(10, 20, 30)).tessellate()
+        assert sorted(set(points)) == sorted((x, y, z) for x in (-5, 5) for y in (-10, 10) for z in (-15, 15))
+        assert len(triangles) == 12 and all(isinstance(t, tuple) and len(t) == 3 for t in triangles)
 
 
 class TestPartCloning:
@@ -140,15 +97,13 @@ class TestPartCloning:
         """Can clone a part"""
         box = cq.Workplane('XY').box(10, 10, 10)
         part1 = Part(name="original", geometry=box, metadata={'color': 'red'})
-        part1.add_transform('translate', {'to': [10, 0, 0]})
 
         part2 = part1.clone('copy')
 
         assert part2.name == 'copy'
         assert part2.name != part1.name
         assert part2.metadata == part1.metadata
-        assert part2.current_position == part1.current_position
-        assert len(part2.transform_history) == len(part1.transform_history)
+        assert part2.geometry is part1.geometry
 
     def test_clone_independence(self):
         """Cloned parts are independent"""
@@ -158,11 +113,9 @@ class TestPartCloning:
 
         # Modify clone
         part2.metadata['modified'] = True
-        part2.add_transform('rotate', {'angle': 45})
 
         # Original should be unchanged
         assert 'modified' not in part1.metadata
-        assert len(part1.transform_history) == 0
 
 
 class TestPartRegistry:

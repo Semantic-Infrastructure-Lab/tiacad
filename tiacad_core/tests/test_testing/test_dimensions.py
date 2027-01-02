@@ -21,24 +21,18 @@ from tiacad_core.testing.dimensions import (
     DimensionError,
 )
 from tiacad_core.part import Part
-from tiacad_core.geometry import CadQueryBackend
 import cadquery as cq
 
 
 class TestGetDimensions:
     """Test get_dimensions() utility"""
 
-    def setup_method(self):
-        """Setup test fixtures with real CadQuery geometry"""
-        self.backend = CadQueryBackend()
-
     def test_box_dimensions(self):
         """Test dimension extraction from a box"""
         # Create 50x30x20 box
         box = Part(
             name="test_box",
-            geometry=cq.Workplane("XY").box(50, 30, 20),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(50, 30, 20)
         )
 
         dims = get_dimensions(box)
@@ -62,8 +56,7 @@ class TestGetDimensions:
         # Create cylinder with radius=5, height=20
         cylinder = Part(
             name="test_cylinder",
-            geometry=cq.Workplane("XY").cylinder(20, 5),
-            backend=self.backend
+            geometry=cq.Workplane("XY").cylinder(20, 5)
         )
 
         dims = get_dimensions(cylinder)
@@ -82,8 +75,7 @@ class TestGetDimensions:
         # Create sphere with radius=10
         sphere = Part(
             name="test_sphere",
-            geometry=cq.Workplane("XY").sphere(10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").sphere(10)
         )
 
         dims = get_dimensions(sphere)
@@ -106,17 +98,12 @@ class TestGetDimensions:
 class TestGetVolume:
     """Test get_volume() utility"""
 
-    def setup_method(self):
-        """Setup test fixtures with real CadQuery geometry"""
-        self.backend = CadQueryBackend()
-
     def test_box_volume(self):
         """Test volume calculation for a box"""
         # Create 10x10x10 box
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(10, 10, 10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(10, 10, 10)
         )
 
         volume = get_volume(box)
@@ -131,8 +118,7 @@ class TestGetVolume:
         # Create cylinder with radius=5, height=20
         cylinder = Part(
             name="cylinder",
-            geometry=cq.Workplane("XY").cylinder(20, 5),
-            backend=self.backend
+            geometry=cq.Workplane("XY").cylinder(20, 5)
         )
 
         volume = get_volume(cylinder)
@@ -146,8 +132,7 @@ class TestGetVolume:
         # Create sphere with radius=10
         sphere = Part(
             name="sphere",
-            geometry=cq.Workplane("XY").sphere(10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").sphere(10)
         )
 
         volume = get_volume(sphere)
@@ -164,8 +149,7 @@ class TestGetVolume:
             name="cone",
             geometry=cq.Workplane("XY").union(
                 cq.Solid.makeCone(6, 0, 12)
-            ),
-            backend=self.backend
+            )
         )
 
         volume = get_volume(cone)
@@ -183,8 +167,7 @@ class TestGetVolume:
         # Union them
         union = Part(
             name="union",
-            geometry=box1.union(box2),
-            backend=self.backend
+            geometry=box1.union(box2)
         )
 
         volume = get_volume(union)
@@ -207,8 +190,7 @@ class TestGetVolume:
 
         difference = Part(
             name="difference",
-            geometry=box.cut(hole),
-            backend=self.backend
+            geometry=box.cut(hole)
         )
 
         volume = get_volume(difference)
@@ -231,17 +213,12 @@ class TestGetVolume:
 class TestGetSurfaceArea:
     """Test get_surface_area() utility"""
 
-    def setup_method(self):
-        """Setup test fixtures with real CadQuery geometry"""
-        self.backend = CadQueryBackend()
-
     def test_box_surface_area(self):
         """Test surface area calculation for a box"""
         # Create 10x10x10 box
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(10, 10, 10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(10, 10, 10)
         )
 
         area = get_surface_area(box)
@@ -257,8 +234,7 @@ class TestGetSurfaceArea:
         # Create cylinder with radius=5, height=20
         cylinder = Part(
             name="cylinder",
-            geometry=cq.Workplane("XY").cylinder(20, 5),
-            backend=self.backend
+            geometry=cq.Workplane("XY").cylinder(20, 5)
         )
 
         area = get_surface_area(cylinder)
@@ -276,8 +252,7 @@ class TestGetSurfaceArea:
         # Create sphere with radius=10
         sphere = Part(
             name="sphere",
-            geometry=cq.Workplane("XY").sphere(10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").sphere(10)
         )
 
         area = get_surface_area(sphere)
@@ -296,17 +271,12 @@ class TestGetSurfaceArea:
 class TestDimensionsIntegration:
     """Integration tests for dimensional utilities"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_all_dimensions_consistent(self):
         """Test that all dimension functions return consistent values"""
         # Create a 10x20x30 box
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(10, 20, 30),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(10, 20, 30)
         )
 
         # Get dimensions
@@ -330,8 +300,7 @@ class TestDimensionsIntegration:
         # Create a very small box (1mm cube)
         small_box = Part(
             name="small_box",
-            geometry=cq.Workplane("XY").box(1, 1, 1),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(1, 1, 1)
         )
 
         volume = get_volume(small_box)
@@ -346,8 +315,7 @@ class TestDimensionsIntegration:
         # Create a large box (1000 unit cube)
         large_box = Part(
             name="large_box",
-            geometry=cq.Workplane("XY").box(1000, 1000, 1000),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(1000, 1000, 1000)
         )
 
         volume = get_volume(large_box)

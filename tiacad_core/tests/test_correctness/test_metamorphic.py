@@ -13,12 +13,10 @@ computed geometry against a *relationship*, not a memorized number.
 Author: TIA
 """
 
-import math
 
 import cadquery as cq
 import pytest
 
-from tiacad_core.geometry import CadQueryBackend
 from tiacad_core.part import Part
 from tiacad_core.testing.dimensions import get_volume
 
@@ -26,7 +24,7 @@ REL_TOL = 0.01  # 1%, matching the tolerance used elsewhere in this suite
 
 
 def _part(name: str, geometry) -> Part:
-    return Part(name=name, geometry=geometry, backend=CadQueryBackend())
+    return Part(name=name, geometry=geometry)
 
 
 def _assert_close(actual: float, expected: float, rel_tol: float = REL_TOL):

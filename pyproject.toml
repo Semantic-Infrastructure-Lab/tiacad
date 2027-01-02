@@ -110,7 +110,6 @@ markers = [
     "golden: Golden master tests (reference comparisons)",
     "slow: Slow-running tests (> 5 seconds)",
     # Feature-specific markers
-    "backend: Tests for geometry backend implementations",
     "validation: Tests for validation rules",
 ]
 

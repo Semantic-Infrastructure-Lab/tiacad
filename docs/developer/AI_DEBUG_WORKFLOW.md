@@ -90,7 +90,6 @@ Recommended fields:
 - volume
 - surface area if available
 - connected-component count
-- backend identity
 - visible reference points / face normals where available
 
 This should be cheap to compare across iterations.

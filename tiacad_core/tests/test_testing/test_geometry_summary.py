@@ -3,7 +3,6 @@
 import cadquery as cq
 import pytest
 
-from tiacad_core.geometry import CadQueryBackend, MockBackend
 from tiacad_core.part import Part, PartRegistry
 from tiacad_core.testing.geometry_summary import (
     GeometrySummaryError,
@@ -16,54 +15,22 @@ class TestSummarizePartGeometry:
     """Test structured geometry summaries for individual parts."""
 
     def test_cadquery_part_summary_includes_metrics_and_mesh(self):
-        backend = CadQueryBackend()
-        part = Part(
-            name="box",
-            geometry=cq.Workplane("XY").box(10, 20, 30),
-            backend=backend,
-        )
-        part.add_transform('translate', {'offset': [5, 0, 0]})
+        part = Part("box", cq.Workplane("XY").box(10, 20, 30))
 
         summary = summarize_part_geometry(part)
 
         assert summary['name'] == 'box'
-        assert summary['backend'] == 'CadQueryBackend'
         assert summary['extents']['x'] == pytest.approx(10.0, abs=0.01)
         assert summary['extents']['y'] == pytest.approx(20.0, abs=0.01)
         assert summary['extents']['z'] == pytest.approx(30.0, abs=0.01)
-        assert summary['transform_count'] == 1
-        assert summary['transform_types'] == ['translate']
         assert summary['metrics']['volume'] == pytest.approx(6000.0, rel=0.01)
         assert summary['metrics']['surface_area'] is not None
         assert summary['mesh']['available'] is True
         assert summary['mesh']['vertex_count'] > 0
-        assert summary['mesh']['triangle_count'] > 0
-
-    def test_mock_backend_summary_degrades_gracefully(self):
-        backend = MockBackend()
-        part = Part(
-            name="mock_box",
-            geometry=backend.create_box(10, 30, 20),
-            backend=backend,
-        )
-
-        summary = summarize_part_geometry(part)
-
-        assert summary['backend'] == 'MockBackend'
-        assert summary['extents'] == {'x': 10.0, 'y': 30.0, 'z': 20.0}
-        assert summary['metrics']['volume'] is None
-        assert summary['metrics']['surface_area'] is None
-        assert summary['mesh']['available'] is True
-        assert summary['mesh']['vertex_count'] == 8
         assert summary['mesh']['triangle_count'] == 12
 
     def test_summary_can_skip_mesh(self):
-        backend = MockBackend()
-        part = Part(
-            name="mock_box",
-            geometry=backend.create_box(5, 5, 5),
-            backend=backend,
-        )
+        part = Part("box", cq.Workplane("XY").box(5, 5, 5))
 
         summary = summarize_part_geometry(part, include_mesh=False)
 
@@ -78,10 +45,9 @@ class TestSummarizePartRegistry:
     """Test structured summaries across a registry."""
 
     def test_registry_summary_returns_all_parts(self):
-        backend = MockBackend()
         registry = PartRegistry()
-        registry.add(Part("a", backend.create_box(10, 10, 10), backend=backend))
-        registry.add(Part("b", backend.create_cylinder(5, 20), backend=backend))
+        registry.add(Part("a", cq.Workplane("XY").box(10, 10, 10)))
+        registry.add(Part("b", cq.Workplane("XY").cylinder(20, 5)))
 
         summary = summarize_part_registry(registry, include_mesh=False)
 

@@ -1,162 +1,42 @@
-"""
-TiaCAD Part Representation
-
-Solves Critical Gap #1: Internal Data Model
-
-Design Decision: Start simple (Option A from assessment)
-- Store CadQuery Workplane directly (or backend geometry)
-- Add metadata dictionary for extensibility
-- Track transforms for debugging/origin resolution
-
-Phase 2 Enhancement:
-- Support geometry backend injection
-- Enable fast unit testing with MockBackend
-- Maintain backward compatibility
-"""
+"""The parts of a built model: a solid with a name, and the registry that holds them."""
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple, Any, TYPE_CHECKING
+from typing import Any, Dict, List, Tuple
 
-import numpy as np
-
-# Avoid circular imports
-if TYPE_CHECKING:
-    from .geometry import GeometryBackend
-
-from .utils.geometry import get_center as utils_get_center, get_bounding_box as utils_get_bounding_box
+from .utils.geometry import get_bounding_box
 
 
 @dataclass
 class Part:
-    """Represents a geometric part in TiaCAD
+    """One named piece, as built.
 
-    This is the core internal representation of a built piece.
-
-    Design Philosophy:
-    - Simple: Wraps geometry from any backend
-    - Extensible: Metadata dict for future features
-    - Debuggable: Track transform history
-    - Testable: Support fast mock backend for unit tests
-
-    Attributes:
-        name: Part identifier (must be unique in assembly)
-        geometry: Geometry object (CadQuery Workplane or MockGeometry)
-        metadata: Flexible key-value storage for:
-            - Attachment points (future)
-            - Material properties (future)
-            - Rendering hints (future)
-            - Custom user data
-        transform_history: List of transforms applied (for debugging/undo)
-        current_position: Tracked position for "origin: current" support
-        current_orientation: Cumulative rotation applied to the part, as a 3x3
-            rotation matrix (world axis vectors -> part-local axis vectors).
-            Identity if the part has never been rotated. Lets part-local
-            references like 'axis_x'/'axis_y'/'axis_z' reflect the part's
-            actual applied rotation instead of always pointing along world axes.
-        backend: Optional geometry backend (for backend-specific operations)
+    geometry is a CadQuery Workplane holding the finished solid. metadata carries what the exporters and
+    renders read: colour, material, source line.
     """
 
     name: str
-    geometry: Any  # CadQuery Workplane, MockGeometry, or other backend type
+    geometry: Any
     metadata: Dict[str, Any] = field(default_factory=dict)
-    transform_history: List[Dict[str, Any]] = field(default_factory=list)
-    current_position: Optional[Tuple[float, float, float]] = None
-    current_orientation: Optional[np.ndarray] = None
-    backend: Optional['GeometryBackend'] = None
-
-    def __post_init__(self):
-        """Initialize current_position to geometry center if not set"""
-        if self.current_position is None:
-            self.current_position = self._calculate_center()
-        if self.current_orientation is None:
-            self.current_orientation = np.eye(3)
-
-    def _calculate_center(self) -> Tuple[float, float, float]:
-        """Calculate geometric center of current geometry
-
-        Returns:
-            (x, y, z) tuple of center point
-
-        Note:
-            If backend is provided, uses backend.get_center().
-            Otherwise falls back to utils function for backward compatibility.
-        """
-        if self.backend is not None:
-            return self.backend.get_center(self.geometry)
-        else:
-            # Backward compatibility: use utils function
-            return utils_get_center(self.geometry)
-
-    def update_position(self, new_position: Tuple[float, float, float]):
-        """Update tracked position after transform
-
-        Args:
-            new_position: New (x, y, z) position
-        """
-        self.current_position = new_position
-
-    def add_transform(self, transform_type: str, params: Dict[str, Any]):
-        """Record a transform in history
-
-        Args:
-            transform_type: Type of transform ("translate", "rotate", etc.)
-            params: Transform parameters
-        """
-        self.transform_history.append({
-            'type': transform_type,
-            'params': params,
-            'position_before': self.current_position,
-        })
 
     def get_bounds(self) -> Dict[str, Tuple[float, float, float]]:
-        """Get bounding box of geometry
-
-        Returns:
-            Dictionary with 'min', 'max', and 'center' tuples
-
-        Note:
-            If backend is provided, uses backend.get_bounding_box().
-            Otherwise falls back to utils function for backward compatibility.
-        """
-        if self.backend is not None:
-            return self.backend.get_bounding_box(self.geometry)
-        else:
-            # Backward compatibility: use utils function
-            return utils_get_bounding_box(self.geometry)
+        """The exact bounding box: 'min', 'max' and 'center', each (x, y, z)."""
+        return get_bounding_box(self.geometry)
 
     def get_center(self) -> Tuple[float, float, float]:
-        """Get current geometric center
+        """The middle of the bounding box."""
+        return self.get_bounds()['center']
 
-        Returns:
-            (x, y, z) tuple of center point
-        """
-        return self._calculate_center()
+    def tessellate(self, tolerance: float = 0.1) -> Tuple[List[Tuple[float, float, float]], List[Tuple[int, int, int]]]:
+        """The part as triangles: (points, triangles as indices into them)."""
+        vertices, triangles = self.geometry.val().tessellate(tolerance)
+        return [v.toTuple() for v in vertices], [tuple(t) for t in triangles]
 
     def clone(self, new_name: str) -> 'Part':
-        """Create a copy of this part with a new name
-
-        Args:
-            new_name: Name for the cloned part
-
-        Returns:
-            New Part instance with copied geometry
-        """
-        # Geometry copy (works for both CadQuery and MockGeometry)
-        new_geometry = self.geometry
-
-        return Part(
-            name=new_name,
-            geometry=new_geometry,
-            metadata=self.metadata.copy(),
-            transform_history=self.transform_history.copy(),
-            current_position=self.current_position,
-            current_orientation=self.current_orientation.copy(),
-            backend=self.backend,  # Preserve backend
-        )
+        """The same solid under another name, with its own metadata."""
+        return Part(new_name, self.geometry, self.metadata.copy())
 
     def __repr__(self) -> str:
-        """String representation for debugging"""
-        return f"Part(name='{self.name}', position={self.current_position}, transforms={len(self.transform_history)})"
+        return f"Part({self.name!r})"
 
 
 class PartRegistry:
@@ -182,18 +62,6 @@ class PartRegistry:
         """
         if part.name in self._parts:
             raise ValueError(f"Part '{part.name}' already exists in registry")
-        self._parts[part.name] = part
-
-    def replace(self, part: Part):
-        """Overwrite an existing part in place, keeping its name/slot.
-
-        Unlike ``add``, this does not require the name to be absent — used to
-        update a part's geometry in place (e.g. after applying its own inline
-        ``translate:``/``rotate:`` spec) without renaming it into a new part.
-
-        Args:
-            part: Part to store under its own name
-        """
         self._parts[part.name] = part
 
     def get(self, name: str) -> Part:

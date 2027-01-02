@@ -93,10 +93,8 @@ def _validate_part(args, doc, part_name: str, parse_time: float) -> int:
     """Mesh one part, report on it, and return 1 when it is not printable."""
     import trimesh
 
-    from ..backend_support import require_cadquery_part
     print_info(f"Validating part: {Colors.CYAN}{part_name}{Colors.RESET}")
     part = doc.parts.get(part_name)
-    require_cadquery_part(part, "Geometry validation")
 
     with tempfile.NamedTemporaryFile(suffix='.stl', delete=False) as tmp:
         tmp_path = Path(tmp.name)

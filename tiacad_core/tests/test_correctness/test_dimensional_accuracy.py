@@ -22,24 +22,18 @@ from tiacad_core.testing.dimensions import (
     get_surface_area,
 )
 from tiacad_core.part import Part
-from tiacad_core.geometry import CadQueryBackend
 import cadquery as cq
 
 
 class TestPrimitiveDimensions:
     """Test dimensional accuracy for all primitive types"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_box_dimensions_accuracy(self):
         """Test box has accurate dimensions"""
         # Create 50x30x20 box
         box = Part(
             name="test_box",
-            geometry=cq.Workplane("XY").box(50, 30, 20),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(50, 30, 20)
         )
 
         dims = get_dimensions(box)
@@ -54,8 +48,7 @@ class TestPrimitiveDimensions:
         # Create cylinder: radius=10, height=50
         cylinder = Part(
             name="test_cylinder",
-            geometry=cq.Workplane("XY").cylinder(50, 10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").cylinder(50, 10)
         )
 
         dims = get_dimensions(cylinder)
@@ -70,8 +63,7 @@ class TestPrimitiveDimensions:
         # Create tall cylinder: radius=5, height=100
         cylinder = Part(
             name="tall_cylinder",
-            geometry=cq.Workplane("XY").cylinder(100, 5),
-            backend=self.backend
+            geometry=cq.Workplane("XY").cylinder(100, 5)
         )
 
         dims = get_dimensions(cylinder)
@@ -84,8 +76,7 @@ class TestPrimitiveDimensions:
         # Create sphere: radius=15
         sphere = Part(
             name="test_sphere",
-            geometry=cq.Workplane("XY").sphere(15),
-            backend=self.backend
+            geometry=cq.Workplane("XY").sphere(15)
         )
 
         dims = get_dimensions(sphere)
@@ -102,8 +93,7 @@ class TestPrimitiveDimensions:
             name="test_cone",
             geometry=cq.Workplane("XY").union(
                 cq.Solid.makeCone(10, 0, 20)
-            ),
-            backend=self.backend
+            )
         )
 
         dims = get_dimensions(cone)
@@ -119,8 +109,7 @@ class TestPrimitiveDimensions:
         # Create 1x1x1 mm box
         small_box = Part(
             name="small_box",
-            geometry=cq.Workplane("XY").box(1, 1, 1),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(1, 1, 1)
         )
 
         dims = get_dimensions(small_box)
@@ -135,8 +124,7 @@ class TestPrimitiveDimensions:
         # Create 1000x1000x1000 unit box
         large_box = Part(
             name="large_box",
-            geometry=cq.Workplane("XY").box(1000, 1000, 1000),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(1000, 1000, 1000)
         )
 
         dims = get_dimensions(large_box)
@@ -151,8 +139,7 @@ class TestPrimitiveDimensions:
         # Create thin plate: 100x100x2
         plate = Part(
             name="plate",
-            geometry=cq.Workplane("XY").box(100, 100, 2),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(100, 100, 2)
         )
 
         dims = get_dimensions(plate)
@@ -165,17 +152,12 @@ class TestPrimitiveDimensions:
 class TestVolumeCalculations:
     """Test volume calculation accuracy"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_box_volume_accuracy(self):
         """Test box volume calculation"""
         # Create 10x20x30 box
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(10, 20, 30),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(10, 20, 30)
         )
 
         volume = get_volume(box)
@@ -189,8 +171,7 @@ class TestVolumeCalculations:
         # Create cylinder: radius=10, height=25
         cylinder = Part(
             name="cylinder",
-            geometry=cq.Workplane("XY").cylinder(25, 10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").cylinder(25, 10)
         )
 
         volume = get_volume(cylinder)
@@ -204,8 +185,7 @@ class TestVolumeCalculations:
         # Create sphere: radius=15
         sphere = Part(
             name="sphere",
-            geometry=cq.Workplane("XY").sphere(15),
-            backend=self.backend
+            geometry=cq.Workplane("XY").sphere(15)
         )
 
         volume = get_volume(sphere)
@@ -221,8 +201,7 @@ class TestVolumeCalculations:
             name="cone",
             geometry=cq.Workplane("XY").union(
                 cq.Solid.makeCone(8, 0, 15)
-            ),
-            backend=self.backend
+            )
         )
 
         volume = get_volume(cone)
@@ -236,8 +215,7 @@ class TestVolumeCalculations:
         # Create 20x20x20 cube
         cube = Part(
             name="cube",
-            geometry=cq.Workplane("XY").box(20, 20, 20),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(20, 20, 20)
         )
 
         volume = get_volume(cube)
@@ -250,10 +228,6 @@ class TestVolumeCalculations:
 class TestBooleanOperationVolumes:
     """Test volume calculations for boolean operations"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_union_volume_non_overlapping(self):
         """Test union of non-overlapping boxes"""
         # Create two boxes side by side
@@ -262,8 +236,7 @@ class TestBooleanOperationVolumes:
 
         union = Part(
             name="union",
-            geometry=box1.union(box2),
-            backend=self.backend
+            geometry=box1.union(box2)
         )
 
         volume = get_volume(union)
@@ -280,8 +253,7 @@ class TestBooleanOperationVolumes:
 
         union = Part(
             name="union",
-            geometry=box1.union(box2),
-            backend=self.backend
+            geometry=box1.union(box2)
         )
 
         volume = get_volume(union)
@@ -303,8 +275,7 @@ class TestBooleanOperationVolumes:
 
         difference = Part(
             name="difference",
-            geometry=box.cut(hole),
-            backend=self.backend
+            geometry=box.cut(hole)
         )
 
         volume = get_volume(difference)
@@ -325,8 +296,7 @@ class TestBooleanOperationVolumes:
 
         difference = Part(
             name="difference",
-            geometry=box.cut(cylinder),
-            backend=self.backend
+            geometry=box.cut(cylinder)
         )
 
         volume = get_volume(difference)
@@ -349,8 +319,7 @@ class TestBooleanOperationVolumes:
 
         intersection = Part(
             name="intersection",
-            geometry=box1.intersect(box2),
-            backend=self.backend
+            geometry=box1.intersect(box2)
         )
 
         volume = get_volume(intersection)
@@ -365,17 +334,12 @@ class TestBooleanOperationVolumes:
 class TestSurfaceAreaCalculations:
     """Test surface area calculation accuracy"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_box_surface_area_accuracy(self):
         """Test box surface area calculation"""
         # Create 10x20x30 box
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(10, 20, 30),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(10, 20, 30)
         )
 
         area = get_surface_area(box)
@@ -390,8 +354,7 @@ class TestSurfaceAreaCalculations:
         # Create cylinder: radius=10, height=25
         cylinder = Part(
             name="cylinder",
-            geometry=cq.Workplane("XY").cylinder(25, 10),
-            backend=self.backend
+            geometry=cq.Workplane("XY").cylinder(25, 10)
         )
 
         area = get_surface_area(cylinder)
@@ -408,8 +371,7 @@ class TestSurfaceAreaCalculations:
         # Create sphere: radius=15
         sphere = Part(
             name="sphere",
-            geometry=cq.Workplane("XY").sphere(15),
-            backend=self.backend
+            geometry=cq.Workplane("XY").sphere(15)
         )
 
         area = get_surface_area(sphere)
@@ -424,8 +386,7 @@ class TestSurfaceAreaCalculations:
         # Create 20x20x20 cube
         cube = Part(
             name="cube",
-            geometry=cq.Workplane("XY").box(20, 20, 20),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(20, 20, 20)
         )
 
         area = get_surface_area(cube)
@@ -439,17 +400,12 @@ class TestSurfaceAreaCalculations:
 class TestDimensionalConsistency:
     """Test consistency across dimensional measurements"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_volume_and_dimensions_consistency(self):
         """Test that volume matches dimensions"""
         # Create 15x25x35 box
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(15, 25, 35),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(15, 25, 35)
         )
 
         dims = get_dimensions(box)
@@ -466,8 +422,7 @@ class TestDimensionalConsistency:
         # Create 12x18x24 box
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(12, 18, 24),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(12, 18, 24)
         )
 
         dims = get_dimensions(box)
@@ -484,8 +439,7 @@ class TestDimensionalConsistency:
         """Test that get_dimensions includes volume and surface area"""
         box = Part(
             name="box",
-            geometry=cq.Workplane("XY").box(20, 20, 20),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(20, 20, 20)
         )
 
         dims = get_dimensions(box)

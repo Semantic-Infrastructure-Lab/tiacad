@@ -1,8 +1,8 @@
 """Unit tests for trust renderer helper behavior."""
 
+import cadquery as cq
 import pyvista as pv
 
-from tiacad_core.geometry import MockBackend
 from tiacad_core.part import Part
 from tiacad_core.validation.validation_types import Severity, ValidationIssue
 import numpy as np
@@ -31,9 +31,8 @@ def test_maybe_start_xvfb_ignores_startup_errors(monkeypatch):
     _maybe_start_xvfb()
 
 
-def test_part_to_pyvista_uses_backend_tessellation():
-    backend = MockBackend()
-    part = Part("mock_box", backend.create_box(10, 10, 10), backend=backend)
+def test_part_to_pyvista_draws_the_part():
+    part = Part("a_box", cq.Workplane("XY").box(10, 10, 10))
 
     mesh = _part_to_pyvista(part)
 

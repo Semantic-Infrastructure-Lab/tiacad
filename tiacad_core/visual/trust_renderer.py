@@ -39,7 +39,6 @@ import pyvista as pv
 import numpy as np
 import vtk
 from PIL import Image, ImageDraw
-from ..backend_support import tessellate_part
 from ..validation.validation_types import Severity, ValidationIssue
 
 logger = logging.getLogger(__name__)
@@ -159,9 +158,9 @@ def _part_color(metadata: dict, palette_index: int) -> tuple:
 
 
 def _part_to_pyvista(part) -> Optional[pv.PolyData]:
-    """Convert a TiaCAD part to PyVista mesh data via backend tessellation."""
+    """Convert a TiaCAD part to PyVista mesh data."""
     try:
-        vertices, triangles = tessellate_part(part, 0.1)
+        vertices, triangles = part.tessellate()
         if not vertices or not triangles:
             return None
 

@@ -17,7 +17,6 @@ This exporter leverages TiaCAD's color system to create production-ready
 import locale
 import logging
 from typing import Dict, List, Tuple, Optional
-from ..backend_support import tessellate_part
 
 logger = logging.getLogger(__name__)
 
@@ -173,9 +172,8 @@ class ThreeMFExporter:
         mesh_object = model.AddMeshObject()
         mesh_object.SetName(part_name)
 
-        # Get mesh using the part backend when available.
         try:
-            vertices_xyz, triangle_indices = tessellate_part(part, 0.1)
+            vertices_xyz, triangle_indices = part.tessellate()
 
             # Convert vertices to lib3mf Position objects
             vertices = []

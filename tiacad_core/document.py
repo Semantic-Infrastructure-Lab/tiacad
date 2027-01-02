@@ -7,7 +7,6 @@ renders, `watch`) reads only this. See docs/architecture/TIACAD_LANGUAGE_SPEC.md
 import logging
 from typing import Any, Callable, Dict, List, Optional, Set
 
-from .backend_support import require_cadquery_part
 from .part import PartRegistry
 from .utils.exceptions import TiaCADParserError
 
@@ -98,7 +97,6 @@ class TiaCADDocument:
         try:
             part_name = self.default_part_name(part_name)
             part = self.parts.get(part_name)
-            require_cadquery_part(part, "STL export")
             part.geometry.val().exportStl(output_path)
             logger.info(f"Exported part '{part_name}' to {output_path}")
         except Exception as e:
@@ -120,7 +118,6 @@ class TiaCADDocument:
         try:
             part_name = self.default_part_name(part_name)
             part = self.parts.get(part_name)
-            require_cadquery_part(part, "STEP export")
             part.geometry.val().exportStep(output_path)
             logger.info(f"Exported part '{part_name}' to {output_path}")
         except Exception as e:

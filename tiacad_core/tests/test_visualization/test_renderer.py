@@ -11,7 +11,6 @@ import cadquery as cq
 import types
 
 from tiacad_core.part import Part, PartRegistry
-from tiacad_core.geometry import MockBackend
 from tiacad_core.visualization.renderer import (
     ModelRenderer,
     RenderError,
@@ -238,10 +237,8 @@ class TestSinglePartRendering:
                 raise
 
 
-def test_part_to_mesh_uses_backend_tessellation_without_pyvista():
-    """_part_to_mesh should accept tessellatable non-CadQuery parts."""
-    backend = MockBackend()
-    part = Part(name="mock_box", geometry=backend.create_box(10, 10, 10), backend=backend)
+def test_part_to_mesh_hands_pyvista_the_parts_triangles():
+    part = Part("a_box", cq.Workplane("XY").box(10, 10, 10))
 
     class FakePolyData:
         def __init__(self, verts, faces):

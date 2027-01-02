@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from ..backend_support import require_cadquery_part
 from ..part import Part
 from .dimensions import get_volume, DimensionError
 
@@ -56,7 +55,6 @@ def count_solids(part: Part) -> int:
     Counting ``Solids()`` distinguishes "one hollow body" from "two disjoint
     bodies" that neither mesh-island counting nor watertightness can.
     """
-    require_cadquery_part(part, "Contract check (solid count)")
     return sum(len(v.Solids()) for v in part.geometry.vals())
 
 
@@ -174,7 +172,6 @@ def _check_defaults(part, one_solid: bool) -> List[ContractViolation]:
     section 8 item 2): a valid solid with volume above zero, one solid unless an expect() says how
     many, no membrane or slit thinner than 0.05 mm (R10), and no closed void sealed inside."""
     from ..validation.membranes import MEMBRANE_LIMIT, find_thin_features
-    require_cadquery_part(part, "Default checks")
     shapes = part.geometry.vals()
     violations = []
     if not all(s.isValid() for s in shapes):

@@ -11,7 +11,7 @@ import tempfile
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 _AXES = "xyz"
 _HIT_MERGE_TOL = 1e-6      # mm: hits closer than this along a line are one tangent/edge hit
@@ -26,10 +26,8 @@ def part_to_mesh(part):
     """Export a CadQuery part to a trimesh via STL, stripping degenerate pole shards."""
     import trimesh
 
-    from ..backend_support import require_cadquery_part
     from ..utils.mesh_repair import strip_degenerate_shards
 
-    require_cadquery_part(part, "Section probing")
     with tempfile.NamedTemporaryFile(suffix='.stl', delete=False) as tmp:
         tmp_path = Path(tmp.name)
     try:

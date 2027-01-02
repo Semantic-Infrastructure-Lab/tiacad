@@ -22,7 +22,6 @@ from pathlib import Path
 import trimesh  # required dependency; ImportError here is a hard collection failure
 
 from tiacad_core.part import Part
-from tiacad_core.geometry import CadQueryBackend
 import cadquery as cq
 
 
@@ -86,16 +85,11 @@ def export_and_validate_mesh(part: Part) -> dict:
 class TestSinglePartGeometry:
     """Test geometry validation for single parts"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_simple_box_is_valid(self):
         """Test simple box produces valid geometry"""
         box = Part(
             name="test_box",
-            geometry=cq.Workplane("XY").box(50, 30, 20),
-            backend=self.backend
+            geometry=cq.Workplane("XY").box(50, 30, 20)
         )
 
         result = export_and_validate_mesh(box)
@@ -109,8 +103,7 @@ class TestSinglePartGeometry:
         """Test cylinder produces valid geometry"""
         cylinder = Part(
             name="test_cylinder",
-            geometry=cq.Workplane("XY").circle(10).extrude(30),
-            backend=self.backend
+            geometry=cq.Workplane("XY").circle(10).extrude(30)
         )
 
         result = export_and_validate_mesh(cylinder)
@@ -123,10 +116,6 @@ class TestSinglePartGeometry:
 class TestBooleanOperationGeometry:
     """Test that boolean operations produce valid unified geometry"""
 
-    def setup_method(self):
-        """Setup test fixtures"""
-        self.backend = CadQueryBackend()
-
     def test_union_creates_single_component(self):
         """Test union actually merges parts into single component"""
         # Create two overlapping boxes
@@ -138,8 +127,7 @@ class TestBooleanOperationGeometry:
 
         part = Part(
             name="test_union",
-            geometry=unioned,
-            backend=self.backend
+            geometry=unioned
         )
 
         result = export_and_validate_mesh(part)
@@ -157,8 +145,7 @@ class TestBooleanOperationGeometry:
 
         part = Part(
             name="test_difference",
-            geometry=result_geom,
-            backend=self.backend
+            geometry=result_geom
         )
 
         result = export_and_validate_mesh(part)
@@ -175,8 +162,7 @@ class TestBooleanOperationGeometry:
 
         part = Part(
             name="test_intersection",
-            geometry=intersected,
-            backend=self.backend
+            geometry=intersected
         )
 
         result = export_and_validate_mesh(part)
