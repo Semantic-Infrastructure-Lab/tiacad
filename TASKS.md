@@ -3613,14 +3613,15 @@ priority: medium
 effort: 2h
 tags: [language, release]
 created: '2027-01-01T23:05:21Z'
-updated: '2027-01-01T23:20:36Z'
+updated: '2027-01-02T03:35:16Z'
 session: astral-radiation-0101
-notes_next: 2
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2027-01-01T23:20:36Z session:astral-radiation-0101] 4.0.0 is set (version, changelog with upgrade notes, packaging fixed). What is left is the deletion, one release later.
+- [#2 2027-01-02T03:35:16Z session:saturated-watercolor-0101] 4.0.1 is a fix release and keeps convert; delete it in 4.1.0. README, ROADMAP, CHANGELOG, developer/README and LANGUAGE_MIGRATION say 4.1.0.
 
 
 ## TASK-TCAD-84 · Older docs still describe the YAML engine as current: TERMINOLOGY_GUIDE (and scripts/audit_terminology.py), VALIDATION_STRENGTHENING, architecture/diagrams, ARCHITECTURE_DECISION_V3, CLEAN_ARCHITECTURE_PROPOSAL, architecture/README; archive or rewrite
