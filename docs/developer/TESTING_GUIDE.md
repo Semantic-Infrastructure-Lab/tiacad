@@ -22,7 +22,7 @@ env -u PYTHONPATH .venv/bin/python -m pytest tiacad_core/tests/test_language -n 
 env -u PYTHONPATH .venv/bin/python -m pytest --lf                     # only what failed last time
 ```
 
-There are about 1,650 tests. On a 12-thread laptop the first command takes about three minutes and the second a few seconds. CI runs both on every push to `main`, on Python 3.11, 3.12 and 3.13. Only 3.12 has the pinned packages; the others get the
+On a 12-thread laptop the first command takes about three minutes and the second a few seconds. CI runs both on every push to `main`, on Python 3.11, 3.12 and 3.13. Only 3.12 has the pinned packages; the others get the
 newest, so code that calls `manifold3d` has to work with 3.5 and 4. To try the newest one here:
 `.venv/bin/python -m pip install --no-deps --target /tmp/m4 manifold3d`, then run the tests with `PYTHONPATH=/tmp/m4`. `env -u PYTHONPATH` matters only if you have one set: another package can shadow
 a standard module.
@@ -42,7 +42,9 @@ Under `tiacad_core/tests/`:
 | `test_correctness/test_determinism.py` | A model whose mesh changed at all since it was recorded in `golden_hashes.json` |
 | `test_correctness/test_golden_step.py` | A change in a part's faces and edges, against STEP files |
 | `test_correctness/test_metamorphic.py`, `test_property_based.py` | A broken rule that holds for any part: moving keeps the volume, a cut never adds any |
-| `test_visual_regression.py` | A change in how a few basic shapes are drawn |
+| `test_exporters/test_3mf_is_a_solid.py` | A 3MF file whose pieces are not closed solids. Every example is written and read back |
+| `test_visual_regression.py` | A change in how a few basic shapes are drawn ([how it works](../../tiacad_core/tests/VISUAL_REGRESSION_README.md)) |
+| `test_every_test_runs.py` | A test that pytest cannot reach, or that skips |
 | `test_scripts/`, `test_cli/`, `test_exporters/` | The commands, the printing scripts, the files written |
 | `test_validation/` | The warnings `verify` gives, and printability advice |
 | `test_language/test_convert.py`, `test_convert_every_feature.py` | `tiacad convert` turning a YAML model into a different solid. What to compare with was recorded from the YAML engine before it was removed |
@@ -58,6 +60,7 @@ files and pictures only say that something changed. If a picture was taken of a 
 - **A bug:** first the smallest model that shows it. Then look for the same mistake in the neighbouring words and checks.
 - **A new check, or a change to one:** test that it *fails* on a part that is wrong. A check that cannot fail proves nothing:
   for its first three weeks `holes_in` passed on parts with no hole at all.
+- **Never skip.** Every package is required, so let a missing one fail. `test_every_test_runs.py` refuses a skip.
 - **A new example:** put `expect()` in the file. The tests find it by themselves. Record its mesh with
   `scripts/update_determinism_goldens.py --model FILE`.
 

@@ -68,7 +68,7 @@ Models to read: [examples/README](../examples/README.md) says what is in each fo
 | [VALIDATION_STRENGTHENING](developer/VALIDATION_STRENGTHENING.md) | Asking why a check can be believed: the confidence ladder, and the section numbers code comments cite |
 | [VALIDATION_CASE_STUDY_MOUNTING_HOLES](developer/VALIDATION_CASE_STUDY_MOUNTING_HOLES.md) | A worked example: a boolean that did nothing, and why tests missed it |
 | [CASE_STUDY_MODELING_AN_EGG](developer/CASE_STUDY_MODELING_AN_EGG.md) | A worked example that surfaced five silent-failure gaps |
-| [AI_DEBUG_WORKFLOW](developer/AI_DEBUG_WORKFLOW.md) | Debugging a model with `tiacad debug` bundles |
+| [AI_DEBUG_WORKFLOW](developer/AI_DEBUG_WORKFLOW.md) | A model came out wrong: what each step made, and what changed (`tiacad debug`) |
 | [THINGIVERSE_IMPORT](developer/THINGIVERSE_IMPORT.md) | Sourcing real models to rebuild |
 | [tests/VISUAL_REGRESSION_README](../tiacad_core/tests/VISUAL_REGRESSION_README.md) | Working on the image-comparison tests |
 | [CGA_V5_FUTURE_VISION](architecture/CGA_V5_FUTURE_VISION.md) | Long-term research idea (aspirational) |

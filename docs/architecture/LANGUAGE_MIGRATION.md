@@ -193,4 +193,4 @@ dropped that gate: the language is adopted, and the evaluation (TCAD-48) will no
 2. The imports and face-reference buckets.
 3. The hand bucket: the feature demos are retired (TCAD-45); rewrite the real parts.
 4. The YAML-reading code above, then the 35 test files with inline YAML.
-5. Phase 6: delete `parser/`, the YAML branch of `load_model`, the schema; keep `tiacad convert` one release.
+5. Phase 6: delete `parser/`, the YAML branch of `load_model`, the schema; keep `tiacad convert` until 4.1.0.

@@ -101,12 +101,14 @@ Writes an 8-view picture, `NAME_trust.png`, of what the model exports.
 - `--section AXIS=VALUE` draws one capped cutaway, `NAME_section.png`: `--section x=40`.
 - `-o OUTPUT` (`--output`) names the picture. `--no-markers` hides the markers on validation warnings.
 
+It also prints how many validation errors and warnings there are.
+
 ## build
 
 Writes `NAME.3mf` holding every exported piece with its colour. `-o plate.stl` or `-o plate.step` (`--output`) writes the other
 formats, which hold one piece: the first export, or the one named with `-p`.
 
-`-s` (`--stats`) prints counts.
+It reads a 3MF or STL back and warns if a piece is not a closed solid. `-s` (`--stats`) prints counts.
 
 ## validate-geometry
 

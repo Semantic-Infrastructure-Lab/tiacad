@@ -51,7 +51,7 @@ one (TCAD-53).
   (`scripts/print_part.py`, [PRINTERS.md](docs/developer/PRINTERS.md)).
 - STL and STEP hold one piece; 3MF holds every export with its colour.
 - A box with **all** its edges filleted, and a whole sphere, export as an STL with hairline cracks where the surfaces meet, though
-  the solid is sound. Slicers repair it. To avoid it, fillet the vertical edges and then the top ones instead of `edges=all`.
+  the solid is sound (TCAD-88). Slicers repair it, and a 3MF does not have them. To avoid it in an STL, fillet the vertical edges and then the top ones instead of `edges=all`.
 - `watch` rebuilds the whole language model on each save (TCAD-51).
 
 ## YAML models

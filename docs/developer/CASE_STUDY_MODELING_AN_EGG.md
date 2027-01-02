@@ -246,5 +246,5 @@ recurring failure mode is not wrong geometry, it's **geometry that's wrong and
 says nothing**. Each fix so far has been reactive, found by a human (or AI)
 manually reaching for `trimesh` or noticing something felt off. The
 recurring, compounding improvement is the same one
-`CASE_STUDY_MOUNTING_HOLES.md` already named: move verification from
+[the mounting-holes case](VALIDATION_CASE_STUDY_MOUNTING_HOLES.md) already named: move verification from
 ad-hoc-and-human-triggered to automatic-and-every-build.

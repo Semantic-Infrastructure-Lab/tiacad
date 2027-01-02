@@ -24,17 +24,20 @@ The plan in full, with what each phase replaces:
 
 ## Order of work
 
-### 1. After 4.0.0
+### Next release: 4.1.0
 
-The YAML format was removed on 2027-01-01 (TCAD-38): its models are converted ([LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md)
-has the record), and so are the docs. This breaks anyone with YAML models, so it is
-version 4.0.0. `tiacad convert` stays for the 4.0 releases and is deleted in 4.1.0 (TCAD-83), with its tests and the `simpleeval` dependency.
+Delete `tiacad convert`, with its tests and the `simpleeval` dependency (TCAD-83). It is the last of the YAML format, which 4.0.0
+removed; it stays through the 4.0 releases so that people can rewrite their models. How ours were moved over:
+[LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md).
 
 ### Alongside
 
+Nothing here has a date. Most of it waits for a real model or a print.
+
 - Language gaps from the stress test, each added when a real model needs it (TCAD-53).
 - Incremental build on the language's name graph: `watch`, `debug`, a build cache (TCAD-51, future).
-- Printing: the numbered sticker trays (TCAD-17) and the spool holder (TCAD-55).
+- Printing: the numbered sticker trays (TCAD-17), the drawer spacers (TCAD-58) and the spool holder (TCAD-55).
+- Reading dimensions off someone else's STL (TCAD-63).
 
 ---
 
@@ -42,6 +45,7 @@ version 4.0.0. `tiacad convert` stays for the 4.0 releases and is deleted in 4.1
 
 | When | What |
 |---|---|
+| Jan 2027 | 4.0.1: 3MF files are closed solids; the unused geometry backend and second renderer are gone |
 | Jan 2027 | 4.0.0: the language is the only format; the YAML engine is removed |
 | Dec 2026 | The TiaCAD language: front end, one loading seam for both formats, production sticker tray, `where()` edge selection, feature checks (`holes_in`, `cylinders_in`), `describe`, `convert` (spec phases 0-3) |
 | Jul 2026 | YAML constraint solver (flush, offset, coaxial, tangent). Removed in 4.0.0; the language uses `place()` |
