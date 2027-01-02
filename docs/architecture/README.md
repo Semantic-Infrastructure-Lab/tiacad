@@ -27,7 +27,7 @@ TiaCADDocument (document.py)       parts, parameters, exports, checks, dependenc
    ├── language/describe.py        describe: a piece's sides and what each cutter removed, as text
    ├── validation/                 validate-geometry, section, render: warnings and printability
    ├── exporters/, document.py     3MF, STL, STEP
-   └── visual/, visualization/     pictures
+   └── visual/                     pictures
 ```
 
 What holds the design together:

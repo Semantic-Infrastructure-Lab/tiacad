@@ -12,7 +12,8 @@ mesh was not a solid and a slicer had to repair it. The corners are shared now, 
 not watertight for the same reason.
 
 **Removed:** `tiacad_core.geometry` (`GeometryBackend`, `CadQueryBackend`, `MockBackend`), and the position and transform history of a `Part`.
-A `Part` is a name, a CadQuery solid and its metadata.
+A `Part` is a name, a CadQuery solid and its metadata. Also `tiacad_core.visualization` (`ModelRenderer`), an older renderer no command used;
+`tiacad render` draws models.
 
 ## [4.0.0] - 2027-01-01
 
