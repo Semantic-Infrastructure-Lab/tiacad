@@ -78,6 +78,19 @@ def _check_stl_watertight(output_file: Path) -> None:
         pass
 
 
+def _check_3mf_closed(output_file: Path) -> None:
+    """Read the file back, as a slicer will, and warn about any piece with open or doubled edges."""
+    import lib3mf
+    model = lib3mf.Wrapper().CreateModel()
+    model.QueryReader("3mf").ReadFromFile(str(output_file))
+    meshes = model.GetMeshObjects()
+    while meshes.MoveNext():
+        mesh = meshes.GetCurrentMeshObject()
+        if not mesh.IsManifoldAndOriented():
+            print_warning(f"{mesh.GetName()} is not a closed solid in {output_file.name}: a slicer may repair it wrongly. "
+                          "`tiacad validate-geometry` has the details.")
+
+
 def _print_build_stats(doc) -> None:
     """Print post-build document statistics."""
     print_header("\n📊 Statistics:")
@@ -144,6 +157,8 @@ def cmd_build(args):
 
         if output_file.suffix.lower() == '.stl':
             _check_stl_watertight(output_file)
+        elif output_file.suffix.lower() == '.3mf':
+            _check_3mf_closed(output_file)
 
         if args.stats:
             _print_build_stats(doc)

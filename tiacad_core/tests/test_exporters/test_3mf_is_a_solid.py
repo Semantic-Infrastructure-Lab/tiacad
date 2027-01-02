@@ -45,3 +45,18 @@ def test_every_example_is_closed(path, tmp_path):
         assert mesh.IsManifoldAndOriented(), f"{mesh.GetName()} has open edges"
         assert _volume(mesh) == pytest.approx(doc.get_part(mesh.GetName()).geometry.val().Volume(), rel=0.003)
     assert sorted(found) == sorted(doc.export_config["exports"])
+
+
+def test_build_says_so_when_a_piece_is_open(tmp_path, monkeypatch, capsys):
+    from tiacad_core.cli import main
+    from tiacad_core.part import Part
+    source = tmp_path / "m.tiacad"
+    source.write_text("block = box(width=5, depth=5, height=5)\nexport(block)\n")
+
+    assert main(["build", str(source)]) == 0
+    assert "not a closed solid" not in capsys.readouterr().out
+
+    whole = Part.tessellate
+    monkeypatch.setattr(Part, "tessellate", lambda part, tolerance=0.1: (whole(part)[0], whole(part)[1][:-1]))
+    assert main(["build", str(source)]) == 0
+    assert "block is not a closed solid in m.3mf" in capsys.readouterr().out
