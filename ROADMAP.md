@@ -28,7 +28,7 @@ The plan in full, with what each phase replaces:
 
 The YAML format was removed on 2027-01-01 (TCAD-38): its models are converted ([LANGUAGE_MIGRATION.md](docs/architecture/LANGUAGE_MIGRATION.md)
 has the record), and so are the docs. This breaks anyone with YAML models, so it is
-version 4.0.0. `tiacad convert` stays for that release and is deleted in the next (TCAD-83), with its tests and the `simpleeval` dependency.
+version 4.0.0. `tiacad convert` stays for the 4.0 releases and is deleted in 4.1.0 (TCAD-83), with its tests and the `simpleeval` dependency.
 
 ### Alongside
 

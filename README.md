@@ -39,8 +39,8 @@ export(mount, color="gray")
 ## Status
 
 - Models are written in the TiaCAD language (`.tiacad` files). It is used in production for the numbered sticker trays.
-- **The YAML format TiaCAD began with is gone.** `tiacad convert FILE.yaml -o FILE.tiacad` rewrites a YAML model; that command stays for
-  one release. To build YAML itself, or to compare a conversion with it
+- **The YAML format TiaCAD began with is gone.** `tiacad convert FILE.yaml -o FILE.tiacad` rewrites a YAML model; that command stays
+  until 4.1.0. To build YAML itself, or to compare a conversion with it
   (`scripts/compare_models.py`), check out commit `15bf54e`, the last that reads both.
 - Open work is tracked in [TASKS.md](TASKS.md) (`tt list`); what changed is in
   [CHANGELOG.md](CHANGELOG.md); current limits are in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).

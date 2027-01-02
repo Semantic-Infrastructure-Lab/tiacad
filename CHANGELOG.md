@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2027-01-01
+
+Build any `.3mf` you made with an earlier version again.
+
 **Fixed:** every `.3mf` file, the default output of `tiacad build`, had gaps along all its edges: each face had its own corners, so the
 mesh was not a solid and a slicer had to repair it. The corners are shared now, and curves are as fine as in an STL. `tiacad debug` called every part
 not watertight for the same reason.
@@ -20,7 +24,7 @@ A `Part` is a name, a CadQuery solid and its metadata. Also `tiacad_core.visuali
 TiaCAD has its own language, and it is the only format it reads. Everything below is since 3.1.3.
 
 **Upgrading from 3.x:** rewrite each YAML model with `tiacad convert FILE.yaml -o FILE.tiacad`, look at the result with `tiacad render`, and
-add `expect(...)` checks. `convert` is removed in the next release. It names what it cannot rewrite, such as `hull` and `constraints:`.
+add `expect(...)` checks. `convert` is removed in 4.1.0. It names what it cannot rewrite, such as `hull` and `constraints:`.
 Start with the [quick start](docs/user/LANGUAGE_QUICKSTART.md).
 
 **Fixed:** `pip install .` works; it failed on the folders beside the package, and would have left out the standard library.
@@ -28,7 +32,7 @@ Start with the [quick start](docs/user/LANGUAGE_QUICKSTART.md).
 ### Removed (BREAKING) - 2027-01-01 (the YAML format)
 
 TiaCAD reads only its own language. Opening a YAML model is an error that gives the command to rewrite it: `tiacad convert FILE.yaml -o
-FILE.tiacad`, which stays for one release. Gone with it: `constraints:`, anchors and references, the JSON schema, `--show-deps`,
+FILE.tiacad`, which stays until 4.1.0. Gone with it: `constraints:`, anchors and references, the JSON schema, `--show-deps`,
 `--validate-schema`, angle and alignment in `measure`, and about 15,000 lines of code. Debug bundles list a model's steps instead of
 its operations (`schema_version` 2). Commit `15bf54e` is the last that builds YAML and can compare a conversion with it. Every example is in the language; 39 old
 demos and models that were built wrong are deleted.

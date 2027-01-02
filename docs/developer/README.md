@@ -35,6 +35,6 @@ The tests fail until steps 3 to 5 are done.
 ## The code
 
 The [README](../../README.md#layout) shows the layout. New work goes in `language/`, `cli/`, `testing/` and `scripts/`. `language/convert.py` reads the
-retired YAML format, and goes one release after it: fix what is broken there, add nothing.
+retired YAML format, and goes in 4.1.0: fix what is broken there, add nothing.
 
 Run `ruff check` on the files you touch. Update the docs in the same change.

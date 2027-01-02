@@ -13,7 +13,7 @@ beth_weight: 2.0
 # Migrating the YAML models to the TiaCAD language (phase 5)
 
 **Finished 2027-01-01, and the YAML engine is removed (phase 6).** This page is the record. Nothing here is left to do but delete `tiacad convert`
-one release later. A conversion can no longer be compared with its YAML here: commit `15bf54e` is the last that builds both, with
+in 4.1.0. A conversion can no longer be compared with its YAML here: commit `15bf54e` is the last that builds both, with
 `scripts/compare_models.py`.
 
 Phase 5 of [TIACAD_LANGUAGE_SPEC.md](TIACAD_LANGUAGE_SPEC.md) section 20.2: convert every YAML model,
