@@ -2,7 +2,7 @@
 project: tiacad
 schema_version: '1.0'
 id_prefix: TCAD
-next_id: 86
+next_id: 88
 archival: inline
 areas:
   VAL: 19
@@ -3626,34 +3626,80 @@ notes_next: 2
 ## TASK-TCAD-84 · Older docs still describe the YAML engine as current: TERMINOLOGY_GUIDE (and scripts/audit_terminology.py), VALIDATION_STRENGTHENING, architecture/diagrams, ARCHITECTURE_DECISION_V3, CLEAN_ARCHITECTURE_PROPOSAL, architecture/README; archive or rewrite
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 2h
 tags: [docs]
 created: '2027-01-01T23:05:23Z'
-updated: '2027-01-01T23:43:37Z'
+updated: '2027-01-02T01:15:53Z'
 session: astral-radiation-0101
-notes_next: 2
+links:
+  commits:
+  - 45c9240a9491c4d8b8f5c20af60ab880a9bcfb63
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2027-01-01T23:43:37Z session:astral-radiation-0101] 2027-01-01: the index and the current-state parts of docs/architecture/README.md are corrected; the rest of the list stands.
+- [#2 2027-01-02T01:15:53Z session:saturated-watercolor-0101] Archived with dated banners: the two v3 design docs, ARCHITECTURE_NEXT_STEPS, MENTAL_MODELS_AND_LANGUAGE, TERMINOLOGY_GUIDE, diagrams/. audit_terminology.py deleted. VALIDATION_STRENGTHENING rewritten for what exists under the same section numbers (code cites them); the July plan is docs/archive/VALIDATION_STRENGTHENING_2026-07.md. architecture/README.md rewritten.
 
 
 ## TASK-TCAD-85 · GeometryBackend (base, mock_backend, about 850 lines) has one real backend and the language does not go through it; decide whether to drop the layer
 
 ```yaml
-status: backlog
+status: done
 priority: low
 effort: 3h
 tags: [cleanup]
 created: '2027-01-01T23:05:24Z'
-updated: '2027-01-01T23:05:36Z'
+updated: '2027-01-02T01:15:53Z'
 session: astral-radiation-0101
-notes_next: 2
+links:
+  commits:
+  - eb3d0c17a69eb370f9c4ec7cf3843cfbd2da7dd2
+notes_next: 3
 ```
 
 <!-- notes: append-only log; each has a stable #id (see CLI §5) -->
 ### Notes
 - [#1 2027-01-01T23:05:36Z session:astral-radiation-0101] To be exact: the language builds shapes itself, but its parts still carry a backend, used for bounds, tessellation and distances. So the layer is thin, not unused.
+- [#2 2027-01-02T01:15:53Z session:saturated-watercolor-0101] Dropped. Production used three backend methods (centre, bounds, tessellate), each with a CadQuery fallback already. Part's position and transform history went too: nothing wrote them. Property tests now move/turn/tilt/mirror/join through the language.
+
+
+## TASK-TCAD-86 · tiacad_core.visualization (ModelRenderer) has no users but two demo scripts: delete it with them, or keep
+
+```yaml
+status: backlog
+priority: low
+effort: 1h
+tags: [cleanup]
+created: '2027-01-02T01:15:55Z'
+updated: '2027-01-02T01:15:55Z'
+session: saturated-watercolor-0101
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+_(no notes yet)_
+
+
+## TASK-TCAD-87 · 3MF export wrote open meshes: every face had its own corners (fixed)
+
+```yaml
+status: done
+priority: high
+effort: 2h
+tags: [export, 3mf]
+created: '2027-01-02T01:16:51Z'
+updated: '2027-01-02T01:16:56Z'
+session: saturated-watercolor-0101
+links:
+  commits:
+  - 4fe2e04f3a2ffd8dd117008395da47ce0ec0256a
+notes_next: 2
+```
+
+<!-- notes: append-only log; each has a stable #id (see CLI §5) -->
+### Notes
+- [#1 2027-01-02T01:16:56Z session:saturated-watercolor-0101] Found doing TCAD-85. PrusaSlicer on window_box's body: 61 parts and 7270 open edges before, 1 closed part after. Part.tessellate joins points per solid (bfc7cb1); test_3mf_is_a_solid.py reads every example's 3MF back with lib3mf; build warns. print_part.py and slice_orca.py slice from STL, so no recorded print was affected.
